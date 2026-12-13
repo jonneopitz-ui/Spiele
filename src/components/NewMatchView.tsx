@@ -8,9 +8,13 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
+import type { DesignStyle } from '../core/cozyTheme';
 import { createId, pickNextColor } from '../core/db';
 import { getGameModule } from '../core/registry';
 import type { Match, Player } from '../core/types';
+import { CozyAvatar } from './CozyAvatar';
+import { GameIcon } from './GameIcon';
 
 interface NewMatchViewProps {
   gameId: string;
@@ -20,6 +24,8 @@ interface NewMatchViewProps {
   onAddPlayer: (player: Player) => Promise<void>;
   onCreateMatch: (match: Match) => Promise<void>;
   onCancel: () => void;
+  designStyle?: DesignStyle;
+  resolvedTheme?: 'dark' | 'light';
 }
 
 export const NewMatchView: React.FC<NewMatchViewProps> = ({
@@ -30,6 +36,8 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
   onAddPlayer,
   onCreateMatch,
   onCancel,
+  designStyle = 'minimal',
+  resolvedTheme = 'dark',
 }) => {
   const mod = getGameModule(gameId);
   const [config, setConfig] = useState<unknown>(() =>
@@ -40,6 +48,8 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
   );
   const [newName, setNewName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const isCozy = designStyle === 'cozy';
 
   if (!mod) {
     return (
@@ -134,7 +144,16 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
           <ArrowLeft size={20} />
         </button>
         <div className="top-bar-title">
-          <strong>Neue Partie: {mod.name}</strong>
+          <div className="top-bar-title-row">
+            <GameIcon
+              gameId={mod.id}
+              gameName={mod.name}
+              designStyle={designStyle}
+              resolvedTheme={resolvedTheme}
+              size={24}
+            />
+            <strong>Neue Partie: {mod.name}</strong>
+          </div>
           <span className="muted-xs">Regeln &amp; Spieler:innen festlegen</span>
         </div>
         <div style={{ width: 40 }} />
@@ -183,10 +202,22 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                 <button
                   key={p.id}
                   type="button"
-                  className={`player-chip ${selected ? 'selected' : ''}`}
+                  className={`player-chip ${selected ? 'selected' : ''} ${
+                    isCozy ? 'cozy-avatar-chip' : ''
+                  }`}
                   onClick={() => togglePlayer(p.id)}
                 >
-                  <span className="dot" style={{ backgroundColor: p.color }} />
+                  {isCozy ? (
+                    <CozyAvatar
+                      avatarId={getPlayerCozyAvatarId(p)}
+                      fallbackName={p.name}
+                      fallbackColor={p.color}
+                      resolvedTheme={resolvedTheme}
+                      size={24}
+                    />
+                  ) : (
+                    <span className="dot" style={{ backgroundColor: p.color }} />
+                  )}
                   <span>{p.name}</span>
                   {selected && <Check size={14} />}
                 </button>
@@ -206,15 +237,26 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
             <div className="order-list">
               {selectedIds.map((pid, idx) => {
                 const p = players.find((x) => x.id === pid);
+                const pName = p?.name ?? 'Spieler:in';
                 return (
                   <div key={pid} className="order-row">
                     <div className="player-ident">
                       <span className="muted-xs mono">{idx + 1}.</span>
-                      <span
-                        className="dot"
-                        style={{ backgroundColor: p?.color ?? '#0ea5e9' }}
-                      />
-                      <strong>{p?.name ?? 'Spieler:in'}</strong>
+                      {isCozy ? (
+                        <CozyAvatar
+                          avatarId={getPlayerCozyAvatarId(p)}
+                          fallbackName={pName}
+                          fallbackColor={p?.color ?? '#0ea5e9'}
+                          resolvedTheme={resolvedTheme}
+                          size={26}
+                        />
+                      ) : (
+                        <span
+                          className="dot"
+                          style={{ backgroundColor: p?.color ?? '#0ea5e9' }}
+                        />
+                      )}
+                      <strong>{pName}</strong>
                     </div>
                     <div className="order-actions">
                       <button

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import './cozy.css';
-import { CozyAvatarManagerCard } from './components/CozyAvatarManagerCard';
 import { CozyLightsOverlay } from './components/CozyLightsOverlay';
 import { HomeView } from './components/HomeView';
 import { Layout, type NavTab } from './components/Layout';
@@ -367,6 +366,8 @@ export const App: React.FC = () => {
               setScreen({ type: 'match', matchId: match.id });
             }}
             onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
+            designStyle={designStyle}
+            resolvedTheme={resolvedTheme}
           />
         </Layout>
       </>
@@ -404,23 +405,14 @@ export const App: React.FC = () => {
           />
         )}
         {activeTab === 'players' && (
-          <>
-            <PlayersView
-              players={players}
-              matches={matches}
-              onSavePlayer={handleSavePlayer}
-              onDeletePlayer={handleDeletePlayer}
-            />
-            {designStyle === 'cozy' && (
-              <div className="cozy-below-section">
-                <CozyAvatarManagerCard
-                  players={players}
-                  resolvedTheme={resolvedTheme}
-                  onSavePlayer={handleSavePlayer}
-                />
-              </div>
-            )}
-          </>
+          <PlayersView
+            players={players}
+            matches={matches}
+            onSavePlayer={handleSavePlayer}
+            onDeletePlayer={handleDeletePlayer}
+            designStyle={designStyle}
+            resolvedTheme={resolvedTheme}
+          />
         )}
         {activeTab === 'stats' && (
           <StatsView matches={matches} players={players} />

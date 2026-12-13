@@ -1444,3 +1444,122 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ==========================================================================
+   NEW MATCH VIEW & PLAYERS POOL COZY AVATARS & POLISH
+   ========================================================================== */
+.top-bar-title-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.cozy-pool-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  border: 2px dashed color-mix(in srgb, var(--cozy-outline) 65%, transparent);
+  color: var(--text);
+}
+
+.cozy-pool-tip svg {
+  flex-shrink: 0;
+}
+
+.cozy-avatar-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: transform 0.12s ease;
+}
+
+.cozy-avatar-trigger:active {
+  transform: scale(0.94);
+}
+
+.cozy-avatar-trigger.open {
+  filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0));
+  transform: scale(1.05);
+}
+
+.cozy-avatar-edit-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  border: 1.8px solid var(--cozy-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 0 var(--cozy-shadow-color);
+}
+
+/* Cozy cards for PlayersView & NewMatchView rows */
+:root[data-style='cozy'] .player-list-card,
+:root[data-style='cozy'] .order-row {
+  background: var(--surface) !important;
+  border: 2.5px solid var(--cozy-outline) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--cozy-pill-shadow), var(--cozy-inset-highlight) !important;
+}
+
+:root[data-style='cozy'] .player-chip.cozy-avatar-chip {
+  padding: 5px 11px 5px 6px;
+  gap: 7px;
+  border-radius: 999px;
+  border: 2px solid var(--cozy-outline);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 2px 0 var(--cozy-shadow-color);
+  transition: transform 0.1s ease, background-color 0.14s ease, box-shadow 0.1s ease;
+}
+
+:root[data-style='cozy'] .player-chip.cozy-avatar-chip:active {
+  transform: translateY(1.5px);
+}
+
+:root[data-style='cozy'] .player-chip.cozy-avatar-chip.selected {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--cozy-outline);
+  box-shadow: var(--cozy-btn-shadow);
+}
+
+:root[data-style='cozy'][data-theme='dark'] .player-chip.cozy-avatar-chip.selected {
+  border-color: #6b4530;
+  box-shadow: 0 2.5px 0 #100911, 0 0 12px rgba(242, 190, 102, 0.25);
+}
+
+:root[data-style='cozy'] .mini-icon-btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 10px;
+  box-shadow: 0 1.5px 0 var(--cozy-shadow-color);
+}
+
+:root[data-style='cozy'] .mini-icon-btn.danger {
+  background: color-mix(in srgb, var(--danger) 22%, var(--surface-2));
+  color: var(--danger);
+}
+
+:root[data-style='cozy'] .color-swatch {
+  border: 2px solid var(--cozy-outline);
+}
