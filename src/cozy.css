@@ -1,7 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=DynaPuff:wght@500;600;700&family=Mali:wght@500;600;700&display=swap');
+
 /* ==========================================================================
-   Spieleblock Cozy Theme (Focus-Friend-inspired Light & Candlelit Cozy Dark)
+   Spieleblock Cozy Theme v2 (Focus-Friend Hand-Lettered Fonts + Full Decor)
    100% scoped to :root[data-style='cozy'] so Minimalistisch stays untouched,
-   plus shared styles for the 4-tile Design Picker in SettingsView.
+   plus shared styles for the 4-tile Design Picker & Game Icon Preview.
    ========================================================================== */
 
 /* ---- Shared 4-Tile Theme Preset Picker (works in both Minimal & Cozy) ---- */
@@ -70,7 +72,6 @@
   border-radius: 999px;
 }
 
-/* Specific miniature previews */
 .preview-minimal-light {
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
@@ -227,15 +228,90 @@
   transform: translateX(20px);
 }
 
+/* Game Icon Showcase Strip inside Settings */
+.game-icon-showcase-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.28));
+}
+
+.game-icon-showcase-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.game-icon-showcase-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.85;
+  line-height: 1.1;
+}
+
+.game-icon-svg {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 /* ==========================================================================
-   COZY BASE TOKENS & TYPOGRAPHY
+   COZY BASE TOKENS & FOCUS-FRIEND HANDWRITTEN TYPOGRAPHY (EVERYWHERE!)
    ========================================================================== */
 :root[data-style='cozy'] {
-  --cozy-font-display: 'Fredoka', ui-rounded, 'SF Pro Rounded', 'Nunito', 'Quicksand', 'Segoe UI', system-ui, sans-serif;
-  --cozy-font-body: 'Nunito', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cozy-font-display: 'DynaPuff', 'Mali', ui-rounded, 'SF Pro Rounded', 'Comic Sans MS', system-ui, sans-serif;
+  --cozy-font-body: 'Mali', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --radius: 16px;
   --radius-lg: 20px;
   --radius-sm: 12px;
+}
+
+/* Force Cozy handwritten typography across ALL screens, game views, inputs, tables & modals */
+:root[data-style='cozy'],
+:root[data-style='cozy'] body,
+:root[data-style='cozy'] #root,
+:root[data-style='cozy'] #root *,
+:root[data-style='cozy'] button,
+:root[data-style='cozy'] input,
+:root[data-style='cozy'] select,
+:root[data-style='cozy'] textarea,
+:root[data-style='cozy'] table,
+:root[data-style='cozy'] th,
+:root[data-style='cozy'] td,
+:root[data-style='cozy'] svg text {
+  font-family: var(--cozy-font-body) !important;
+}
+
+/* Chunky Focus-Friend marker display font for titles, headings, primary CTAs & tabs */
+:root[data-style='cozy'] h1,
+:root[data-style='cozy'] h2,
+:root[data-style='cozy'] h3,
+:root[data-style='cozy'] h4,
+:root[data-style='cozy'] .page-title,
+:root[data-style='cozy'] .card-title,
+:root[data-style='cozy'] .section-title,
+:root[data-style='cozy'] .brand-title,
+:root[data-style='cozy'] .game-title,
+:root[data-style='cozy'] .theme-preset-title,
+:root[data-style='cozy'] .btn-primary,
+:root[data-style='cozy'] .btn-danger,
+:root[data-style='cozy'] .bottom-nav button,
+:root[data-style='cozy'] .bottom-nav .nav-item,
+:root[data-style='cozy'] .tag {
+  font-family: var(--cozy-font-display) !important;
+  letter-spacing: 0.015em;
+}
+
+/* Keep numbers cleanly aligned in score tables while still hand-lettered */
+:root[data-style='cozy'] .mono,
+:root[data-style='cozy'] .kpi-val {
+  font-family: var(--cozy-font-body) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 /* ---- COZY HELL (Focus Friend Daylight Palette) ---- */
@@ -288,7 +364,7 @@
   --danger: #de7160;
   --cozy-danger-text: #fffaf0;
 
-  --cozy-header-bg: rgba(255, 248, 232, 0.96);
+  --cozy-header-bg: rgba(255, 248, 232, 0.94);
   --cozy-nav-bg: rgba(255, 248, 232, 0.98);
   --cozy-inset-highlight: inset 0 2px 0 rgba(255, 255, 255, 0.72);
 }
@@ -343,16 +419,15 @@
   --danger: #db6d5f;
   --cozy-danger-text: #fff9ef;
 
-  --cozy-header-bg: rgba(38, 27, 37, 0.94);
+  --cozy-header-bg: rgba(38, 27, 37, 0.92);
   --cozy-nav-bg: rgba(38, 27, 37, 0.97);
   --cozy-inset-highlight: inset 0 1px 0 rgba(255, 224, 160, 0.14);
 }
 
 /* ==========================================================================
-   PAGE BACKGROUNDS & STACKING
+   PAGE BACKGROUNDS & TRANSPARENT SHELL (so sky/evening shows between cards)
    ========================================================================== */
 :root[data-style='cozy'] body {
-  font-family: var(--cozy-font-body);
   color: var(--text);
   background-attachment: fixed;
 }
@@ -360,33 +435,43 @@
 :root[data-style='cozy'][data-theme='light'] body {
   background-color: #d7f3fa;
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.7) 0%, transparent 34%),
-    radial-gradient(circle at 86% 16%, rgba(255, 236, 200, 0.55) 0%, transparent 38%),
-    linear-gradient(180deg, #d5f2fa 0%, #eaf8fc 32%, #fdf5e7 100%);
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.72) 0%, transparent 34%),
+    radial-gradient(circle at 86% 16%, rgba(255, 236, 200, 0.58) 0%, transparent 38%),
+    linear-gradient(180deg, #d3f1fa 0%, #e7f7fc 30%, #fdf4e5 100%);
 }
 
 :root[data-style='cozy'][data-theme='dark'] body {
   background-color: #1c141d;
   background-image:
-    radial-gradient(circle at 18% 6%, rgba(255, 196, 104, 0.14) 0%, transparent 40%),
-    radial-gradient(circle at 85% 12%, rgba(255, 148, 114, 0.11) 0%, transparent 38%),
-    radial-gradient(circle at 50% 94%, rgba(242, 190, 102, 0.08) 0%, transparent 46%),
-    linear-gradient(180deg, #221723 0%, #19121a 100%);
+    radial-gradient(circle at 18% 6%, rgba(255, 196, 104, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 85% 12%, rgba(255, 148, 114, 0.12) 0%, transparent 38%),
+    radial-gradient(circle at 50% 92%, rgba(242, 190, 102, 0.1) 0%, transparent 46%),
+    linear-gradient(180deg, #221723 0%, #181119 100%);
 }
 
-/* Ensure app content layers cleanly above ambient cozy lights */
+/* Keep outer wrappers transparent so cozy clouds & warm ambient light shine through */
+:root[data-style='cozy'] .app-shell,
+:root[data-style='cozy'] .app-layout,
+:root[data-style='cozy'] .layout,
+:root[data-style='cozy'] main,
+:root[data-style='cozy'] .main-content,
+:root[data-style='cozy'] .page-stack {
+  background: transparent !important;
+}
+
+/* Layering: ambient background < app content < foreground twinkles < corner shelf < top garland */
 :root[data-style='cozy'] #root {
   position: relative;
   z-index: 1;
 }
 
-:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar) {
+:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar):not(.cozy-sky-banner):not(.cozy-foreground-twinkles):not(.cozy-corner-shelf) {
   position: relative;
   z-index: 1;
 }
 
 /* ==========================================================================
-   COZY AMBIENT LIGHTS & FAIRY-LIGHT GARLAND OVERLAY
+   COZY DECORATION LAYERS (LIGHT GARLAND, SKY CLOUDS, PLANTS, LAMP, FIREFLIES)
    ========================================================================== */
 .cozy-ambient-layer {
   position: fixed;
@@ -397,11 +482,58 @@
   z-index: 0;
 }
 
+.cozy-foreground-twinkles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 44;
+}
+
+.cozy-corner-shelf {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  height: 60px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 46;
+}
+
+.cozy-prop {
+  position: absolute;
+  bottom: -4px;
+  filter: drop-shadow(0 3px 4px rgba(24, 12, 16, 0.24));
+  opacity: 0.94;
+}
+
+.cozy-prop-left {
+  left: 4px;
+}
+
+.cozy-prop-right {
+  right: 4px;
+}
+
+.cozy-prop-glow {
+  animation: cozyLampBreathe 6.5s ease-in-out infinite;
+}
+
+.cozy-steam {
+  animation: cozySteamRise 3.8s ease-in-out infinite;
+}
+
+.cozy-steam-2 {
+  animation-delay: 1.5s;
+}
+
 .cozy-lamp-glow {
   position: absolute;
   border-radius: 50%;
   filter: blur(42px);
-  opacity: 0.45;
+  opacity: 0.48;
   animation: cozyLampBreathe 9s ease-in-out infinite;
 }
 
@@ -410,7 +542,7 @@
   height: 240px;
   top: -70px;
   left: -50px;
-  background: radial-gradient(circle, rgba(255, 204, 112, 0.42), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 204, 112, 0.45), transparent 70%);
 }
 
 .cozy-lamp-top-right {
@@ -418,7 +550,7 @@
   height: 220px;
   top: -50px;
   right: -60px;
-  background: radial-gradient(circle, rgba(255, 152, 116, 0.34), transparent 70%);
+  background: radial-gradient(circle, rgba(255, 152, 116, 0.36), transparent 70%);
   animation-delay: 3.2s;
 }
 
@@ -428,27 +560,28 @@
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: radial-gradient(circle, rgba(245, 193, 98, 0.2), transparent 72%);
+  background: radial-gradient(circle, rgba(245, 193, 98, 0.24), transparent 72%);
   animation-delay: 1.5s;
 }
 
 .cozy-firefly {
   position: absolute;
   border-radius: 50%;
-  animation: cozyFireflyFloat 6.5s ease-in-out infinite;
+  animation: cozyFireflyFloat 5.6s ease-in-out infinite;
 }
 
 .cozy-firefly.warm {
-  background: #ffd982;
-  box-shadow: 0 0 12px 3px rgba(255, 202, 98, 0.55);
+  background: #ffe08a;
+  box-shadow: 0 0 10px 3px rgba(255, 206, 98, 0.72);
 }
 
 .cozy-firefly.peach {
-  background: #ffad8e;
-  box-shadow: 0 0 12px 3px rgba(255, 154, 122, 0.48);
+  background: #ffb392;
+  box-shadow: 0 0 10px 3px rgba(255, 154, 122, 0.65);
 }
 
-.cozy-garland-bar {
+.cozy-garland-bar,
+.cozy-sky-banner {
   position: fixed;
   top: env(safe-area-inset-top, 0px);
   left: 0;
@@ -460,7 +593,8 @@
   overflow: visible;
 }
 
-.cozy-garland-svg {
+.cozy-garland-svg,
+.cozy-sky-banner-svg {
   width: 100%;
   height: 40px;
   display: block;
@@ -470,15 +604,14 @@
 .cozy-bulb-group {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: cozyBulbPulse 5.5s ease-in-out infinite;
+  animation: cozyBulbPulse 5.2s ease-in-out infinite;
 }
 
-/* Cozy Light gentle clouds & sparkles */
+/* Cozy Light background clouds (desktop + gaps) */
 .cozy-cloud {
   position: absolute;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.62);
-  filter: blur(1px);
+  background: rgba(255, 255, 255, 0.7);
 }
 
 .cozy-cloud-1 {
@@ -486,7 +619,7 @@
   height: 46px;
   top: 76px;
   left: -26px;
-  box-shadow: 32px -14px 0 8px rgba(255, 255, 255, 0.62);
+  box-shadow: 32px -14px 0 8px rgba(255, 255, 255, 0.7);
 }
 
 .cozy-cloud-2 {
@@ -494,7 +627,7 @@
   height: 40px;
   top: 132px;
   right: -24px;
-  box-shadow: -28px -12px 0 6px rgba(255, 255, 255, 0.56);
+  box-shadow: -28px -12px 0 6px rgba(255, 255, 255, 0.64);
 }
 
 .cozy-cloud-3 {
@@ -502,19 +635,19 @@
   height: 46px;
   bottom: 98px;
   left: 8%;
-  opacity: 0.55;
-  box-shadow: 42px -12px 0 8px rgba(255, 255, 255, 0.55);
+  opacity: 0.62;
+  box-shadow: 42px -12px 0 8px rgba(255, 255, 255, 0.62);
 }
 
 .cozy-day-sparkle {
   position: absolute;
-  opacity: 0.72;
-  animation: cozySparkleTwinkle 5.8s ease-in-out infinite;
+  animation: cozySparkleTwinkle 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 1px 2px rgba(88, 43, 39, 0.2));
 }
 
 @keyframes cozyBulbPulse {
   0%, 100% {
-    opacity: 0.84;
+    opacity: 0.82;
   }
   50% {
     opacity: 1;
@@ -523,32 +656,43 @@
 
 @keyframes cozyLampBreathe {
   0%, 100% {
-    opacity: 0.36;
+    opacity: 0.45;
   }
   50% {
-    opacity: 0.58;
+    opacity: 0.85;
   }
 }
 
 @keyframes cozyFireflyFloat {
   0%, 100% {
-    opacity: 0.16;
-    transform: translateY(0px) scale(0.9);
+    opacity: 0.22;
+    transform: translate(0px, 0px) scale(0.82);
   }
   50% {
-    opacity: 0.52;
-    transform: translateY(-9px) scale(1.15);
+    opacity: 0.92;
+    transform: translate(3px, -11px) scale(1.2);
   }
 }
 
 @keyframes cozySparkleTwinkle {
   0%, 100% {
-    opacity: 0.45;
-    transform: scale(0.92) rotate(0deg);
+    opacity: 0.38;
+    transform: scale(0.84) rotate(-6deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.14) rotate(10deg);
+  }
+}
+
+@keyframes cozySteamRise {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateY(2px);
   }
   50% {
     opacity: 0.85;
-    transform: scale(1.08) rotate(8deg);
+    transform: translateY(-3px);
   }
 }
 
@@ -556,44 +700,42 @@
   .cozy-lamp-glow,
   .cozy-firefly,
   .cozy-bulb-group,
-  .cozy-day-sparkle {
+  .cozy-day-sparkle,
+  .cozy-prop-glow,
+  .cozy-steam {
     animation: none !important;
   }
 }
 
 /* ==========================================================================
-   TYPOGRAPHY & HEADINGS
+   COZY HEADINGS & LITTLE FOCUS-FRIEND LEAF SPROUT ACCENTS
    ========================================================================== */
-:root[data-style='cozy'] h1,
-:root[data-style='cozy'] h2,
-:root[data-style='cozy'] h3,
-:root[data-style='cozy'] .page-title,
-:root[data-style='cozy'] .card-title,
-:root[data-style='cozy'] .section-title,
-:root[data-style='cozy'] .btn,
-:root[data-style='cozy'] .segmented-control button,
-:root[data-style='cozy'] .tag {
-  font-family: var(--cozy-font-display);
-  letter-spacing: 0.01em;
-}
-
 :root[data-style='cozy'] .page-title {
   font-weight: 700;
   color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Cute little Focus-Friend leaf sprout right next to each page title */
+:root[data-style='cozy'][data-cozy-lights='on'] .page-title::after {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 22px;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='none'%3E%3Cpath d='M13 21 C13 15 11 10 5 8 C4 14 8 18 13 18 Z' fill='%23b5d86e' stroke='%23582b27' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M14 21 C14 14 17 8 24 7 C24 13 20 18 14 18 Z' fill='%238ec05a' stroke='%23582b27' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :root[data-style='cozy'][data-theme='dark'] .page-title {
   text-shadow: 0 2px 12px rgba(242, 190, 102, 0.22);
 }
 
-:root[data-style='cozy'] .mono,
-:root[data-style='cozy'] .kpi-val {
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-}
-
 /* ==========================================================================
-   CARDS, CONTAINERS & SURFACES
+   CARDS, CONTAINERS & SURFACES (with Bean-Editor corner sprouts!)
    ========================================================================== */
 :root[data-style='cozy'] .surface-card,
 :root[data-style='cozy'] .game-card,
@@ -605,6 +747,24 @@
   border: 2.5px solid var(--cozy-outline);
   border-radius: 18px;
   box-shadow: var(--cozy-card-shadow), var(--cozy-inset-highlight);
+}
+
+/* Subtle sprout peeking on the top-right corner of the primary card on each page */
+:root[data-style='cozy'][data-cozy-lights='on'] .page-stack > .surface-card:first-of-type {
+  position: relative;
+}
+
+:root[data-style='cozy'][data-cozy-lights='on'] .page-stack > .surface-card:first-of-type::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  right: 16px;
+  width: 28px;
+  height: 22px;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M16 21 C15 13 11 8 4 7 C4 14 9 19 16 19 Z' fill='%23c4e07c' stroke='%23582b27' stroke-width='2.1' stroke-linejoin='round'/%3E%3Cpath d='M16 21 C17 12 22 6 29 5 C29 12 24 18 16 19 Z' fill='%238fbe59' stroke='%23582b27' stroke-width='2.1' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :root[data-style='cozy'] .kpi-card {
@@ -625,7 +785,7 @@
 :root[data-style='cozy'] .btn {
   border-radius: 14px;
   border: 2.5px solid var(--cozy-outline);
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: var(--cozy-btn-shadow), var(--cozy-inset-highlight);
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
 }
@@ -696,7 +856,7 @@
   border-radius: 10px;
   border: 2px solid transparent;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 700;
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
@@ -725,7 +885,6 @@
   color: var(--text);
   border: 2px solid var(--cozy-outline);
   border-radius: 12px;
-  font-family: var(--cozy-font-body);
   font-weight: 600;
   box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.06);
 }
@@ -820,10 +979,16 @@
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
 }
 
+:root[data-style='cozy'][data-cozy-lights='on'] header,
+:root[data-style='cozy'][data-cozy-lights='on'] .app-header,
+:root[data-style='cozy'][data-cozy-lights='on'] .topbar {
+  padding-top: 14px;
+}
+
 :root[data-style='cozy'][data-theme='dark'][data-cozy-lights='on'] header,
 :root[data-style='cozy'][data-theme='dark'][data-cozy-lights='on'] .app-header,
 :root[data-style='cozy'][data-theme='dark'][data-cozy-lights='on'] .topbar {
-  box-shadow: 0 3px 0 #100911, 0 6px 20px rgba(255, 196, 102, 0.12);
+  box-shadow: 0 3px 0 #100911, 0 6px 20px rgba(255, 196, 102, 0.14);
 }
 
 :root[data-style='cozy'] .bottom-nav,
@@ -836,7 +1001,6 @@
 :root[data-style='cozy'] .bottom-nav button,
 :root[data-style='cozy'] .bottom-nav .nav-item {
   border-radius: 13px;
-  font-family: var(--cozy-font-display);
   transition: transform 0.12s ease, background-color 0.15s ease;
 }
 
@@ -864,7 +1028,6 @@
 }
 
 :root[data-style='cozy'] th {
-  font-family: var(--cozy-font-display);
   color: var(--text);
 }
 
@@ -878,7 +1041,6 @@
 :root[data-style='cozy'] .pill-btn {
   border-radius: 13px;
   border-width: 2px;
-  font-family: var(--cozy-font-display);
 }
 
 :root[data-style='cozy'] .theme-preset-card {
@@ -894,7 +1056,8 @@
   box-shadow: var(--cozy-btn-shadow);
 }
 
-:root[data-style='cozy'] .theme-toggle-row {
+:root[data-style='cozy'] .theme-toggle-row,
+:root[data-style='cozy'] .game-icon-showcase-row {
   background: var(--surface-2);
   border: 2px solid var(--cozy-outline);
   border-radius: 14px;

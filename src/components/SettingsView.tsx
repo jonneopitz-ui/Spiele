@@ -17,6 +17,7 @@ import {
 import type { CloudSyncStatus } from '../core/sync';
 import type { ThemePreference } from '../core/types';
 import { CloudSyncCard } from './CloudSyncCard';
+import { GAME_ICON_SHOWCASE, GameIcon } from './GameIcon';
 import { ShareAppCard } from './ShareAppCard';
 
 interface SettingsViewProps {
@@ -64,7 +65,7 @@ const THEME_PRESETS: readonly {
     style: 'cozy',
     mode: 'light',
     title: 'Cozy Hell',
-    subtitle: 'Pastell & Papier',
+    subtitle: 'Pastell & Pflanzen',
     previewClass: 'preview-cozy-light',
   },
   {
@@ -229,6 +230,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           })}
         </div>
 
+        {/* Live preview of the 5 custom game icons in the active style */}
+        <div className="stack-xs">
+          <span className="field-label">Spiel-Symbole im gewählten Stil</span>
+          <div className="game-icon-showcase-row">
+            {GAME_ICON_SHOWCASE.map((item) => (
+              <div key={item.id} className="game-icon-showcase-item">
+                <GameIcon
+                  gameId={item.id}
+                  designStyle={designStyle}
+                  resolvedTheme={resolvedTheme}
+                  size={34}
+                />
+                <span className="game-icon-showcase-label">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="theme-toggle-row">
           <div className="player-ident">
             <Monitor size={16} />
@@ -256,9 +275,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="player-ident">
               <Sparkles size={16} />
               <div>
-                <div className="theme-preset-title">Cozy-Lichter &amp; Atmosphäre</div>
+                <div className="theme-preset-title">Cozy-Deko &amp; Lichter</div>
                 <div className="theme-preset-sub">
-                  Lichterkette &amp; Glühwürmchen im Dunkeln, Wolken &amp; Funkeln im Hellen
+                  Lichterkette, Lampe &amp; Glühwürmchen im Dunkeln · Wolken, Pflanzen &amp; Funkeln im Hellen
                 </div>
               </div>
             </div>
@@ -266,7 +285,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="button"
               role="switch"
               aria-checked={cozyLights}
-              aria-label="Cozy-Lichter ein- oder ausschalten"
+              aria-label="Cozy-Deko und Lichter ein- oder ausschalten"
               className={`theme-switch-btn ${cozyLights ? 'on' : ''}`}
               onClick={() => onToggleCozyLights(!cozyLights)}
             >
@@ -367,7 +386,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.5 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v1.6 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

@@ -270,9 +270,15 @@ export const App: React.FC = () => {
     setThemePref(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
 
+  const isFullScreenFlow =
+    loading || screen.type === 'match' || screen.type === 'new-match';
+
   const cozyOverlay =
     designStyle === 'cozy' && cozyLights ? (
-      <CozyLightsOverlay resolvedTheme={resolvedTheme} />
+      <CozyLightsOverlay
+        resolvedTheme={resolvedTheme}
+        hideCornerProps={isFullScreenFlow}
+      />
     ) : null;
 
   if (loading) {
