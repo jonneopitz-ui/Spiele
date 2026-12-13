@@ -1,12 +1,13 @@
 # Spieleblock – Modulare Punkte-PWA (Flip 7 & mehr)
 
-Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7**, **Flip 7 echt fies**, **Der/Die Große Dalmuti** und **Skat** – mit modularer Architektur für spätere Spiele wie **Doppelkopf**.
+Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7**, **Flip 7 echt fies**, **Der/Die Große Dalmuti**, **Skat** und **Doppelkopf**.
 
 ---
 
 ## Features
 
 - **Flip 7 (Basisspiel):** Kartentipper (`0–12`, `×2`, `+2/+4/+6/+8/+10`), automatische Flip-7-Erkennung (`+15`, wird nicht verdoppelt), Verzockt (`0`).
+- **Doppelkopf:** Turnier-Nullsummenwertung (`+Spielwert` / `−Spielwert`, Solo `±3×`), beliebige Tischgröße (4–16 Spieler:innen) mit Aussetzen & Pause-Funktion, **Direkteingabe** (Standard), erweiterbarer **Doppelkopf-Rechner** (Gewinnstufen, Ansagen, Fuchs, Doppelkopf, Karlchen – vorbereitet für weitere Sonderpunkte wie *Dulle gefangen*) sowie **Einzeleingabe** und jederzeit nachträglich änderbare Spiellänge.
 - **Skat:** Klassische Abrechnung (`+Spielwert` / `−2× verloren`) inkl. **Ramsch** (Verlierer:in mit Augen, Jungfrau `×2`, Durchmarsch `+120`), beliebige Tischgröße (3–16 Spieler:innen mit Aussetzen), automatische Geber:innen-/Vorhand-/Mittelhand-/Hinterhand-Rotation, Pause-Funktion für abwesende Personen sowie **Direkteingabe** (Standard) und integrierter **Skat-Rechner**.
 - **Der/Die Große Dalmuti:** Ausgeh-Reihenfolge per Antippen (letzte Person automatisch *Große:r Diener:in*), offizielle Punktewertung (1 Pkt. je Person hinter dir) oder reines Rang-Tracking, wählbares Spielende (offen, feste Runden, Zielpunkte), nachträglicher Einstieg neuer Spieler:innen mit frei wählbaren Startpunkten sowie Rollen-Statistik pro Spieler:in.
 - **Flip 7 echt fies:**

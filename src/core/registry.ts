@@ -1,4 +1,5 @@
 import { dalmutiModule } from '../games/dalmuti';
+import { doppelkopfModule } from '../games/doppelkopf';
 import { flip7ClassicModule } from '../games/flip7-classic';
 import { flip7VengeanceModule } from '../games/flip7-vengeance';
 import { skatModule } from '../games/skat';
@@ -6,25 +7,17 @@ import type { GameModule, PlannedGamePreview } from './types';
 
 /**
  * Central game plugin registry.
- * To add a new game (e.g., Doppelkopf):
- * 1. Create a module folder under src/games/<game-id>/ implementing GameModule
- * 2. Register it in GAME_MODULES below – home, history, players, backup & stats work automatically.
+ * Every registered GameModule is automatically available on Home, Matches, Players, Stats & Backup.
  */
 export const GAME_MODULES: GameModule[] = [
   flip7ClassicModule,
   flip7VengeanceModule,
   dalmutiModule,
   skatModule,
+  doppelkopfModule,
 ];
 
-export const PLANNED_GAMES: PlannedGamePreview[] = [
-  {
-    id: 'doppelkopf',
-    name: 'Doppelkopf',
-    subtitle: 'Re/Kontra, Ansagen & Sonderpunkte (später erweiterbar)',
-    accentColor: '#8b5cf6',
-  },
-];
+export const PLANNED_GAMES: PlannedGamePreview[] = [];
 
 export function getGameModule(gameId: string): GameModule | undefined {
   return GAME_MODULES.find((g) => g.id === gameId);

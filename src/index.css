@@ -1818,3 +1818,139 @@ button {
   background: var(--primary-soft);
   color: var(--text);
 }
+
+/* ---------- Doppelkopf Module ---------- */
+.doko-seats-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.doko-party-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.doko-party-btn {
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.doko-party-btn strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.doko-party-btn.is-re {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.doko-party-btn.is-kontra {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.party-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.party-badge.re {
+  background: var(--gold);
+  color: #111827;
+}
+
+.party-badge.kontra {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.doko-special-row {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.doko-special-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.doko-special-counters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.special-side-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+
+.compact-stepper {
+  padding: 2px 4px;
+  gap: 4px;
+  border: none;
+  background: transparent;
+}
+
+.doko-indiv-row {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.doko-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.doko-preview-pill {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.preview-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

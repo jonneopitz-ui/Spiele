@@ -119,22 +119,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Planned Future Modules */}
-      <section className="stack-sm">
-        <h2 className="section-heading muted-heading">Vorbereitet für später</h2>
-        <div className="planned-list">
-          {PLANNED_GAMES.map((pg) => (
-            <div key={pg.id} className="planned-card">
-              <span className="dot" style={{ backgroundColor: pg.accentColor }} />
-              <div className="planned-text">
-                <strong>{pg.name}</strong>
-                <span className="muted-xs">{pg.subtitle}</span>
+      {/* Planned Future Modules (only rendered if any exist) */}
+      {PLANNED_GAMES.length > 0 && (
+        <section className="stack-sm">
+          <h2 className="section-heading muted-heading">Vorbereitet für später</h2>
+          <div className="planned-list">
+            {PLANNED_GAMES.map((pg) => (
+              <div key={pg.id} className="planned-card">
+                <span className="dot" style={{ backgroundColor: pg.accentColor }} />
+                <div className="planned-text">
+                  <strong>{pg.name}</strong>
+                  <span className="muted-xs">{pg.subtitle}</span>
+                </div>
+                <ChevronRight size={16} className="muted-icon" />
               </div>
-              <ChevronRight size={16} className="muted-icon" />
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };
