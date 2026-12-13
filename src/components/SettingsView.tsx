@@ -1,3 +1,4 @@
+import { ShareAppCard } from './ShareAppCard';
 import React, { useRef, useState } from 'react';
 import {
   Download,
@@ -205,6 +206,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </div>
 
+      <ShareAppCard />
+      
       {/* App Status */}
       <div className="surface-card stack-xs">
         <div className="section-row-head">
