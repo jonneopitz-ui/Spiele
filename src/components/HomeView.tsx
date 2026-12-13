@@ -1,8 +1,10 @@
 import React from 'react';
-import { ChevronRight, Play, Plus, Sparkles } from 'lucide-react';
+import { ChevronRight, Play, Plus } from 'lucide-react';
+import type { DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
 import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
+import { GameIcon } from './GameIcon';
 
 interface HomeViewProps {
   matches: Match[];
@@ -10,6 +12,8 @@ interface HomeViewProps {
   onStartNewMatch: (gameId: string) => void;
   onOpenMatch: (matchId: string) => void;
   onViewAllMatches: () => void;
+  designStyle?: DesignStyle;
+  resolvedTheme?: 'dark' | 'light';
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -18,8 +22,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartNewMatch,
   onOpenMatch,
   onViewAllMatches,
+  designStyle = 'minimal',
+  resolvedTheme = 'dark',
 }) => {
   const activeMatches = matches.filter((m) => m.status === 'active');
+  const isCozy = designStyle === 'cozy';
 
   return (
     <div className="page-stack">
@@ -56,7 +63,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 >
                   <div className="match-card-main">
                     <div className="match-card-title">
-                      <strong>{mod?.name ?? m.gameId}</strong>
+                      <span className="match-title-icon-wrap">
+                        <GameIcon
+                          gameId={m.gameId}
+                          gameName={mod?.name}
+                          designStyle={designStyle}
+                          resolvedTheme={resolvedTheme}
+                          size={26}
+                        />
+                        <strong>{mod?.name ?? m.gameId}</strong>
+                      </span>
                       <span className="tag tag-live">Runde {m.rounds.length}</span>
                     </div>
                     <div className="muted-xs">
@@ -89,10 +105,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onStartNewMatch(mod.id)}
             >
               <div
-                className="game-accent-pill"
-                style={{ backgroundColor: mod.accentColor }}
+                className="game-accent-pill game-icon-badge"
+                style={
+                  isCozy
+                    ? undefined
+                    : {
+                        backgroundColor: `color-mix(in srgb, ${mod.accentColor} 16%, transparent)`,
+                        border: `1.5px solid color-mix(in srgb, ${mod.accentColor} 45%, transparent)`,
+                      }
+                }
               >
-                <Sparkles size={20} color="#fff" />
+                <GameIcon
+                  gameId={mod.id}
+                  gameName={mod.name}
+                  designStyle={designStyle}
+                  resolvedTheme={resolvedTheme}
+                  size={isCozy ? 34 : 30}
+                />
               </div>
               <div className="game-card-body">
                 <div className="game-card-head">
@@ -100,10 +129,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {mod.badge && (
                     <span
                       className="tag"
-                      style={{
-                        borderColor: mod.accentColor,
-                        color: mod.accentColor,
-                      }}
+                      style={
+                        isCozy
+                          ? undefined
+                          : {
+                              borderColor: mod.accentColor,
+                              color: mod.accentColor,
+                            }
+                      }
                     >
                       {mod.badge}
                     </span>
@@ -126,7 +159,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="planned-list">
             {PLANNED_GAMES.map((pg) => (
               <div key={pg.id} className="planned-card">
-                <span className="dot" style={{ backgroundColor: pg.accentColor }} />
+                <GameIcon
+                  gameId={pg.id}
+                  gameName={pg.name}
+                  designStyle={designStyle}
+                  resolvedTheme={resolvedTheme}
+                  size={24}
+                />
                 <div className="planned-text">
                   <strong>{pg.name}</strong>
                   <span className="muted-xs">{pg.subtitle}</span>

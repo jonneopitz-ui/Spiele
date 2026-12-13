@@ -390,6 +390,8 @@ export const App: React.FC = () => {
             onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
             onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
             onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
+            designStyle={designStyle}
+            resolvedTheme={resolvedTheme}
           />
         )}
         {activeTab === 'matches' && (

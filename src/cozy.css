@@ -1075,3 +1075,123 @@
 :root[data-style='cozy'] .theme-switch-thumb {
   border: 1.5px solid var(--cozy-outline);
 }
+
+/* ==========================================================================
+   HOME VIEW GAME ICONS (Shared Minimal & Cozy Layout + Cozy Card Polish)
+   ========================================================================== */
+.match-title-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.game-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+:root[data-style='cozy'] .section-heading {
+  font-family: var(--cozy-font-display) !important;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+:root[data-style='cozy'][data-cozy-lights='on'] .section-heading::after {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 18px;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='none'%3E%3Cpath d='M13 21 C13 15 11 10 5 8 C4 14 8 18 13 18 Z' fill='%23b5d86e' stroke='%23582b27' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M14 21 C14 14 17 8 24 7 C24 13 20 18 14 18 Z' fill='%238ec05a' stroke='%23582b27' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root[data-style='cozy'] .game-launch-card,
+:root[data-style='cozy'] .match-resume-card,
+:root[data-style='cozy'] .planned-card {
+  background: var(--surface) !important;
+  color: var(--text);
+  border: 2.5px solid var(--cozy-outline) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--cozy-card-shadow), var(--cozy-inset-highlight) !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+:root[data-style='cozy'] .match-resume-card {
+  border-left-width: 6px !important;
+}
+
+:root[data-style='cozy'] .game-launch-card:active,
+:root[data-style='cozy'] .match-resume-card:active {
+  transform: translateY(2px);
+  box-shadow: var(--cozy-btn-shadow-active) !important;
+}
+
+:root[data-style='cozy'] .game-launch-card .game-icon-badge {
+  background: var(--surface-2) !important;
+  border: 2.5px solid var(--cozy-outline) !important;
+  border-radius: 15px !important;
+  box-shadow: var(--cozy-pill-shadow);
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .game-launch-card .game-icon-badge {
+  background: #392938 !important;
+  box-shadow: 0 2.5px 0 #100911, 0 0 12px rgba(242, 190, 102, 0.16);
+}
+
+:root[data-style='cozy'] .game-card-head strong,
+:root[data-style='cozy'] .match-card-title strong {
+  font-family: var(--cozy-font-display) !important;
+  font-weight: 600;
+}
+
+:root[data-style='cozy'] .game-launch-card .tag {
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  border-color: var(--cozy-outline);
+}
+
+:root[data-style='cozy'] .game-card-arrow,
+:root[data-style='cozy'] .resume-cta {
+  background: var(--primary);
+  color: var(--primary-text);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--cozy-pill-shadow);
+  flex-shrink: 0;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .game-card-arrow,
+:root[data-style='cozy'][data-theme='dark'] .resume-cta {
+  border-color: #6b4530;
+  box-shadow: 0 2px 0 #100911, 0 0 12px rgba(242, 190, 102, 0.28);
+}
+
+:root[data-style='cozy'] .text-btn {
+  font-family: var(--cozy-font-display) !important;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 999px;
+  padding: 4px 11px;
+  box-shadow: 0 1.5px 0 var(--cozy-shadow-color);
+}

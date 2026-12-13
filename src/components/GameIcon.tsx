@@ -11,14 +11,15 @@ export type KnownGameIconKey =
 
 interface GameIconProps {
   gameId: string;
+  gameName?: string;
   designStyle?: DesignStyle;
   resolvedTheme?: 'dark' | 'light';
   size?: number;
   className?: string;
 }
 
-export function resolveGameIconKey(gameId: string): KnownGameIconKey {
-  const norm = gameId.toLowerCase().replace(/[^a-z0-9]/g, '');
+export function resolveGameIconKey(gameId: string, gameName?: string): KnownGameIconKey {
+  const norm = `${gameId} ${gameName ?? ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (norm.includes('fies') || norm.includes('vengeance') || norm.includes('evil')) {
     return 'flip7-fies';
   }
@@ -50,12 +51,13 @@ export const GAME_ICON_SHOWCASE: readonly {
 
 export const GameIcon: React.FC<GameIconProps> = ({
   gameId,
+  gameName,
   designStyle = 'minimal',
   resolvedTheme = 'dark',
   size = 36,
   className = '',
 }) => {
-  const key = resolveGameIconKey(gameId);
+  const key = resolveGameIconKey(gameId, gameName);
   const isCozy = designStyle === 'cozy';
   const isDark = resolvedTheme === 'dark';
 
