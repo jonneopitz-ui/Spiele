@@ -11,6 +11,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, Player } from '../../core/types';
 import {
@@ -338,7 +339,13 @@ export const DoppelkopfRoundEntry: React.FC<DoppelkopfRoundEntryProps> = ({
                     onClick={() => toggleRePlayer(pid)}
                   >
                     <div className="player-ident">
-                      <span className="dot" style={{ backgroundColor: color }} />
+                      <PlayerAvatarDot
+                        playerId={pid}
+                        players={players}
+                        name={name}
+                        color={color}
+                        size={26}
+                      />
                       <strong>{name}</strong>
                     </div>
                     <span className={`party-badge ${isRe ? 're' : 'kontra'}`}>
@@ -698,7 +705,13 @@ export const DoppelkopfRoundEntry: React.FC<DoppelkopfRoundEntryProps> = ({
                 return (
                   <div key={pid} className="doko-indiv-row">
                     <div className="player-ident" style={{ flex: 1 }}>
-                      <span className="dot" style={{ backgroundColor: color }} />
+                      <PlayerAvatarDot
+                        playerId={pid}
+                        players={players}
+                        name={name}
+                        color={color}
+                        size={26}
+                      />
                       <strong>{name}</strong>
                     </div>
 

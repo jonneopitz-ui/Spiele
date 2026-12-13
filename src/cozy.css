@@ -1563,3 +1563,83 @@
 :root[data-style='cozy'] .color-swatch {
   border: 2px solid var(--cozy-outline);
 }
+
+/* ==========================================================================
+   MATCH VIEWS, ROUND ENTRIES & HISTORY COZY AVATAR ALIGNMENT & CARDS
+   ========================================================================== */
+.cozy-th-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+.cozy-seat-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cozy-seat-player strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-style='cozy'] .history-match-card,
+:root[data-style='cozy'] .score-row-card,
+:root[data-style='cozy'] .review-player-card,
+:root[data-style='cozy'] .entry-player-banner {
+  background: var(--surface) !important;
+  border: 2.5px solid var(--cozy-outline) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--cozy-card-shadow), var(--cozy-inset-highlight) !important;
+}
+
+:root[data-style='cozy'] .history-match-card {
+  border-left-width: 6px !important;
+}
+
+:root[data-style='cozy'] .score-row-card.winner-card {
+  background: color-mix(in srgb, var(--gold) 24%, var(--surface)) !important;
+}
+
+:root[data-style='cozy'] .mini-score-pill {
+  background: var(--surface-2) !important;
+  border: 1.8px solid var(--cozy-outline);
+  border-radius: 999px;
+  padding: 3px 9px 3px 4px;
+  gap: 5px;
+}
+
+:root[data-style='cozy'] .progress-pill {
+  background: var(--surface) !important;
+  border: 2px solid var(--cozy-outline) !important;
+  padding: 5px 10px 5px 5px;
+  box-shadow: 0 2px 0 var(--cozy-shadow-color);
+}
+
+:root[data-style='cozy'] .progress-pill.current {
+  background: var(--cozy-tab-active-bg) !important;
+  color: var(--cozy-tab-active-text) !important;
+  box-shadow: var(--cozy-btn-shadow);
+}
+
+:root[data-style='cozy'] .dalmuti-tap-btn,
+:root[data-style='cozy'] .dalmuti-ranked-row,
+:root[data-style='cozy'] .skat-player-btn,
+:root[data-style='cozy'] .doko-party-btn,
+:root[data-style='cozy'] .doko-indiv-row,
+:root[data-style='cozy'] .seat-chip {
+  background: var(--surface-2) !important;
+  border: 2px solid var(--cozy-outline) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--cozy-pill-shadow);
+}
+
+:root[data-style='cozy'] .skat-player-btn.selected {
+  background: var(--cozy-tab-active-bg) !important;
+  color: var(--cozy-tab-active-text) !important;
+  box-shadow: var(--cozy-btn-shadow);
+}

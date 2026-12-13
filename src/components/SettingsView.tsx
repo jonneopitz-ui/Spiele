@@ -418,7 +418,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.9 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v1.10 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

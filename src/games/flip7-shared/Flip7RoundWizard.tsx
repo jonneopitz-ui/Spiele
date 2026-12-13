@@ -11,6 +11,7 @@ import {
   Swords,
   X,
 } from 'lucide-react';
+import { CozyOnlyAvatar, PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, Player } from '../../core/types';
 import {
@@ -246,7 +247,13 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
               >
                 <div className="review-card-top">
                   <div className="player-ident">
-                    <span className="dot" style={{ backgroundColor: color }} />
+                    <PlayerAvatarDot
+                      playerId={pid}
+                      players={players}
+                      name={name}
+                      color={color}
+                      size={26}
+                    />
                     <strong>{name}</strong>
                     {res.isFlip7 && <span className="tag tag-gold">Flip 7</span>}
                     {res.isBust && <span className="tag tag-danger">Verzockt</span>}
@@ -340,7 +347,13 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
               className={`progress-pill ${idx === activeIndex ? 'current' : ''}`}
               onClick={() => setActiveIndex(idx)}
             >
-              <span className="dot" style={{ backgroundColor: pColor }} />
+              <PlayerAvatarDot
+                playerId={pid}
+                players={players}
+                name={pName}
+                color={pColor}
+                size={20}
+              />
               <span className="pill-name">{pName}</span>
               <span className="pill-pts mono">{previewRes.ownPoints}</span>
             </button>
@@ -352,9 +365,14 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
         {/* Current Player Header + Entry Mode Toggle */}
         <div className="entry-player-banner">
           <div className="player-ident">
-            <span className="avatar-dot" style={{ backgroundColor: currentColor }}>
-              {currentName.slice(0, 1).toUpperCase()}
-            </span>
+            <PlayerAvatarDot
+              playerId={currentPlayerId}
+              players={players}
+              name={currentName}
+              color={currentColor}
+              size={42}
+              minimalVariant="avatar-dot"
+            />
             <div>
               <h2 className="player-heading">{currentName}</h2>
               <span className="muted-xs">
@@ -643,6 +661,13 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                           }))
                         }
                       >
+                        <CozyOnlyAvatar
+                          playerId={targetId}
+                          players={players}
+                          name={tName}
+                          color={getPlayerColor(targetId, players, match.playerIds.indexOf(targetId))}
+                          size={18}
+                        />
                         <Swords size={14} />
                         <span>{tName}</span>
                       </button>

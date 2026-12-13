@@ -12,6 +12,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, Player } from '../../core/types';
 import {
@@ -307,7 +308,13 @@ export const SkatRoundEntry: React.FC<SkatRoundEntryProps> = ({
                       onClick={() => setSoloPlayerId(pid)}
                     >
                       <div className="player-ident">
-                        <span className="dot" style={{ backgroundColor: color }} />
+                        <PlayerAvatarDot
+                          playerId={pid}
+                          players={players}
+                          name={name}
+                          color={color}
+                          size={26}
+                        />
                         <strong>{name}</strong>
                       </div>
                       <span className="muted-xs">{posLabel}</span>
@@ -726,7 +733,13 @@ export const SkatRoundEntry: React.FC<SkatRoundEntryProps> = ({
                         onClick={() => toggleRamschTarget(pid)}
                       >
                         <div className="player-ident">
-                          <span className="dot" style={{ backgroundColor: color }} />
+                          <PlayerAvatarDot
+                            playerId={pid}
+                            players={players}
+                            name={name}
+                            color={color}
+                            size={26}
+                          />
                           <strong>{name}</strong>
                         </div>
                       </button>

@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Play, Trash2, Trophy } from 'lucide-react';
+import { useDesign } from '../core/designContext';
 import { GAME_MODULES, getGameModule } from '../core/registry';
-import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
+import { computeCumulativeTotals, formatDateShort, getPlayerColor, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
+import { GameIcon } from './GameIcon';
+import { CozyOnlyAvatar } from './PlayerAvatarDot';
 
 interface MatchesViewProps {
   matches: Match[];
@@ -17,6 +20,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
   onOpenMatch,
   onDeleteMatch,
 }) => {
+  const { designStyle, resolvedTheme } = useDesign();
   const [gameFilter, setGameFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'finished'>('all');
 
@@ -115,11 +119,20 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                 }}
               >
                 <div className="history-card-head">
-                  <div>
-                    <strong>{mod?.name ?? m.gameId}</strong>
-                    <span className="muted-xs block">
-                      {mod ? mod.getMatchSubtitle(m.config) : ''} · {m.rounds.length} Rd.
-                    </span>
+                  <div className="match-title-icon-wrap">
+                    <GameIcon
+                      gameId={m.gameId}
+                      gameName={mod?.name}
+                      designStyle={designStyle}
+                      resolvedTheme={resolvedTheme}
+                      size={28}
+                    />
+                    <div>
+                      <strong>{mod?.name ?? m.gameId}</strong>
+                      <span className="muted-xs block">
+                        {mod ? mod.getMatchSubtitle(m.config) : ''} · {m.rounds.length} Rd.
+                      </span>
+                    </div>
                   </div>
                   <div className="history-card-badges">
                     {m.status === 'active' ? (
@@ -143,12 +156,23 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                 </div>
 
                 <div className="history-scores-row">
-                  {sorted.map((pid) => (
-                    <span key={pid} className="mini-score-pill">
-                      <span>{getPlayerName(pid, players, m)}</span>
-                      <strong className="mono">{totals[pid] ?? 0}</strong>
-                    </span>
-                  ))}
+                  {sorted.map((pid) => {
+                    const pName = getPlayerName(pid, players, m);
+                    const pColor = getPlayerColor(pid, players, m.playerIds.indexOf(pid));
+                    return (
+                      <span key={pid} className="mini-score-pill">
+                        <CozyOnlyAvatar
+                          playerId={pid}
+                          players={players}
+                          name={pName}
+                          color={pColor}
+                          size={18}
+                        />
+                        <span>{pName}</span>
+                        <strong className="mono">{totals[pid] ?? 0}</strong>
+                      </span>
+                    );
+                  })}
                 </div>
 
                 <div className="muted-xs">{formatDateShort(m.updatedAt)}</div>

@@ -13,7 +13,10 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { GameIcon } from '../../components/GameIcon';
+import { CozyOnlyAvatar, PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { ScoreLineChart } from '../../components/ScoreLineChart';
+import { useDesign } from '../../core/designContext';
 import { createId, pickNextColor } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { MatchViewProps, Player, RoundRecord } from '../../core/types';
@@ -36,6 +39,7 @@ export const DalmutiMatchView: React.FC<
   const [joinStartPoints, setJoinStartPoints] = useState<number>(0);
 
   const evaluation = useMemo(() => evaluateDalmutiMatch(match), [match]);
+  const { designStyle, resolvedTheme } = useDesign();
   const isPointsMode = match.config.scoringMode === 'points';
 
   const availablePoolPlayers = useMemo(
@@ -259,10 +263,10 @@ export const DalmutiMatchView: React.FC<
                 <button
                   key={p.id}
                   type="button"
-                  className={`player-chip ${selectedPoolId === p.id ? 'selected' : ''}`}
+                  className={`player-chip ${selectedPoolId === p.id ? 'selected' : ''} ${designStyle === 'cozy' ? 'cozy-avatar-chip' : ''}`}
                   onClick={() => setSelectedPoolId(p.id)}
                 >
-                  <span className="dot" style={{ backgroundColor: p.color }} />
+                  <PlayerAvatarDot player={p} name={p.name} color={p.color} size={22} />
                   <span>{p.name}</span>
                   {selectedPoolId === p.id && <Check size={14} />}
                 </button>
@@ -412,7 +416,15 @@ export const DalmutiMatchView: React.FC<
           <ArrowLeft size={20} />
         </button>
         <div className="top-bar-title">
-          <strong>Der/Die Große Dalmuti</strong>
+          <div className="top-bar-title-row">
+            <GameIcon
+              gameId={match.gameId}
+              designStyle={designStyle}
+              resolvedTheme={resolvedTheme}
+              size={22}
+            />
+            <strong>Der/Die Große Dalmuti</strong>
+          </div>
           <span className="muted-xs">{subtitleParts.join(' · ')}</span>
         </div>
         <div className="row-actions">
@@ -507,7 +519,13 @@ export const DalmutiMatchView: React.FC<
               <div className="score-row-top">
                 <div className="player-ident" style={{ flexWrap: 'wrap' }}>
                   <span className="rank-num">#{rankIdx + 1}</span>
-                  <span className="dot" style={{ backgroundColor: color }} />
+                  <PlayerAvatarDot
+                    playerId={pid}
+                    players={players}
+                    name={name}
+                    color={color}
+                    size={28}
+                  />
                   <strong>{name}</strong>
                   {isWinner && <Trophy size={15} className="gold-icon" />}
                 </div>
@@ -655,9 +673,23 @@ export const DalmutiMatchView: React.FC<
               <thead>
                 <tr>
                   <th>Rd.</th>
-                  {match.playerIds.map((pid) => (
-                    <th key={pid}>{getPlayerName(pid, players, match)}</th>
-                  ))}
+                  {match.playerIds.map((pid, idx) => {
+                    const pName = getPlayerName(pid, players, match);
+                    return (
+                      <th key={pid}>
+                        <span className="cozy-th-player">
+                          <CozyOnlyAvatar
+                            playerId={pid}
+                            players={players}
+                            name={pName}
+                            color={getPlayerColor(pid, players, idx)}
+                            size={18}
+                          />
+                          <span>{pName}</span>
+                        </span>
+                      </th>
+                    );
+                  })}
                   <th aria-label="Aktionen" />
                 </tr>
               </thead>

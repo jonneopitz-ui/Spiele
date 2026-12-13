@@ -19,7 +19,10 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { GameIcon } from '../../components/GameIcon';
+import { CozyOnlyAvatar, PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { ScoreLineChart } from '../../components/ScoreLineChart';
+import { useDesign } from '../../core/designContext';
 import { createId, pickNextColor } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, MatchViewProps, Player, RoundRecord } from '../../core/types';
@@ -35,6 +38,7 @@ import type { DokoConfig, DokoEndMode, DokoRoundData } from './types';
 export const DoppelkopfMatchView: React.FC<
   MatchViewProps<DokoConfig, DokoRoundData>
 > = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch }) => {
+  const { designStyle, resolvedTheme } = useDesign();
   const [entryMode, setEntryMode] = useState<'closed' | 'new' | 'edit'>('closed');
   const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
   const [showChart, setShowChart] = useState(false);
@@ -380,7 +384,15 @@ export const DoppelkopfMatchView: React.FC<
           <ArrowLeft size={20} />
         </button>
         <div className="top-bar-title">
-          <strong>Doppelkopf</strong>
+          <div className="top-bar-title-row">
+            <GameIcon
+              gameId={match.gameId}
+              designStyle={designStyle}
+              resolvedTheme={resolvedTheme}
+              size={22}
+            />
+            <strong>Doppelkopf</strong>
+          </div>
           <button
             type="button"
             className="text-btn"
@@ -481,12 +493,25 @@ export const DoppelkopfMatchView: React.FC<
           </div>
 
           <div className="doko-seats-strip">
-            {currentSeats.activeTableIds.map((pid, idx) => (
-              <div key={pid} className="seat-chip">
-                <span className="muted-xs">Platz {idx + 1}</span>
-                <strong>{getPlayerName(pid, players, match)}</strong>
-              </div>
-            ))}
+            {currentSeats.activeTableIds.map((pid, idx) => {
+              const sName = getPlayerName(pid, players, match);
+              const sColor = getPlayerColor(pid, players, match.playerIds.indexOf(pid));
+              return (
+                <div key={pid} className="seat-chip">
+                  <span className="muted-xs">Platz {idx + 1}</span>
+                  <div className="cozy-seat-player">
+                    <CozyOnlyAvatar
+                      playerId={pid}
+                      players={players}
+                      name={sName}
+                      color={sColor}
+                      size={18}
+                    />
+                    <strong>{sName}</strong>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {currentSeats.sittingOutIds.length > 0 && (
@@ -538,6 +563,13 @@ export const DoppelkopfMatchView: React.FC<
                         className={`pill-btn ${isPaused ? 'danger-pill active' : ''}`}
                         onClick={() => togglePausePlayer(pid)}
                       >
+                        <CozyOnlyAvatar
+                          playerId={pid}
+                          players={players}
+                          name={getPlayerName(pid, players, match)}
+                          color={getPlayerColor(pid, players, match.playerIds.indexOf(pid))}
+                          size={18}
+                        />
                         {isPaused && <Coffee size={13} />}
                         <span>{getPlayerName(pid, players, match)}</span>
                         <span style={{ fontSize: '0.7rem', opacity: 0.85 }}>
@@ -571,7 +603,13 @@ export const DoppelkopfMatchView: React.FC<
               <div className="score-row-top">
                 <div className="player-ident" style={{ flexWrap: 'wrap' }}>
                   <span className="rank-num">#{rankIdx + 1}</span>
-                  <span className="dot" style={{ backgroundColor: color }} />
+                  <PlayerAvatarDot
+                    playerId={pid}
+                    players={players}
+                    name={name}
+                    color={color}
+                    size={28}
+                  />
                   <strong>{name}</strong>
                   {isWinner && <Trophy size={15} className="gold-icon" />}
                   {isPaused && match.status === 'active' && (
@@ -693,9 +731,23 @@ export const DoppelkopfMatchView: React.FC<
                 <tr>
                   <th>#</th>
                   <th>Typ</th>
-                  {match.playerIds.map((pid) => (
-                    <th key={pid}>{getPlayerName(pid, players, match)}</th>
-                  ))}
+                  {match.playerIds.map((pid, idx) => {
+                    const pName = getPlayerName(pid, players, match);
+                    return (
+                      <th key={pid}>
+                        <span className="cozy-th-player">
+                          <CozyOnlyAvatar
+                            playerId={pid}
+                            players={players}
+                            name={pName}
+                            color={getPlayerColor(pid, players, idx)}
+                            size={18}
+                          />
+                          <span>{pName}</span>
+                        </span>
+                      </th>
+                    );
+                  })}
                   <th aria-label="Aktionen" />
                 </tr>
               </thead>
@@ -907,10 +959,10 @@ export const DoppelkopfMatchView: React.FC<
                     <button
                       key={p.id}
                       type="button"
-                      className={`player-chip ${selectedPoolId === p.id ? 'selected' : ''}`}
+                      className={`player-chip ${selectedPoolId === p.id ? 'selected' : ''} ${designStyle === 'cozy' ? 'cozy-avatar-chip' : ''}`}
                       onClick={() => setSelectedPoolId(p.id)}
                     >
-                      <span className="dot" style={{ backgroundColor: p.color }} />
+                      <PlayerAvatarDot player={p} name={p.name} color={p.color} size={22} />
                       <span>{p.name}</span>
                       {selectedPoolId === p.id && <Check size={14} />}
                     </button>

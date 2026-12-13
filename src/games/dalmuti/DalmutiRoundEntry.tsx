@@ -8,6 +8,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, Player } from '../../core/types';
 import {
@@ -169,7 +170,13 @@ export const DalmutiRoundEntry: React.FC<DalmutiRoundEntryProps> = ({
                     onClick={() => tapPlayer(pid)}
                   >
                     <div className="player-ident">
-                      <span className="dot" style={{ backgroundColor: color }} />
+                      <PlayerAvatarDot
+                        playerId={pid}
+                        players={players}
+                        name={name}
+                        color={color}
+                        size={26}
+                      />
                       <strong className="tap-player-name">{name}</strong>
                     </div>
                     {prevRole && (
@@ -224,7 +231,13 @@ export const DalmutiRoundEntry: React.FC<DalmutiRoundEntryProps> = ({
                   <div key={pid} className="dalmuti-ranked-row">
                     <div className="dalmuti-ranked-left">
                       <span className="rank-num mono">{idx + 1}.</span>
-                      <span className="dot" style={{ backgroundColor: color }} />
+                      <PlayerAvatarDot
+                        playerId={pid}
+                        players={players}
+                        name={name}
+                        color={color}
+                        size={26}
+                      />
                       <div className="dalmuti-ranked-info">
                         <strong>{name}</strong>
                         <span

@@ -10,7 +10,10 @@ import {
   Trophy,
   TrendingUp,
 } from 'lucide-react';
+import { GameIcon } from '../../components/GameIcon';
+import { CozyOnlyAvatar, PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { ScoreLineChart } from '../../components/ScoreLineChart';
+import { useDesign } from '../../core/designContext';
 import { createId } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { MatchViewProps, RoundRecord } from '../../core/types';
@@ -30,6 +33,7 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
   const [showChart, setShowChart] = useState(false);
 
   const evaluation = useMemo(() => evaluateFlip7Match(match), [match]);
+  const { designStyle, resolvedTheme } = useDesign();
   const isVengeance = match.config.edition === 'vengeance';
   const isHard = isVengeanceHard(match.config);
 
@@ -148,7 +152,15 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
           <ArrowLeft size={20} />
         </button>
         <div className="top-bar-title">
-          <strong>{isVengeance ? 'Flip 7 echt fies' : 'Flip 7'}</strong>
+          <div className="top-bar-title-row">
+            <GameIcon
+              gameId={match.gameId}
+              designStyle={designStyle}
+              resolvedTheme={resolvedTheme}
+              size={22}
+            />
+            <strong>{isVengeance ? 'Flip 7 echt fies' : 'Flip 7'}</strong>
+          </div>
           <span className="muted-xs">
             {isVengeance ? (isHard ? 'Schwer · ' : 'Normal · ') : ''}
             Ziel {match.config.targetScore} · Runde {match.rounds.length}
@@ -217,7 +229,13 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
               <div className="score-row-top">
                 <div className="player-ident">
                   <span className="rank-num">#{rankIdx + 1}</span>
-                  <span className="dot" style={{ backgroundColor: color }} />
+                  <PlayerAvatarDot
+                    playerId={pid}
+                    players={players}
+                    name={name}
+                    color={color}
+                    size={28}
+                  />
                   <strong>{name}</strong>
                   {isWinner && <Trophy size={15} className="gold-icon" />}
                 </div>
@@ -309,9 +327,23 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
               <thead>
                 <tr>
                   <th>Rd.</th>
-                  {match.playerIds.map((pid) => (
-                    <th key={pid}>{getPlayerName(pid, players, match)}</th>
-                  ))}
+                  {match.playerIds.map((pid, idx) => {
+                    const pName = getPlayerName(pid, players, match);
+                    return (
+                      <th key={pid}>
+                        <span className="cozy-th-player">
+                          <CozyOnlyAvatar
+                            playerId={pid}
+                            players={players}
+                            name={pName}
+                            color={getPlayerColor(pid, players, idx)}
+                            size={18}
+                          />
+                          <span>{pName}</span>
+                        </span>
+                      </th>
+                    );
+                  })}
                   <th aria-label="Aktionen" />
                 </tr>
               </thead>

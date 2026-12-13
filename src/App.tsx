@@ -8,6 +8,7 @@ import { NewMatchView } from './components/NewMatchView';
 import { PlayersView } from './components/PlayersView';
 import { SettingsView } from './components/SettingsView';
 import { StatsView } from './components/StatsView';
+import { DesignProvider } from './core/designContext';
 import {
   COZY_LIGHTS_STORAGE_KEY,
   DESIGN_STYLE_STORAGE_KEY,
@@ -281,15 +282,19 @@ export const App: React.FC = () => {
       />
     ) : null;
 
+  const wrapWithDesign = (node: React.ReactNode) => (
+    <DesignProvider designStyle={designStyle} resolvedTheme={resolvedTheme}>
+      {cozyOverlay}
+      {node}
+    </DesignProvider>
+  );
+
   if (loading) {
-    return (
-      <>
-        {cozyOverlay}
-        <div className="loading-screen">
-          <img src="favicon.svg" alt="" className="brand-icon large" />
-          <span>Spieleblock lädt…</span>
-        </div>
-      </>
+    return wrapWithDesign(
+      <div className="loading-screen">
+        <img src="favicon.svg" alt="" className="brand-icon large" />
+        <span>Spieleblock lädt…</span>
+      </div>
     );
   }
 
@@ -298,93 +303,82 @@ export const App: React.FC = () => {
     const activeMatch = matches.find((m) => m.id === screen.matchId);
     const mod = activeMatch ? getGameModule(activeMatch.gameId) : undefined;
     if (!activeMatch || !mod) {
-      return (
-        <>
-          {cozyOverlay}
-          <Layout
-            activeTab="matches"
-            onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-            resolvedTheme={resolvedTheme}
-            onQuickToggleTheme={handleQuickToggleTheme}
-          >
-            <div className="empty-box">Partie nicht gefunden.</div>
-          </Layout>
-        </>
-      );
-    }
-    const MatchView = mod.MatchView;
-    return (
-      <>
-        {cozyOverlay}
+      return wrapWithDesign(
         <Layout
           activeTab="matches"
           onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
           resolvedTheme={resolvedTheme}
           onQuickToggleTheme={handleQuickToggleTheme}
-          hideNav
         >
-          <MatchView
-            match={activeMatch}
-            players={players}
-            onSaveMatch={handleSaveMatch}
-            onAddPlayer={handleSavePlayer}
-            onBack={() => setScreen({ type: 'tab', tab: 'home' })}
-            onRematch={(prevMatch) =>
-              setScreen({
-                type: 'new-match',
-                gameId: prevMatch.gameId,
-                initialConfig: prevMatch.config,
-                initialPlayerIds: prevMatch.playerIds,
-              })
-            }
-          />
+          <div className="empty-box">Partie nicht gefunden.</div>
         </Layout>
-      </>
+      );
+    }
+    const MatchView = mod.MatchView;
+    return wrapWithDesign(
+      <Layout
+        activeTab="matches"
+        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        resolvedTheme={resolvedTheme}
+        onQuickToggleTheme={handleQuickToggleTheme}
+        hideNav
+      >
+        <MatchView
+          match={activeMatch}
+          players={players}
+          onSaveMatch={handleSaveMatch}
+          onAddPlayer={handleSavePlayer}
+          onBack={() => setScreen({ type: 'tab', tab: 'home' })}
+          onRematch={(prevMatch) =>
+            setScreen({
+              type: 'new-match',
+              gameId: prevMatch.gameId,
+              initialConfig: prevMatch.config,
+              initialPlayerIds: prevMatch.playerIds,
+            })
+          }
+        />
+      </Layout>
     );
   }
 
   // New Match Setup Screen
   if (screen.type === 'new-match') {
-    return (
-      <>
-        {cozyOverlay}
-        <Layout
-          activeTab="home"
-          onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+    return wrapWithDesign(
+      <Layout
+        activeTab="home"
+        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        resolvedTheme={resolvedTheme}
+        onQuickToggleTheme={handleQuickToggleTheme}
+        hideNav
+      >
+        <NewMatchView
+          gameId={screen.gameId}
+          initialConfig={screen.initialConfig}
+          initialPlayerIds={screen.initialPlayerIds}
+          players={players}
+          onAddPlayer={handleSavePlayer}
+          onCreateMatch={async (match) => {
+            await handleSaveMatch(match);
+            setScreen({ type: 'match', matchId: match.id });
+          }}
+          onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
+          designStyle={designStyle}
           resolvedTheme={resolvedTheme}
-          onQuickToggleTheme={handleQuickToggleTheme}
-          hideNav
-        >
-          <NewMatchView
-            gameId={screen.gameId}
-            initialConfig={screen.initialConfig}
-            initialPlayerIds={screen.initialPlayerIds}
-            players={players}
-            onAddPlayer={handleSavePlayer}
-            onCreateMatch={async (match) => {
-              await handleSaveMatch(match);
-              setScreen({ type: 'match', matchId: match.id });
-            }}
-            onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
-            designStyle={designStyle}
-            resolvedTheme={resolvedTheme}
-          />
-        </Layout>
-      </>
+        />
+      </Layout>
     );
   }
 
   const activeTab = screen.tab;
 
-  return (
-    <>
-      {cozyOverlay}
-      <Layout
-        activeTab={activeTab}
-        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-        resolvedTheme={resolvedTheme}
-        onQuickToggleTheme={handleQuickToggleTheme}
-      >
+  return wrapWithDesign(
+    <Layout
+      activeTab={activeTab}
+      onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+      resolvedTheme={resolvedTheme}
+      onQuickToggleTheme={handleQuickToggleTheme}
+    >
         {activeTab === 'home' && (
           <HomeView
             matches={matches}
@@ -434,8 +428,7 @@ export const App: React.FC = () => {
             onOpenPlayers={() => setScreen({ type: 'tab', tab: 'players' })}
           />
         )}
-      </Layout>
-    </>
+    </Layout>
   );
 };
 
