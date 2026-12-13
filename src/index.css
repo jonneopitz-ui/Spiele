@@ -1487,3 +1487,184 @@ button {
   gap: 5px;
   font-size: 0.8rem;
 }
+
+/* ---------- Der/Die Große Dalmuti & Modal ---------- */
+.dalmuti-tap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.dalmuti-tap-btn {
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  text-align: left;
+  transition: transform 0.06s ease, border-color 0.12s ease;
+}
+
+.dalmuti-tap-btn:active {
+  transform: scale(0.96);
+  border-color: var(--primary);
+}
+
+.tap-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dalmuti-ranked-row {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dalmuti-ranked-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dalmuti-ranked-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.role-inline-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.compact-delta {
+  font-size: 0.88rem;
+  margin-right: 4px;
+}
+
+.dalmuti-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+}
+
+.role-table-chip {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+}
+
+/* Role Distribution Stats */
+.role-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.role-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.role-stat-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.role-bar-track {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
+  gap: 2px;
+}
+
+.role-bar-seg {
+  height: 100%;
+  min-width: 4px;
+}
+
+.role-counts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+
+.role-count-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.role-count-item.zero-count {
+  opacity: 0.45;
+}
+
+.role-count-label {
+  flex: 1;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Modal Sheet */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.62);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  max-height: 88dvh;
+  overflow-y: auto;
+}

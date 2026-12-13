@@ -1,12 +1,13 @@
 # Spieleblock – Modulare Punkte-PWA (Flip 7 & mehr)
 
-Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7** und **Flip 7 echt fies** – mit modularer Architektur für spätere Spiele wie **Der/Die Große Dalmuti**, **Skat** und **Doppelkopf**.
+Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7**, **Flip 7 echt fies** und **Der/Die Große Dalmuti** – mit modularer Architektur für spätere Spiele wie **Skat** und **Doppelkopf**.
 
 ---
 
 ## Features
 
 - **Flip 7 (Basisspiel):** Kartentipper (`0–12`, `×2`, `+2/+4/+6/+8/+10`), automatische Flip-7-Erkennung (`+15`, wird nicht verdoppelt), Verzockt (`0`).
+- **Der/Die Große Dalmuti:** Ausgeh-Reihenfolge per Antippen (letzte Person automatisch *Große:r Diener:in*), offizielle Punktewertung (1 Pkt. je Person hinter dir) oder reines Rang-Tracking, wählbares Spielende (offen, feste Runden, Zielpunkte), nachträglicher Einstieg neuer Spieler:innen mit frei wählbaren Startpunkten sowie Rollen-Statistik pro Spieler:in.
 - **Flip 7 echt fies:**
   - **Normal-Modus:** `0–13` inkl. doppelter `13` (*Lucky 13*), `÷2` (abgerundet), `-2/-4/-6/-8/-10`, Null-Regel (ohne Flip 7 = `0`, mit Flip 7 zählen übrige Zahlen mit), Untergrenze `0`, Flip 7 = `+15`.
   - **Schwerer Modus:** Minuspunkte zählen immer – auch bei Verzockt (z. B. `-4` und `-8` = `-12`) und bei `0`-Karte ohne Flip 7 (z. B. `0` + `-4` = `-4`). Gesamtscore darf ins Minus rutschen. Bei Flip 7 Wahl zwischen **`+15` für sich selbst** oder **`−15` für eine andere Person**.

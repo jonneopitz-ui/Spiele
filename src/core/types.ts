@@ -31,6 +31,10 @@ export interface Match<TConfig = unknown, TRoundData = unknown> {
   finishedAt?: number;
   playerIds: string[];
   playerNamesSnapshot: Record<string, string>;
+  /** Optional starting points per player (e.g., for mid-game joiners) */
+  initialScores?: Record<string, number>;
+  /** Optional round number after which a player joined (0 = from start) */
+  joinedAtRound?: Record<string, number>;
   config: TConfig;
   rounds: RoundRecord<TRoundData>[];
   winnerIds: string[];
@@ -70,8 +74,14 @@ export interface MatchViewProps<TConfig, TRoundData> {
   match: Match<TConfig, TRoundData>;
   players: Player[];
   onSaveMatch: (updated: Match<TConfig, TRoundData>) => Promise<void>;
+  onAddPlayer?: (player: Player) => Promise<void>;
   onBack: () => void;
   onRematch: (match: Match<TConfig, TRoundData>) => void;
+}
+
+export interface ExtraStatsViewProps<TConfig, TRoundData> {
+  matches: Match<TConfig, TRoundData>[];
+  players: Player[];
 }
 
 export interface GameModule<TConfig = any, TRoundData = any> {
@@ -93,6 +103,7 @@ export interface GameModule<TConfig = any, TRoundData = any> {
     matches: Match<TConfig, TRoundData>[],
     players: Player[]
   ) => GameStatRow[];
+  ExtraStatsView?: React.FC<ExtraStatsViewProps<TConfig, TRoundData>>;
 }
 
 export interface PlannedGamePreview {

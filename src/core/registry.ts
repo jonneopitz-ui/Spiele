@@ -1,25 +1,21 @@
+import { dalmutiModule } from '../games/dalmuti';
 import { flip7ClassicModule } from '../games/flip7-classic';
 import { flip7VengeanceModule } from '../games/flip7-vengeance';
 import type { GameModule, PlannedGamePreview } from './types';
 
 /**
  * Central game plugin registry.
- * To add a new game (e.g., Der/Die Große Dalmuti, Skat, Doppelkopf):
+ * To add a new game (e.g., Skat, Doppelkopf):
  * 1. Create a module folder under src/games/<game-id>/ implementing GameModule
  * 2. Register it in GAME_MODULES below – home, history, players, backup & stats work automatically.
  */
 export const GAME_MODULES: GameModule[] = [
   flip7ClassicModule,
   flip7VengeanceModule,
+  dalmutiModule,
 ];
 
 export const PLANNED_GAMES: PlannedGamePreview[] = [
-  {
-    id: 'dalmuti',
-    name: 'Der/Die Große Dalmuti',
-    subtitle: 'Rangfolgen & Platzierungs-Tracker (später erweiterbar)',
-    accentColor: '#f59e0b',
-  },
   {
     id: 'skat',
     name: 'Skat',

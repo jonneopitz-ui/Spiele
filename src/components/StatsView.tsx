@@ -26,14 +26,32 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
     [mod, gameMatches, players]
   );
 
+  const chartableMatches = useMemo(
+    () =>
+      gameMatches.filter((m) => {
+        if (m.rounds.length === 0) return false;
+        const cfg = m.config as { scoringMode?: string } | undefined;
+        if (cfg?.scoringMode === 'ranks') return false;
+        return true;
+      }),
+    [gameMatches]
+  );
+
   const chartMatch = useMemo(() => {
-    const withRounds = gameMatches.filter((m) => m.rounds.length > 0);
-    if (withRounds.length === 0) return undefined;
-    return withRounds.find((m) => m.id === selectedMatchId) ?? withRounds[0];
-  }, [gameMatches, selectedMatchId]);
+    if (chartableMatches.length === 0) return undefined;
+    return chartableMatches.find((m) => m.id === selectedMatchId) ?? chartableMatches[0];
+  }, [chartableMatches, selectedMatchId]);
 
   const finishedCount = gameMatches.filter((m) => m.status === 'finished').length;
   const totalRounds = gameMatches.reduce((acc, m) => acc + m.rounds.length, 0);
+  const ExtraStatsView = mod.ExtraStatsView;
+
+  const getChartTargetScore = (m: Match): number | undefined => {
+    const cfg = m.config as { targetScore?: number; endMode?: string } | undefined;
+    if (typeof cfg?.targetScore !== 'number') return undefined;
+    if (cfg.endMode && cfg.endMode !== 'target') return undefined;
+    return cfg.targetScore;
+  };
 
   return (
     <div className="page-stack">
@@ -134,6 +152,11 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
         )}
       </div>
 
+      {/* Optional Game-Specific Extra Stats (e.g. Dalmuti Role Distribution) */}
+      {ExtraStatsView && gameMatches.length > 0 && (
+        <ExtraStatsView matches={gameMatches} players={players} />
+      )}
+
       {/* Score Progression Chart for a Match */}
       {chartMatch && (
         <div className="surface-card stack-sm">
@@ -145,24 +168,17 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
             value={chartMatch.id}
             onChange={(e) => setSelectedMatchId(e.target.value)}
           >
-            {gameMatches
-              .filter((m) => m.rounds.length > 0)
-              .map((m) => (
-                <option key={m.id} value={m.id}>
-                  {formatDateShort(m.createdAt)} · {m.rounds.length} Rd. ·{' '}
-                  {mod.getMatchSubtitle(m.config)}
-                </option>
-              ))}
+            {chartableMatches.map((m) => (
+              <option key={m.id} value={m.id}>
+                {formatDateShort(m.createdAt)} · {m.rounds.length} Rd. ·{' '}
+                {mod.getMatchSubtitle(m.config)}
+              </option>
+            ))}
           </select>
           <ScoreLineChart
             match={chartMatch}
             players={players}
-            targetScore={
-              typeof (chartMatch.config as { targetScore?: number })?.targetScore ===
-              'number'
-                ? (chartMatch.config as { targetScore: number }).targetScore
-                : undefined
-            }
+            targetScore={getChartTargetScore(chartMatch)}
           />
         </div>
       )}

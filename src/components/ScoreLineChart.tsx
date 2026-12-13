@@ -30,13 +30,23 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  // Build cumulative series per player starting at Round 0 = 0
+  const totalSteps = match.rounds.length;
+
+  // Build cumulative series per player, respecting optional initialScores & joinedAtRound
   const series = match.playerIds.map((pid, idx) => {
-    const points: number[] = [0];
-    let acc = 0;
-    for (const r of match.rounds) {
+    const startStep = Math.max(
+      0,
+      Math.min(totalSteps, match.joinedAtRound?.[pid] ?? 0)
+    );
+    const startVal = match.initialScores?.[pid] ?? 0;
+    const points: { step: number; val: number }[] = [
+      { step: startStep, val: startVal },
+    ];
+    let acc = startVal;
+    for (let rIdx = startStep; rIdx < totalSteps; rIdx++) {
+      const r = match.rounds[rIdx];
       acc += r.scores[pid] ?? 0;
-      points.push(acc);
+      points.push({ step: rIdx + 1, val: acc });
     }
     return {
       playerId: pid,
@@ -46,26 +56,24 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
     };
   });
 
-  const allVals = series.flatMap((s) => s.points);
+  const allVals = series.flatMap((s) => s.points.map((pt) => pt.val));
   if (targetScore !== undefined) allVals.push(targetScore);
   allVals.push(0);
 
   let minVal = Math.min(...allVals);
   let maxVal = Math.max(...allVals);
   if (minVal === maxVal) {
-    maxVal = minVal + 20;
+    maxVal = minVal + 10;
   }
-  const margin = Math.max(5, Math.round((maxVal - minVal) * 0.08));
+  const margin = Math.max(2, Math.round((maxVal - minVal) * 0.08));
   minVal = Math.min(0, minVal - (minVal < 0 ? margin : 0));
   maxVal = maxVal + margin;
 
-  const totalSteps = match.rounds.length;
   const xFor = (step: number) =>
     padLeft + (totalSteps === 0 ? 0 : (step / totalSteps) * plotW);
   const yFor = (val: number) =>
     padTop + ((maxVal - val) / (maxVal - minVal)) * plotH;
 
-  // Compute ~4 horizontal grid ticks
   const tickCount = 4;
   const ticks: number[] = [];
   for (let i = 0; i <= tickCount; i++) {
@@ -88,7 +96,6 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
         role="img"
         aria-label="Punkteverlauf der Partie"
       >
-        {/* Horizontal grid lines */}
         {ticks.map((t, i) => {
           const y = yFor(t);
           return (
@@ -112,7 +119,6 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
           );
         })}
 
-        {/* Zero baseline if negative values exist */}
         {minVal < 0 && (
           <line
             x1={padLeft}
@@ -123,7 +129,6 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
           />
         )}
 
-        {/* Target score dashed line */}
         {targetScore !== undefined && targetScore >= minVal && targetScore <= maxVal && (
           <g>
             <line
@@ -144,7 +149,6 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
           </g>
         )}
 
-        {/* X axis labels */}
         {xLabels.map((s) => (
           <text
             key={`x-${s}`}
@@ -157,27 +161,31 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
           </text>
         ))}
 
-        {/* Player lines */}
         {series.map((s) => {
           const pathD = s.points
-            .map((val, step) => `${step === 0 ? 'M' : 'L'} ${xFor(step).toFixed(1)} ${yFor(val).toFixed(1)}`)
+            .map(
+              (pt, idx) =>
+                `${idx === 0 ? 'M' : 'L'} ${xFor(pt.step).toFixed(1)} ${yFor(pt.val).toFixed(1)}`
+            )
             .join(' ');
           return (
             <g key={s.playerId}>
-              <path
-                d={pathD}
-                fill="none"
-                stroke={s.color}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {s.points.map((val, step) => (
+              {s.points.length > 1 && (
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {s.points.map((pt, idx) => (
                 <circle
-                  key={`${s.playerId}-${step}`}
-                  cx={xFor(step)}
-                  cy={yFor(val)}
-                  r={step === s.points.length - 1 ? 4 : 2.5}
+                  key={`${s.playerId}-${pt.step}`}
+                  cx={xFor(pt.step)}
+                  cy={yFor(pt.val)}
+                  r={idx === s.points.length - 1 ? 4 : 2.5}
                   fill={s.color}
                 />
               ))}
@@ -191,7 +199,7 @@ export const ScoreLineChart: React.FC<ScoreLineChartProps> = ({
           <div key={s.playerId} className="chart-legend-item">
             <span className="dot" style={{ backgroundColor: s.color }} />
             <span>{s.name}</span>
-            <strong className="mono">{s.points[s.points.length - 1]}</strong>
+            <strong className="mono">{s.points[s.points.length - 1].val}</strong>
           </div>
         ))}
       </div>

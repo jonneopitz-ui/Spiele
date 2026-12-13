@@ -23,7 +23,7 @@ export function getPlayerColor(playerId: string, players: Player[], indexFallbac
 export function computeCumulativeTotals(match: Match): Record<string, number> {
   const totals: Record<string, number> = {};
   for (const pid of match.playerIds) {
-    totals[pid] = 0;
+    totals[pid] = match.initialScores?.[pid] ?? 0;
   }
   for (const round of match.rounds) {
     for (const pid of match.playerIds) {

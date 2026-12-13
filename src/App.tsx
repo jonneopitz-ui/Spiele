@@ -147,6 +147,7 @@ export const App: React.FC = () => {
           match={activeMatch}
           players={players}
           onSaveMatch={handleSaveMatch}
+          onAddPlayer={handleSavePlayer}
           onBack={() => setScreen({ type: 'tab', tab: 'home' })}
           onRematch={(prevMatch) =>
             setScreen({
