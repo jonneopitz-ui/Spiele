@@ -1,11 +1,12 @@
 import { dalmutiModule } from '../games/dalmuti';
 import { flip7ClassicModule } from '../games/flip7-classic';
 import { flip7VengeanceModule } from '../games/flip7-vengeance';
+import { skatModule } from '../games/skat';
 import type { GameModule, PlannedGamePreview } from './types';
 
 /**
  * Central game plugin registry.
- * To add a new game (e.g., Skat, Doppelkopf):
+ * To add a new game (e.g., Doppelkopf):
  * 1. Create a module folder under src/games/<game-id>/ implementing GameModule
  * 2. Register it in GAME_MODULES below – home, history, players, backup & stats work automatically.
  */
@@ -13,15 +14,10 @@ export const GAME_MODULES: GameModule[] = [
   flip7ClassicModule,
   flip7VengeanceModule,
   dalmutiModule,
+  skatModule,
 ];
 
 export const PLANNED_GAMES: PlannedGamePreview[] = [
-  {
-    id: 'skat',
-    name: 'Skat',
-    subtitle: '3er/4er/5er-Tisch, Reizwerte & Listen (später erweiterbar)',
-    accentColor: '#10b981',
-  },
   {
     id: 'doppelkopf',
     name: 'Doppelkopf',

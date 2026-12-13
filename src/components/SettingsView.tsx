@@ -215,7 +215,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.1 · Modularer Offline-Punkteblock (Flip 7, Flip 7 echt fies &amp; Der/Die Große Dalmuti).
+          Spieleblock v1.2 · Modularer Offline-Punkteblock (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti &amp; Skat).
         </p>
       </div>
     </div>
