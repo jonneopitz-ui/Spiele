@@ -19,7 +19,7 @@ import {
 import { ScoreLineChart } from '../../components/ScoreLineChart';
 import { createId, pickNextColor } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
-import type { MatchViewProps, Player, RoundRecord } from '../../core/types';
+import type { Match, MatchViewProps, Player, RoundRecord } from '../../core/types';
 import { SkatRoundEntry } from './SkatRoundEntry';
 import {
   computeSkatSeats,
