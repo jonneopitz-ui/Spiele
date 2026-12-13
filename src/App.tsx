@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import './cozy.css';
+import { CozyLightsOverlay } from './components/CozyLightsOverlay';
 import { HomeView } from './components/HomeView';
 import { Layout, type NavTab } from './components/Layout';
 import { MatchesView } from './components/MatchesView';
@@ -6,6 +8,14 @@ import { NewMatchView } from './components/NewMatchView';
 import { PlayersView } from './components/PlayersView';
 import { SettingsView } from './components/SettingsView';
 import { StatsView } from './components/StatsView';
+import {
+  COZY_LIGHTS_STORAGE_KEY,
+  DESIGN_STYLE_STORAGE_KEY,
+  applyDesignAttributes,
+  loadSavedCozyLights,
+  loadSavedDesignStyle,
+  type DesignStyle,
+} from './core/cozyTheme';
 import {
   deleteMatch,
   deletePlayer,
@@ -70,20 +80,24 @@ export const App: React.FC = () => {
   const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>(() =>
     resolveTheme(themePref)
   );
+  const [designStyle, setDesignStyle] = useState<DesignStyle>(() =>
+    loadSavedDesignStyle()
+  );
+  const [cozyLights, setCozyLights] = useState<boolean>(() =>
+    loadSavedCozyLights()
+  );
 
-  // Sync theme to document & meta tag
+  // Sync theme, design style & cozy lights to document & meta tag
   useEffect(() => {
     const apply = () => {
       const next = resolveTheme(themePref);
       setResolvedTheme(next);
-      document.documentElement.setAttribute('data-theme', next);
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute('content', next === 'dark' ? '#0f172a' : '#f8fafc');
-      }
+      applyDesignAttributes(designStyle, next, cozyLights);
     };
     apply();
     localStorage.setItem(THEME_STORAGE_KEY, themePref);
+    localStorage.setItem(DESIGN_STYLE_STORAGE_KEY, designStyle);
+    localStorage.setItem(COZY_LIGHTS_STORAGE_KEY, cozyLights ? 'on' : 'off');
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const listener = () => {
@@ -91,7 +105,7 @@ export const App: React.FC = () => {
     };
     mq.addEventListener('change', listener);
     return () => mq.removeEventListener('change', listener);
-  }, [themePref]);
+  }, [themePref, designStyle, cozyLights]);
 
   const reloadData = useCallback(async () => {
     const [pList, mList] = await Promise.all([getAllPlayers(), getAllMatches()]);
@@ -256,12 +270,20 @@ export const App: React.FC = () => {
     setThemePref(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
 
+  const cozyOverlay =
+    designStyle === 'cozy' && cozyLights ? (
+      <CozyLightsOverlay resolvedTheme={resolvedTheme} />
+    ) : null;
+
   if (loading) {
     return (
-      <div className="loading-screen">
-        <img src="favicon.svg" alt="" className="brand-icon large" />
-        <span>Spieleblock lädt…</span>
-      </div>
+      <>
+        {cozyOverlay}
+        <div className="loading-screen">
+          <img src="favicon.svg" alt="" className="brand-icon large" />
+          <span>Spieleblock lädt…</span>
+        </div>
+      </>
     );
   }
 
@@ -271,119 +293,136 @@ export const App: React.FC = () => {
     const mod = activeMatch ? getGameModule(activeMatch.gameId) : undefined;
     if (!activeMatch || !mod) {
       return (
+        <>
+          {cozyOverlay}
+          <Layout
+            activeTab="matches"
+            onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+            resolvedTheme={resolvedTheme}
+            onQuickToggleTheme={handleQuickToggleTheme}
+          >
+            <div className="empty-box">Partie nicht gefunden.</div>
+          </Layout>
+        </>
+      );
+    }
+    const MatchView = mod.MatchView;
+    return (
+      <>
+        {cozyOverlay}
         <Layout
           activeTab="matches"
           onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
           resolvedTheme={resolvedTheme}
           onQuickToggleTheme={handleQuickToggleTheme}
+          hideNav
         >
-          <div className="empty-box">Partie nicht gefunden.</div>
+          <MatchView
+            match={activeMatch}
+            players={players}
+            onSaveMatch={handleSaveMatch}
+            onAddPlayer={handleSavePlayer}
+            onBack={() => setScreen({ type: 'tab', tab: 'home' })}
+            onRematch={(prevMatch) =>
+              setScreen({
+                type: 'new-match',
+                gameId: prevMatch.gameId,
+                initialConfig: prevMatch.config,
+                initialPlayerIds: prevMatch.playerIds,
+              })
+            }
+          />
         </Layout>
-      );
-    }
-    const MatchView = mod.MatchView;
-    return (
-      <Layout
-        activeTab="matches"
-        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-        resolvedTheme={resolvedTheme}
-        onQuickToggleTheme={handleQuickToggleTheme}
-        hideNav
-      >
-        <MatchView
-          match={activeMatch}
-          players={players}
-          onSaveMatch={handleSaveMatch}
-          onAddPlayer={handleSavePlayer}
-          onBack={() => setScreen({ type: 'tab', tab: 'home' })}
-          onRematch={(prevMatch) =>
-            setScreen({
-              type: 'new-match',
-              gameId: prevMatch.gameId,
-              initialConfig: prevMatch.config,
-              initialPlayerIds: prevMatch.playerIds,
-            })
-          }
-        />
-      </Layout>
+      </>
     );
   }
 
   // New Match Setup Screen
   if (screen.type === 'new-match') {
     return (
-      <Layout
-        activeTab="home"
-        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-        resolvedTheme={resolvedTheme}
-        onQuickToggleTheme={handleQuickToggleTheme}
-        hideNav
-      >
-        <NewMatchView
-          gameId={screen.gameId}
-          initialConfig={screen.initialConfig}
-          initialPlayerIds={screen.initialPlayerIds}
-          players={players}
-          onAddPlayer={handleSavePlayer}
-          onCreateMatch={async (match) => {
-            await handleSaveMatch(match);
-            setScreen({ type: 'match', matchId: match.id });
-          }}
-          onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
-        />
-      </Layout>
+      <>
+        {cozyOverlay}
+        <Layout
+          activeTab="home"
+          onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+          resolvedTheme={resolvedTheme}
+          onQuickToggleTheme={handleQuickToggleTheme}
+          hideNav
+        >
+          <NewMatchView
+            gameId={screen.gameId}
+            initialConfig={screen.initialConfig}
+            initialPlayerIds={screen.initialPlayerIds}
+            players={players}
+            onAddPlayer={handleSavePlayer}
+            onCreateMatch={async (match) => {
+              await handleSaveMatch(match);
+              setScreen({ type: 'match', matchId: match.id });
+            }}
+            onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
+          />
+        </Layout>
+      </>
     );
   }
 
   const activeTab = screen.tab;
 
   return (
-    <Layout
-      activeTab={activeTab}
-      onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-      resolvedTheme={resolvedTheme}
-      onQuickToggleTheme={handleQuickToggleTheme}
-    >
-      {activeTab === 'home' && (
-        <HomeView
-          matches={matches}
-          players={players}
-          onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
-          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
-          onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
-        />
-      )}
-      {activeTab === 'matches' && (
-        <MatchesView
-          matches={matches}
-          players={players}
-          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
-          onDeleteMatch={handleDeleteMatch}
-        />
-      )}
-      {activeTab === 'players' && (
-        <PlayersView
-          players={players}
-          matches={matches}
-          onSavePlayer={handleSavePlayer}
-          onDeletePlayer={handleDeletePlayer}
-        />
-      )}
-      {activeTab === 'stats' && (
-        <StatsView matches={matches} players={players} />
-      )}
-      {activeTab === 'settings' && (
-        <SettingsView
-          themePreference={themePref}
-          onChangeTheme={setThemePref}
-          onDataImported={handleDataImported}
-          matchesCount={matches.length}
-          playersCount={players.length}
-          syncStatus={syncStatus}
-          onManualSync={handleManualSync}
-        />
-      )}
-    </Layout>
+    <>
+      {cozyOverlay}
+      <Layout
+        activeTab={activeTab}
+        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        resolvedTheme={resolvedTheme}
+        onQuickToggleTheme={handleQuickToggleTheme}
+      >
+        {activeTab === 'home' && (
+          <HomeView
+            matches={matches}
+            players={players}
+            onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
+            onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+            onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
+          />
+        )}
+        {activeTab === 'matches' && (
+          <MatchesView
+            matches={matches}
+            players={players}
+            onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+            onDeleteMatch={handleDeleteMatch}
+          />
+        )}
+        {activeTab === 'players' && (
+          <PlayersView
+            players={players}
+            matches={matches}
+            onSavePlayer={handleSavePlayer}
+            onDeletePlayer={handleDeletePlayer}
+          />
+        )}
+        {activeTab === 'stats' && (
+          <StatsView matches={matches} players={players} />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsView
+            themePreference={themePref}
+            resolvedTheme={resolvedTheme}
+            onChangeTheme={setThemePref}
+            designStyle={designStyle}
+            onChangeDesignStyle={setDesignStyle}
+            cozyLights={cozyLights}
+            onToggleCozyLights={setCozyLights}
+            onDataImported={handleDataImported}
+            matchesCount={matches.length}
+            playersCount={players.length}
+            syncStatus={syncStatus}
+            onManualSync={handleManualSync}
+          />
+        )}
+      </Layout>
+    </>
   );
 };
 

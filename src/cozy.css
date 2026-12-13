@@ -1,0 +1,914 @@
+/* ==========================================================================
+   Spieleblock Cozy Theme (Focus-Friend-inspired Light & Candlelit Cozy Dark)
+   100% scoped to :root[data-style='cozy'] so Minimalistisch stays untouched,
+   plus shared styles for the 4-tile Design Picker in SettingsView.
+   ========================================================================== */
+
+/* ---- Shared 4-Tile Theme Preset Picker (works in both Minimal & Cozy) ---- */
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.theme-preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.theme-preset-card:active {
+  transform: scale(0.98);
+}
+
+.theme-preset-card.active {
+  border-color: var(--accent, #3b82f6);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #3b82f6) 28%, transparent);
+}
+
+.theme-preset-preview {
+  position: relative;
+  height: 54px;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.theme-preset-mini-bar {
+  height: 8px;
+  width: 62%;
+  border-radius: 999px;
+}
+
+.theme-preset-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.theme-preset-mini-pill {
+  height: 14px;
+  width: 44%;
+  border-radius: 999px;
+}
+
+.theme-preset-mini-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+/* Specific miniature previews */
+.preview-minimal-light {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+.preview-minimal-light .theme-preset-mini-bar {
+  background: #0f172a;
+  opacity: 0.78;
+}
+.preview-minimal-light .theme-preset-mini-pill {
+  background: #3b82f6;
+}
+.preview-minimal-light .theme-preset-mini-dot {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.preview-minimal-dark {
+  background: #0f172a;
+  border: 1px solid #334155;
+}
+.preview-minimal-dark .theme-preset-mini-bar {
+  background: #e2e8f0;
+  opacity: 0.85;
+}
+.preview-minimal-dark .theme-preset-mini-pill {
+  background: #60a5fa;
+}
+.preview-minimal-dark .theme-preset-mini-dot {
+  background: #1e293b;
+  border: 1px solid #475569;
+}
+
+.preview-cozy-light {
+  background: linear-gradient(180deg, #d7f3fa 0%, #fff8e7 100%);
+  border: 2.5px solid #582b27;
+  box-shadow: 0 2px 0 #582b27;
+}
+.preview-cozy-light .theme-preset-mini-bar {
+  background: #582b27;
+}
+.preview-cozy-light .theme-preset-mini-pill {
+  background: #c7de7d;
+  border: 1.5px solid #582b27;
+}
+.preview-cozy-light .theme-preset-mini-dot {
+  background: #f6d878;
+  border: 1.5px solid #582b27;
+}
+
+.preview-cozy-dark {
+  background: radial-gradient(circle at 25% 18%, rgba(255, 206, 110, 0.36), transparent 55%),
+    linear-gradient(180deg, #271b26 0%, #19121a 100%);
+  border: 2.5px solid #966b58;
+  box-shadow: 0 2px 0 #100911;
+}
+.preview-cozy-dark .theme-preset-mini-bar {
+  background: #faf0dc;
+}
+.preview-cozy-dark .theme-preset-mini-pill {
+  background: #f2be66;
+  border: 1.5px solid #5b3828;
+  box-shadow: 0 0 8px rgba(242, 190, 102, 0.55);
+}
+.preview-cozy-dark .theme-preset-mini-dot {
+  background: #ff9c84;
+  box-shadow: 0 0 8px rgba(255, 156, 132, 0.7);
+}
+
+.preview-cozy-bulbs {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.preview-cozy-bulbs span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffd675;
+  box-shadow: 0 0 6px #ffbe4f;
+}
+
+.preview-cozy-bulbs span:nth-child(2n) {
+  background: #ff9f86;
+  box-shadow: 0 0 6px #ff8569;
+  transform: translateY(2px);
+}
+
+.theme-preset-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.theme-preset-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.theme-preset-sub {
+  font-size: 0.72rem;
+  opacity: 0.74;
+  line-height: 1.2;
+}
+
+.theme-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong, rgba(148, 163, 184, 0.28));
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+}
+
+.theme-switch-btn {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.45));
+  background: rgba(148, 163, 184, 0.28);
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.theme-switch-btn.on {
+  background: var(--accent, #3b82f6);
+  border-color: var(--accent, #3b82f6);
+}
+
+.theme-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.theme-switch-btn.on .theme-switch-thumb {
+  transform: translateX(20px);
+}
+
+/* ==========================================================================
+   COZY BASE TOKENS & TYPOGRAPHY
+   ========================================================================== */
+:root[data-style='cozy'] {
+  --cozy-font-display: 'Fredoka', ui-rounded, 'SF Pro Rounded', 'Nunito', 'Quicksand', 'Segoe UI', system-ui, sans-serif;
+  --cozy-font-body: 'Nunito', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --radius: 16px;
+  --radius-lg: 20px;
+  --radius-sm: 12px;
+}
+
+/* ---- COZY HELL (Focus Friend Daylight Palette) ---- */
+:root[data-style='cozy'][data-theme='light'] {
+  --cozy-outline: #582b27;
+  --cozy-shadow-color: #582b27;
+  --cozy-card-shadow: 0 4px 0 #582b27;
+  --cozy-btn-shadow: 0 3.5px 0 #582b27;
+  --cozy-btn-shadow-active: 0 1.5px 0 #582b27;
+  --cozy-pill-shadow: 0 2px 0 #582b27;
+
+  --bg: #d7f3fa;
+  --bg-elev: #fff9eb;
+  --bg-elevated: #fff9eb;
+  --surface: #fff9eb;
+  --surface-2: #f4ead2;
+  --surface-subtle: #efe3c6;
+  --surface-hover: #efe3c6;
+  --card: #fff9eb;
+  --card-bg: #fff9eb;
+
+  --text: #4a2521;
+  --text-muted: #7c564f;
+  --muted: #7c564f;
+
+  --border: #582b27;
+  --border-strong: #582b27;
+
+  --accent: #b8d36b;
+  --accent-strong: #9dbe48;
+  --accent-soft: #e6f2c2;
+  --primary: #c7de7d;
+  --primary-hover: #b8d367;
+  --primary-text: #3c1e1b;
+
+  --cozy-secondary-bg: #a3dbe7;
+  --cozy-secondary-hover: #8fd0de;
+  --cozy-secondary-text: #3c1e1b;
+
+  --cozy-tab-bg: #efe3c6;
+  --cozy-tab-active-bg: #f7da7c;
+  --cozy-tab-active-text: #3c1e1b;
+
+  --cozy-input-bg: #ffffff;
+  --cozy-focus-ring: rgba(136, 206, 220, 0.65);
+
+  --success: #79a63c;
+  --warn: #d99626;
+  --gold: #f6d572;
+  --danger: #de7160;
+  --cozy-danger-text: #fffaf0;
+
+  --cozy-header-bg: rgba(255, 248, 232, 0.96);
+  --cozy-nav-bg: rgba(255, 248, 232, 0.98);
+  --cozy-inset-highlight: inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* ---- COZY DUNKEL (Warm Candlelight & Fairy Lights Palette) ---- */
+:root[data-style='cozy'][data-theme='dark'] {
+  --cozy-outline: #8f6654;
+  --cozy-shadow-color: #100911;
+  --cozy-card-shadow: 0 4px 0 #100911, 0 8px 22px rgba(0, 0, 0, 0.32);
+  --cozy-btn-shadow: 0 3.5px 0 #100911;
+  --cozy-btn-shadow-active: 0 1.5px 0 #100911;
+  --cozy-pill-shadow: 0 2px 0 #100911;
+
+  --bg: #1c141d;
+  --bg-elev: #2c202a;
+  --bg-elevated: #2c202a;
+  --surface: #2c202a;
+  --surface-2: #382936;
+  --surface-subtle: #231922;
+  --surface-hover: #423140;
+  --card: #2c202a;
+  --card-bg: #2c202a;
+
+  --text: #faf0dc;
+  --text-muted: #cbb6a5;
+  --muted: #cbb6a5;
+
+  --border: #7d5949;
+  --border-strong: #966b58;
+
+  --accent: #f2be66;
+  --accent-strong: #ffcf7a;
+  --accent-soft: rgba(242, 190, 102, 0.18);
+  --primary: #f2be66;
+  --primary-hover: #f7ca7b;
+  --primary-text: #2b1715;
+
+  --cozy-secondary-bg: #3e2f3d;
+  --cozy-secondary-hover: #4a3848;
+  --cozy-secondary-text: #faf0dc;
+
+  --cozy-tab-bg: #211720;
+  --cozy-tab-active-bg: #f0bc65;
+  --cozy-tab-active-text: #2b1715;
+
+  --cozy-input-bg: #201620;
+  --cozy-focus-ring: rgba(242, 190, 102, 0.42);
+
+  --success: #a3cf6d;
+  --warn: #f2be66;
+  --gold: #f5c76e;
+  --danger: #db6d5f;
+  --cozy-danger-text: #fff9ef;
+
+  --cozy-header-bg: rgba(38, 27, 37, 0.94);
+  --cozy-nav-bg: rgba(38, 27, 37, 0.97);
+  --cozy-inset-highlight: inset 0 1px 0 rgba(255, 224, 160, 0.14);
+}
+
+/* ==========================================================================
+   PAGE BACKGROUNDS & STACKING
+   ========================================================================== */
+:root[data-style='cozy'] body {
+  font-family: var(--cozy-font-body);
+  color: var(--text);
+  background-attachment: fixed;
+}
+
+:root[data-style='cozy'][data-theme='light'] body {
+  background-color: #d7f3fa;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.7) 0%, transparent 34%),
+    radial-gradient(circle at 86% 16%, rgba(255, 236, 200, 0.55) 0%, transparent 38%),
+    linear-gradient(180deg, #d5f2fa 0%, #eaf8fc 32%, #fdf5e7 100%);
+}
+
+:root[data-style='cozy'][data-theme='dark'] body {
+  background-color: #1c141d;
+  background-image:
+    radial-gradient(circle at 18% 6%, rgba(255, 196, 104, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 85% 12%, rgba(255, 148, 114, 0.11) 0%, transparent 38%),
+    radial-gradient(circle at 50% 94%, rgba(242, 190, 102, 0.08) 0%, transparent 46%),
+    linear-gradient(180deg, #221723 0%, #19121a 100%);
+}
+
+/* Ensure app content layers cleanly above ambient cozy lights */
+:root[data-style='cozy'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   COZY AMBIENT LIGHTS & FAIRY-LIGHT GARLAND OVERLAY
+   ========================================================================== */
+.cozy-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.cozy-lamp-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(42px);
+  opacity: 0.45;
+  animation: cozyLampBreathe 9s ease-in-out infinite;
+}
+
+.cozy-lamp-top-left {
+  width: 240px;
+  height: 240px;
+  top: -70px;
+  left: -50px;
+  background: radial-gradient(circle, rgba(255, 204, 112, 0.42), transparent 70%);
+}
+
+.cozy-lamp-top-right {
+  width: 220px;
+  height: 220px;
+  top: -50px;
+  right: -60px;
+  background: radial-gradient(circle, rgba(255, 152, 116, 0.34), transparent 70%);
+  animation-delay: 3.2s;
+}
+
+.cozy-lamp-bottom {
+  width: 280px;
+  height: 180px;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(245, 193, 98, 0.2), transparent 72%);
+  animation-delay: 1.5s;
+}
+
+.cozy-firefly {
+  position: absolute;
+  border-radius: 50%;
+  animation: cozyFireflyFloat 6.5s ease-in-out infinite;
+}
+
+.cozy-firefly.warm {
+  background: #ffd982;
+  box-shadow: 0 0 12px 3px rgba(255, 202, 98, 0.55);
+}
+
+.cozy-firefly.peach {
+  background: #ffad8e;
+  box-shadow: 0 0 12px 3px rgba(255, 154, 122, 0.48);
+}
+
+.cozy-garland-bar {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 40px;
+  z-index: 55;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+
+.cozy-garland-svg {
+  width: 100%;
+  height: 40px;
+  display: block;
+  overflow: visible;
+}
+
+.cozy-bulb-group {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: cozyBulbPulse 5.5s ease-in-out infinite;
+}
+
+/* Cozy Light gentle clouds & sparkles */
+.cozy-cloud {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  filter: blur(1px);
+}
+
+.cozy-cloud-1 {
+  width: 150px;
+  height: 46px;
+  top: 76px;
+  left: -26px;
+  box-shadow: 32px -14px 0 8px rgba(255, 255, 255, 0.62);
+}
+
+.cozy-cloud-2 {
+  width: 130px;
+  height: 40px;
+  top: 132px;
+  right: -24px;
+  box-shadow: -28px -12px 0 6px rgba(255, 255, 255, 0.56);
+}
+
+.cozy-cloud-3 {
+  width: 165px;
+  height: 46px;
+  bottom: 98px;
+  left: 8%;
+  opacity: 0.55;
+  box-shadow: 42px -12px 0 8px rgba(255, 255, 255, 0.55);
+}
+
+.cozy-day-sparkle {
+  position: absolute;
+  opacity: 0.72;
+  animation: cozySparkleTwinkle 5.8s ease-in-out infinite;
+}
+
+@keyframes cozyBulbPulse {
+  0%, 100% {
+    opacity: 0.84;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cozyLampBreathe {
+  0%, 100% {
+    opacity: 0.36;
+  }
+  50% {
+    opacity: 0.58;
+  }
+}
+
+@keyframes cozyFireflyFloat {
+  0%, 100% {
+    opacity: 0.16;
+    transform: translateY(0px) scale(0.9);
+  }
+  50% {
+    opacity: 0.52;
+    transform: translateY(-9px) scale(1.15);
+  }
+}
+
+@keyframes cozySparkleTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92) rotate(0deg);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cozy-lamp-glow,
+  .cozy-firefly,
+  .cozy-bulb-group,
+  .cozy-day-sparkle {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   TYPOGRAPHY & HEADINGS
+   ========================================================================== */
+:root[data-style='cozy'] h1,
+:root[data-style='cozy'] h2,
+:root[data-style='cozy'] h3,
+:root[data-style='cozy'] .page-title,
+:root[data-style='cozy'] .card-title,
+:root[data-style='cozy'] .section-title,
+:root[data-style='cozy'] .btn,
+:root[data-style='cozy'] .segmented-control button,
+:root[data-style='cozy'] .tag {
+  font-family: var(--cozy-font-display);
+  letter-spacing: 0.01em;
+}
+
+:root[data-style='cozy'] .page-title {
+  font-weight: 700;
+  color: var(--text);
+}
+
+:root[data-style='cozy'][data-theme='dark'] .page-title {
+  text-shadow: 0 2px 12px rgba(242, 190, 102, 0.22);
+}
+
+:root[data-style='cozy'] .mono,
+:root[data-style='cozy'] .kpi-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   CARDS, CONTAINERS & SURFACES
+   ========================================================================== */
+:root[data-style='cozy'] .surface-card,
+:root[data-style='cozy'] .game-card,
+:root[data-style='cozy'] .match-card,
+:root[data-style='cozy'] .modal-card,
+:root[data-style='cozy'] .modal-sheet,
+:root[data-style='cozy'] .empty-box {
+  background: var(--surface);
+  border: 2.5px solid var(--cozy-outline);
+  border-radius: 18px;
+  box-shadow: var(--cozy-card-shadow), var(--cozy-inset-highlight);
+}
+
+:root[data-style='cozy'] .kpi-card {
+  background: var(--surface-2);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 14px;
+  box-shadow: var(--cozy-pill-shadow);
+}
+
+:root[data-style='cozy'] .divider {
+  border: none;
+  border-top: 2px dashed color-mix(in srgb, var(--cozy-outline) 45%, transparent);
+}
+
+/* ==========================================================================
+   BUTTONS (Focus-Friend Tactile Press & Thick Outline)
+   ========================================================================== */
+:root[data-style='cozy'] .btn {
+  border-radius: 14px;
+  border: 2.5px solid var(--cozy-outline);
+  font-weight: 600;
+  box-shadow: var(--cozy-btn-shadow), var(--cozy-inset-highlight);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+:root[data-style='cozy'] .btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--cozy-btn-shadow-active);
+}
+
+:root[data-style='cozy'] .btn-primary {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--cozy-outline);
+}
+
+:root[data-style='cozy'][data-theme='dark'] .btn-primary {
+  border-color: #6b4530;
+  box-shadow: 0 3.5px 0 #100911, 0 0 18px rgba(242, 190, 102, 0.28),
+    inset 0 1px 0 rgba(255, 245, 214, 0.55);
+}
+
+:root[data-style='cozy'] .btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+:root[data-style='cozy'] .btn-secondary {
+  background: var(--cozy-secondary-bg);
+  color: var(--cozy-secondary-text);
+  border-color: var(--cozy-outline);
+}
+
+:root[data-style='cozy'] .btn-secondary:hover:not(:disabled) {
+  background: var(--cozy-secondary-hover);
+}
+
+:root[data-style='cozy'] .btn-danger {
+  background: var(--danger);
+  color: var(--cozy-danger-text);
+  border-color: var(--cozy-outline);
+}
+
+:root[data-style='cozy'] .icon-btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 12px;
+  box-shadow: var(--cozy-pill-shadow);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+:root[data-style='cozy'] .icon-btn:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 0.5px 0 var(--cozy-shadow-color);
+}
+
+/* ==========================================================================
+   SEGMENTED CONTROLS (Bean-Editor Folder Tab Look)
+   ========================================================================== */
+:root[data-style='cozy'] .segmented-control {
+  background: var(--cozy-tab-bg);
+  border: 2.5px solid var(--cozy-outline);
+  border-radius: 15px;
+  padding: 4px;
+  gap: 4px;
+}
+
+:root[data-style='cozy'] .segmented-control button {
+  border-radius: 10px;
+  border: 2px solid transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+:root[data-style='cozy'] .segmented-control button.active {
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  border-color: var(--cozy-outline);
+  box-shadow: var(--cozy-pill-shadow);
+}
+
+:root[data-style='cozy'][data-theme='dark'] .segmented-control button.active {
+  border-color: #6b4530;
+  box-shadow: 0 2px 0 #100911, 0 0 12px rgba(242, 190, 102, 0.25);
+}
+
+/* ==========================================================================
+   INPUTS, SELECTS & FORM FIELDS
+   ========================================================================== */
+:root[data-style='cozy'] .input-field,
+:root[data-style='cozy'] input[type='text'],
+:root[data-style='cozy'] input[type='number'],
+:root[data-style='cozy'] input[type='password'],
+:root[data-style='cozy'] select,
+:root[data-style='cozy'] textarea {
+  background: var(--cozy-input-bg);
+  color: var(--text);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 12px;
+  font-family: var(--cozy-font-body);
+  font-weight: 600;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+:root[data-style='cozy'] .input-field:focus,
+:root[data-style='cozy'] input:focus,
+:root[data-style='cozy'] select:focus,
+:root[data-style='cozy'] textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--cozy-focus-ring);
+}
+
+/* ==========================================================================
+   TAGS, BADGES & HINTS (Focus Friend Pill Counters)
+   ========================================================================== */
+:root[data-style='cozy'] .tag {
+  border-radius: 999px;
+  border: 2px solid var(--cozy-outline);
+  font-weight: 600;
+  box-shadow: 0 1.5px 0 var(--cozy-shadow-color);
+}
+
+:root[data-style='cozy'][data-theme='light'] .tag-live {
+  background: #cde38a;
+  color: #344714;
+}
+
+:root[data-style='cozy'][data-theme='light'] .tag-gold {
+  background: #f9dd82;
+  color: #54370e;
+}
+
+:root[data-style='cozy'][data-theme='light'] .tag-danger {
+  background: #f29d8f;
+  color: #581c17;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .tag-live {
+  background: rgba(163, 207, 109, 0.24);
+  color: #d6f5ab;
+  border-color: #7ea654;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .tag-gold {
+  background: rgba(242, 190, 102, 0.22);
+  color: #ffe09e;
+  border-color: #c29146;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .tag-danger {
+  background: rgba(219, 109, 95, 0.24);
+  color: #ffc2b8;
+  border-color: #b5574b;
+}
+
+:root[data-style='cozy'] .inline-hint {
+  border-radius: 13px;
+  border: 2px solid var(--cozy-outline);
+  font-weight: 600;
+}
+
+:root[data-style='cozy'][data-theme='light'] .hint-success {
+  background: #e6f2c2;
+  color: #354a16;
+}
+
+:root[data-style='cozy'][data-theme='light'] .hint-warn {
+  background: #fde5b4;
+  color: #5d3812;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .hint-success {
+  background: rgba(154, 199, 101, 0.16);
+  color: #d5f2ad;
+  border-color: #779c4d;
+}
+
+:root[data-style='cozy'][data-theme='dark'] .hint-warn {
+  background: rgba(242, 190, 102, 0.15);
+  color: #ffe0a3;
+  border-color: #b38440;
+}
+
+/* ==========================================================================
+   HEADER & BOTTOM NAVIGATION (Illustrated Frame + Folder-Tab Active State)
+   ========================================================================== */
+:root[data-style='cozy'] header,
+:root[data-style='cozy'] .app-header,
+:root[data-style='cozy'] .topbar {
+  background: var(--cozy-header-bg);
+  border-bottom: 2.5px solid var(--cozy-outline);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+:root[data-style='cozy'][data-theme='dark'][data-cozy-lights='on'] header,
+:root[data-style='cozy'][data-theme='dark'][data-cozy-lights='on'] .app-header,
+:root[data-style='cozy'][data-theme='dark'][data-cozy-lights='on'] .topbar {
+  box-shadow: 0 3px 0 #100911, 0 6px 20px rgba(255, 196, 102, 0.12);
+}
+
+:root[data-style='cozy'] .bottom-nav,
+:root[data-style='cozy'] nav.bottom-nav {
+  background: var(--cozy-nav-bg);
+  border-top: 2.5px solid var(--cozy-outline);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-style='cozy'] .bottom-nav button,
+:root[data-style='cozy'] .bottom-nav .nav-item {
+  border-radius: 13px;
+  font-family: var(--cozy-font-display);
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+:root[data-style='cozy'] .bottom-nav button.active,
+:root[data-style='cozy'] .bottom-nav .nav-item.active {
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  border: 2px solid var(--cozy-outline);
+  box-shadow: var(--cozy-pill-shadow);
+  transform: translateY(-2px);
+}
+
+:root[data-style='cozy'][data-theme='dark'] .bottom-nav button.active,
+:root[data-style='cozy'][data-theme='dark'] .bottom-nav .nav-item.active {
+  border-color: #6b4530;
+  box-shadow: 0 2px 0 #100911, 0 0 14px rgba(242, 190, 102, 0.3);
+}
+
+/* ==========================================================================
+   SCORE TABLES, CHIPS, TOGGLES & THEME PICKER COZY POLISH
+   ========================================================================== */
+:root[data-style='cozy'] table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+:root[data-style='cozy'] th {
+  font-family: var(--cozy-font-display);
+  color: var(--text);
+}
+
+:root[data-style='cozy'] td,
+:root[data-style='cozy'] th {
+  border-color: color-mix(in srgb, var(--cozy-outline) 35%, transparent);
+}
+
+:root[data-style='cozy'] .player-chip,
+:root[data-style='cozy'] .chip,
+:root[data-style='cozy'] .pill-btn {
+  border-radius: 13px;
+  border-width: 2px;
+  font-family: var(--cozy-font-display);
+}
+
+:root[data-style='cozy'] .theme-preset-card {
+  background: var(--surface-2);
+  border: 2.5px solid var(--cozy-outline);
+  border-radius: 16px;
+  box-shadow: var(--cozy-pill-shadow);
+}
+
+:root[data-style='cozy'] .theme-preset-card.active {
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  box-shadow: var(--cozy-btn-shadow);
+}
+
+:root[data-style='cozy'] .theme-toggle-row {
+  background: var(--surface-2);
+  border: 2px solid var(--cozy-outline);
+  border-radius: 14px;
+}
+
+:root[data-style='cozy'] .theme-switch-btn {
+  border: 2px solid var(--cozy-outline);
+}
+
+:root[data-style='cozy'] .theme-switch-btn.on {
+  background: var(--primary);
+  border-color: var(--cozy-outline);
+}
+
+:root[data-style='cozy'] .theme-switch-thumb {
+  border: 1.5px solid var(--cozy-outline);
+}

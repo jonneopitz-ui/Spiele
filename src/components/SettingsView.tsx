@@ -1,13 +1,14 @@
 import React, { useRef, useState } from 'react';
 import {
+  Check,
   Download,
   Monitor,
-  Moon,
-  Sun,
+  Sparkles,
   Upload,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import type { DesignStyle } from '../core/cozyTheme';
 import {
   exportBackup,
   importBackup,
@@ -20,7 +21,12 @@ import { ShareAppCard } from './ShareAppCard';
 
 interface SettingsViewProps {
   themePreference: ThemePreference;
+  resolvedTheme: 'dark' | 'light';
   onChangeTheme: (pref: ThemePreference) => void;
+  designStyle: DesignStyle;
+  onChangeDesignStyle: (style: DesignStyle) => void;
+  cozyLights: boolean;
+  onToggleCozyLights: (enabled: boolean) => void;
   onDataImported: () => Promise<void>;
   matchesCount: number;
   playersCount: number;
@@ -28,9 +34,58 @@ interface SettingsViewProps {
   onManualSync: () => Promise<void>;
 }
 
+const THEME_PRESETS: readonly {
+  id: string;
+  style: DesignStyle;
+  mode: 'light' | 'dark';
+  title: string;
+  subtitle: string;
+  previewClass: string;
+  showBulbs?: boolean;
+}[] = [
+  {
+    id: 'minimal-light',
+    style: 'minimal',
+    mode: 'light',
+    title: 'Minimalistisch',
+    subtitle: 'Hell & klar',
+    previewClass: 'preview-minimal-light',
+  },
+  {
+    id: 'minimal-dark',
+    style: 'minimal',
+    mode: 'dark',
+    title: 'Minimalistisch',
+    subtitle: 'Dunkel & modern',
+    previewClass: 'preview-minimal-dark',
+  },
+  {
+    id: 'cozy-light',
+    style: 'cozy',
+    mode: 'light',
+    title: 'Cozy Hell',
+    subtitle: 'Pastell & Papier',
+    previewClass: 'preview-cozy-light',
+  },
+  {
+    id: 'cozy-dark',
+    style: 'cozy',
+    mode: 'dark',
+    title: 'Cozy Dunkel',
+    subtitle: 'Abend & Lichter',
+    previewClass: 'preview-cozy-dark',
+    showBulbs: true,
+  },
+];
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   themePreference,
+  resolvedTheme,
   onChangeTheme,
+  designStyle,
+  onChangeDesignStyle,
+  cozyLights,
+  onToggleCozyLights,
   onDataImported,
   matchesCount,
   playersCount,
@@ -43,6 +98,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     null
   );
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+  const handleSelectPreset = (style: DesignStyle, mode: 'light' | 'dark') => {
+    onChangeDesignStyle(style);
+    onChangeTheme(mode);
+  };
+
+  const handleToggleSystemMode = () => {
+    if (themePreference === 'system') {
+      onChangeTheme(resolvedTheme);
+    } else {
+      onChangeTheme('system');
+    }
+  };
 
   const handleExport = async () => {
     try {
@@ -110,35 +178,106 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Cloud Sync (Optional Group Password) */}
       <CloudSyncCard syncStatus={syncStatus} onManualSync={onManualSync} />
 
-      {/* Theme */}
-      <div className="surface-card stack-sm">
-        <h3 className="card-title">Erscheinungsbild</h3>
-        <div className="segmented-control">
-          <button
-            type="button"
-            className={themePreference === 'dark' ? 'active' : ''}
-            onClick={() => onChangeTheme('dark')}
-          >
-            <Moon size={16} />
-            <span>Dunkel</span>
-          </button>
-          <button
-            type="button"
-            className={themePreference === 'light' ? 'active' : ''}
-            onClick={() => onChangeTheme('light')}
-          >
-            <Sun size={16} />
-            <span>Hell</span>
-          </button>
-          <button
-            type="button"
-            className={themePreference === 'system' ? 'active' : ''}
-            onClick={() => onChangeTheme('system')}
-          >
+      {/* Theme & Design Style */}
+      <div className="surface-card stack-md">
+        <div className="section-row-head">
+          <h3 className="card-title">Erscheinungsbild</h3>
+          <span className="muted-xs">
+            {designStyle === 'cozy' ? 'Cozy' : 'Minimalistisch'} ·{' '}
+            {resolvedTheme === 'dark' ? 'Dunkel' : 'Hell'}
+          </span>
+        </div>
+
+        <div className="theme-preset-grid">
+          {THEME_PRESETS.map((preset) => {
+            const isSelected =
+              designStyle === preset.style &&
+              (themePreference === preset.mode ||
+                (themePreference === 'system' && resolvedTheme === preset.mode));
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`theme-preset-card ${isSelected ? 'active' : ''}`}
+                onClick={() => handleSelectPreset(preset.style, preset.mode)}
+              >
+                <div className={`theme-preset-preview ${preset.previewClass}`}>
+                  {preset.showBulbs && (
+                    <div className="preview-cozy-bulbs" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  )}
+                  <div className="theme-preset-mini-bar" />
+                  <div className="theme-preset-mini-row">
+                    <div className="theme-preset-mini-pill" />
+                    <div className="theme-preset-mini-dot" />
+                  </div>
+                </div>
+                <div className="theme-preset-meta">
+                  <div>
+                    <div className="theme-preset-title">{preset.title}</div>
+                    <div className="theme-preset-sub">{preset.subtitle}</div>
+                  </div>
+                  {isSelected && <Check size={16} />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="theme-toggle-row">
+          <div className="player-ident">
             <Monitor size={16} />
-            <span>System</span>
+            <div>
+              <div className="theme-preset-title">Automatisch (System)</div>
+              <div className="theme-preset-sub">
+                Wechselt im gewählten Stil mit deinem Gerät zwischen Hell &amp; Dunkel
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={themePreference === 'system'}
+            aria-label="Automatisch nach Systemeinstellung wechseln"
+            className={`theme-switch-btn ${themePreference === 'system' ? 'on' : ''}`}
+            onClick={handleToggleSystemMode}
+          >
+            <span className="theme-switch-thumb" />
           </button>
         </div>
+
+        {designStyle === 'cozy' && (
+          <div className="theme-toggle-row">
+            <div className="player-ident">
+              <Sparkles size={16} />
+              <div>
+                <div className="theme-preset-title">Cozy-Lichter &amp; Atmosphäre</div>
+                <div className="theme-preset-sub">
+                  Lichterkette &amp; Glühwürmchen im Dunkeln, Wolken &amp; Funkeln im Hellen
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={cozyLights}
+              aria-label="Cozy-Lichter ein- oder ausschalten"
+              className={`theme-switch-btn ${cozyLights ? 'on' : ''}`}
+              onClick={() => onToggleCozyLights(!cozyLights)}
+            >
+              <span className="theme-switch-thumb" />
+            </button>
+          </div>
+        )}
+
+        <p className="muted-xs">
+          Tipp: Mit dem Mond-/Sonne-Symbol oben rechts wechselst du jederzeit schnell zwischen Hell und Dunkel innerhalb deines gewählten Stils.
+        </p>
       </div>
 
       {/* JSON Backup & Restore */}
@@ -228,7 +367,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.4 · Modularer Offline- &amp; Cloud-Punkteblock (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v1.5 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>
