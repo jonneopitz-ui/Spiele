@@ -1,0 +1,162 @@
+import React, { useMemo, useState } from 'react';
+import { Play, Trash2, Trophy } from 'lucide-react';
+import { GAME_MODULES, getGameModule } from '../core/registry';
+import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
+import type { Match, Player } from '../core/types';
+
+interface MatchesViewProps {
+  matches: Match[];
+  players: Player[];
+  onOpenMatch: (matchId: string) => void;
+  onDeleteMatch: (matchId: string) => Promise<void>;
+}
+
+export const MatchesView: React.FC<MatchesViewProps> = ({
+  matches,
+  players,
+  onOpenMatch,
+  onDeleteMatch,
+}) => {
+  const [gameFilter, setGameFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'finished'>('all');
+
+  const filtered = useMemo(() => {
+    return matches.filter((m) => {
+      if (gameFilter !== 'all' && m.gameId !== gameFilter) return false;
+      if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+      return true;
+    });
+  }, [matches, gameFilter, statusFilter]);
+
+  const handleDelete = async (e: React.MouseEvent, match: Match) => {
+    e.stopPropagation();
+    if (!window.confirm('Diese Partie dauerhaft löschen?')) return;
+    await onDeleteMatch(match.id);
+  };
+
+  return (
+    <div className="page-stack">
+      <h1 className="page-title">Partien</h1>
+
+      {/* Filters */}
+      <div className="stack-xs">
+        <div className="chip-row">
+          <button
+            type="button"
+            className={`pill-btn ${gameFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setGameFilter('all')}
+          >
+            Alle Spiele
+          </button>
+          {GAME_MODULES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`pill-btn ${gameFilter === g.id ? 'active' : ''}`}
+              onClick={() => setGameFilter(g.id)}
+            >
+              {g.shortName}
+            </button>
+          ))}
+        </div>
+
+        <div className="segmented-control">
+          <button
+            type="button"
+            className={statusFilter === 'all' ? 'active' : ''}
+            onClick={() => setStatusFilter('all')}
+          >
+            Alle ({matches.length})
+          </button>
+          <button
+            type="button"
+            className={statusFilter === 'active' ? 'active' : ''}
+            onClick={() => setStatusFilter('active')}
+          >
+            Laufend
+          </button>
+          <button
+            type="button"
+            className={statusFilter === 'finished' ? 'active' : ''}
+            onClick={() => setStatusFilter('finished')}
+          >
+            Beendet
+          </button>
+        </div>
+      </div>
+
+      {/* List */}
+      {filtered.length === 0 ? (
+        <div className="empty-box">
+          Keine Partien für diesen Filter gefunden.
+        </div>
+      ) : (
+        <div className="stack-sm">
+          {filtered.map((m) => {
+            const mod = getGameModule(m.gameId);
+            const totals = computeCumulativeTotals(m);
+            const sorted = [...m.playerIds].sort(
+              (a, b) => (totals[b] ?? 0) - (totals[a] ?? 0)
+            );
+            const winnerNames = m.winnerIds.map((pid) =>
+              getPlayerName(pid, players, m)
+            );
+
+            return (
+              <div
+                key={m.id}
+                role="button"
+                tabIndex={0}
+                className="history-match-card"
+                style={{ borderLeftColor: mod?.accentColor ?? '#0ea5e9' }}
+                onClick={() => onOpenMatch(m.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') onOpenMatch(m.id);
+                }}
+              >
+                <div className="history-card-head">
+                  <div>
+                    <strong>{mod?.name ?? m.gameId}</strong>
+                    <span className="muted-xs block">
+                      {mod ? mod.getMatchSubtitle(m.config) : ''} · {m.rounds.length} Rd.
+                    </span>
+                  </div>
+                  <div className="history-card-badges">
+                    {m.status === 'active' ? (
+                      <span className="tag tag-live">
+                        <Play size={11} /> Läuft
+                      </span>
+                    ) : (
+                      <span className="tag tag-gold">
+                        <Trophy size={11} /> {winnerNames.join(' & ')}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="mini-icon-btn danger"
+                      onClick={(e) => handleDelete(e, m)}
+                      aria-label="Partie löschen"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="history-scores-row">
+                  {sorted.map((pid) => (
+                    <span key={pid} className="mini-score-pill">
+                      <span>{getPlayerName(pid, players, m)}</span>
+                      <strong className="mono">{totals[pid] ?? 0}</strong>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="muted-xs">{formatDateShort(m.updatedAt)}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

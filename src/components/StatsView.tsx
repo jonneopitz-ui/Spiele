@@ -1,0 +1,171 @@
+import React, { useMemo, useState } from 'react';
+import { Trophy } from 'lucide-react';
+import { GAME_MODULES, getGameModule } from '../core/registry';
+import { formatDateShort } from '../core/stats';
+import type { Match, Player } from '../core/types';
+import { ScoreLineChart } from './ScoreLineChart';
+
+interface StatsViewProps {
+  matches: Match[];
+  players: Player[];
+}
+
+export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
+  const [selectedGameId, setSelectedGameId] = useState<string>(GAME_MODULES[0].id);
+  const [selectedMatchId, setSelectedMatchId] = useState<string>('');
+
+  const mod = getGameModule(selectedGameId) ?? GAME_MODULES[0];
+
+  const gameMatches = useMemo(
+    () => matches.filter((m) => m.gameId === mod.id),
+    [matches, mod.id]
+  );
+
+  const statRows = useMemo(
+    () => mod.computePlayerStats(gameMatches, players),
+    [mod, gameMatches, players]
+  );
+
+  const chartMatch = useMemo(() => {
+    const withRounds = gameMatches.filter((m) => m.rounds.length > 0);
+    if (withRounds.length === 0) return undefined;
+    return withRounds.find((m) => m.id === selectedMatchId) ?? withRounds[0];
+  }, [gameMatches, selectedMatchId]);
+
+  const finishedCount = gameMatches.filter((m) => m.status === 'finished').length;
+  const totalRounds = gameMatches.reduce((acc, m) => acc + m.rounds.length, 0);
+
+  return (
+    <div className="page-stack">
+      <h1 className="page-title">Statistiken</h1>
+
+      {/* Game Selector */}
+      <div className="chip-row">
+        {GAME_MODULES.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            className={`pill-btn ${selectedGameId === g.id ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedGameId(g.id);
+              setSelectedMatchId('');
+            }}
+          >
+            {g.name}
+          </button>
+        ))}
+      </div>
+
+      {/* KPI Summary Strip */}
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <span className="muted-xs">Partien</span>
+          <strong className="kpi-val mono">{gameMatches.length}</strong>
+        </div>
+        <div className="kpi-card">
+          <span className="muted-xs">Beendet</span>
+          <strong className="kpi-val mono">{finishedCount}</strong>
+        </div>
+        <div className="kpi-card">
+          <span className="muted-xs">Runden</span>
+          <strong className="kpi-val mono">{totalRounds}</strong>
+        </div>
+      </div>
+
+      {/* Player Stats Table */}
+      <div className="surface-card stack-sm">
+        <h3 className="card-title">Spieler-Auswertung ({mod.name})</h3>
+
+        {statRows.length === 0 ? (
+          <p className="muted-sm">
+            Noch keine Partien für {mod.name} gespielt.
+          </p>
+        ) : (
+          <div className="table-scroll">
+            <table className="stats-table">
+              <thead>
+                <tr>
+                  <th>Spieler</th>
+                  <th className="num">Siege</th>
+                  <th className="num">Quote</th>
+                  {mod.statColumns.map((col) => (
+                    <th
+                      key={col.key}
+                      className={col.align === 'right' ? 'num' : ''}
+                      title={col.label}
+                    >
+                      {col.shortLabel ?? col.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {statRows.map((row) => (
+                  <tr key={row.playerId}>
+                    <td>
+                      <div className="player-ident compact-ident">
+                        <span
+                          className="dot"
+                          style={{ backgroundColor: row.playerColor }}
+                        />
+                        <span>{row.playerName}</span>
+                      </div>
+                    </td>
+                    <td className="num mono">
+                      <span className="win-cell">
+                        {row.wins > 0 && <Trophy size={12} className="gold-icon" />}
+                        {row.wins}
+                      </span>
+                    </td>
+                    <td className="num mono">{row.winRate}%</td>
+                    {mod.statColumns.map((col) => (
+                      <td
+                        key={col.key}
+                        className={col.align === 'right' ? 'num mono' : ''}
+                      >
+                        {row.metrics[col.key] ?? '–'}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Score Progression Chart for a Match */}
+      {chartMatch && (
+        <div className="surface-card stack-sm">
+          <div className="section-row-head">
+            <h3 className="card-title">Punkteverlauf einer Partie</h3>
+          </div>
+          <select
+            className="input-field"
+            value={chartMatch.id}
+            onChange={(e) => setSelectedMatchId(e.target.value)}
+          >
+            {gameMatches
+              .filter((m) => m.rounds.length > 0)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {formatDateShort(m.createdAt)} · {m.rounds.length} Rd. ·{' '}
+                  {mod.getMatchSubtitle(m.config)}
+                </option>
+              ))}
+          </select>
+          <ScoreLineChart
+            match={chartMatch}
+            players={players}
+            targetScore={
+              typeof (chartMatch.config as { targetScore?: number })?.targetScore ===
+              'number'
+                ? (chartMatch.config as { targetScore: number }).targetScore
+                : undefined
+            }
+          />
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,240 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { HomeView } from './components/HomeView';
+import { Layout, type NavTab } from './components/Layout';
+import { MatchesView } from './components/MatchesView';
+import { NewMatchView } from './components/NewMatchView';
+import { PlayersView } from './components/PlayersView';
+import { SettingsView } from './components/SettingsView';
+import { StatsView } from './components/StatsView';
+import {
+  deleteMatch,
+  deletePlayer,
+  getAllMatches,
+  getAllPlayers,
+  saveMatch,
+  savePlayer,
+} from './core/db';
+import { getGameModule } from './core/registry';
+import type { Match, Player, ThemePreference } from './core/types';
+
+type ScreenState =
+  | { type: 'tab'; tab: NavTab }
+  | {
+      type: 'new-match';
+      gameId: string;
+      initialConfig?: unknown;
+      initialPlayerIds?: string[];
+    }
+  | { type: 'match'; matchId: string };
+
+const THEME_STORAGE_KEY = 'spieleblock_theme';
+
+function resolveTheme(pref: ThemePreference): 'dark' | 'light' {
+  if (pref === 'system') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
+  return pref;
+}
+
+export const App: React.FC = () => {
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [screen, setScreen] = useState<ScreenState>({ type: 'tab', tab: 'home' });
+
+  const [themePref, setThemePref] = useState<ThemePreference>(() => {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
+    return 'dark';
+  });
+  const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>(() =>
+    resolveTheme(themePref)
+  );
+
+  // Sync theme to document & meta tag
+  useEffect(() => {
+    const apply = () => {
+      const next = resolveTheme(themePref);
+      setResolvedTheme(next);
+      document.documentElement.setAttribute('data-theme', next);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', next === 'dark' ? '#0f172a' : '#f8fafc');
+      }
+    };
+    apply();
+    localStorage.setItem(THEME_STORAGE_KEY, themePref);
+
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const listener = () => {
+      if (themePref === 'system') apply();
+    };
+    mq.addEventListener('change', listener);
+    return () => mq.removeEventListener('change', listener);
+  }, [themePref]);
+
+  const reloadData = useCallback(async () => {
+    const [pList, mList] = await Promise.all([getAllPlayers(), getAllMatches()]);
+    setPlayers(pList);
+    setMatches(mList);
+  }, []);
+
+  useEffect(() => {
+    reloadData().finally(() => setLoading(false));
+  }, [reloadData]);
+
+  const handleSavePlayer = async (player: Player) => {
+    await savePlayer(player);
+    await reloadData();
+  };
+
+  const handleDeletePlayer = async (id: string) => {
+    await deletePlayer(id);
+    await reloadData();
+  };
+
+  const handleSaveMatch = async (match: Match) => {
+    await saveMatch(match);
+    await reloadData();
+  };
+
+  const handleDeleteMatch = async (id: string) => {
+    await deleteMatch(id);
+    await reloadData();
+  };
+
+  const handleQuickToggleTheme = () => {
+    setThemePref(resolvedTheme === 'dark' ? 'light' : 'dark');
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        <img src="favicon.svg" alt="" className="brand-icon large" />
+        <span>Spieleblock lädt…</span>
+      </div>
+    );
+  }
+
+  // Active full-screen Match View
+  if (screen.type === 'match') {
+    const activeMatch = matches.find((m) => m.id === screen.matchId);
+    const mod = activeMatch ? getGameModule(activeMatch.gameId) : undefined;
+    if (!activeMatch || !mod) {
+      return (
+        <Layout
+          activeTab="matches"
+          onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+          resolvedTheme={resolvedTheme}
+          onQuickToggleTheme={handleQuickToggleTheme}
+        >
+          <div className="empty-box">Partie nicht gefunden.</div>
+        </Layout>
+      );
+    }
+    const MatchView = mod.MatchView;
+    return (
+      <Layout
+        activeTab="matches"
+        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        resolvedTheme={resolvedTheme}
+        onQuickToggleTheme={handleQuickToggleTheme}
+        hideNav
+      >
+        <MatchView
+          match={activeMatch}
+          players={players}
+          onSaveMatch={handleSaveMatch}
+          onBack={() => setScreen({ type: 'tab', tab: 'home' })}
+          onRematch={(prevMatch) =>
+            setScreen({
+              type: 'new-match',
+              gameId: prevMatch.gameId,
+              initialConfig: prevMatch.config,
+              initialPlayerIds: prevMatch.playerIds,
+            })
+          }
+        />
+      </Layout>
+    );
+  }
+
+  // New Match Setup Screen
+  if (screen.type === 'new-match') {
+    return (
+      <Layout
+        activeTab="home"
+        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        resolvedTheme={resolvedTheme}
+        onQuickToggleTheme={handleQuickToggleTheme}
+        hideNav
+      >
+        <NewMatchView
+          gameId={screen.gameId}
+          initialConfig={screen.initialConfig}
+          initialPlayerIds={screen.initialPlayerIds}
+          players={players}
+          onAddPlayer={handleSavePlayer}
+          onCreateMatch={async (match) => {
+            await handleSaveMatch(match);
+            setScreen({ type: 'match', matchId: match.id });
+          }}
+          onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
+        />
+      </Layout>
+    );
+  }
+
+  const activeTab = screen.tab;
+
+  return (
+    <Layout
+      activeTab={activeTab}
+      onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+      resolvedTheme={resolvedTheme}
+      onQuickToggleTheme={handleQuickToggleTheme}
+    >
+      {activeTab === 'home' && (
+        <HomeView
+          matches={matches}
+          players={players}
+          onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
+          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+          onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
+        />
+      )}
+      {activeTab === 'matches' && (
+        <MatchesView
+          matches={matches}
+          players={players}
+          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+          onDeleteMatch={handleDeleteMatch}
+        />
+      )}
+      {activeTab === 'players' && (
+        <PlayersView
+          players={players}
+          matches={matches}
+          onSavePlayer={handleSavePlayer}
+          onDeletePlayer={handleDeletePlayer}
+        />
+      )}
+      {activeTab === 'stats' && (
+        <StatsView matches={matches} players={players} />
+      )}
+      {activeTab === 'settings' && (
+        <SettingsView
+          themePreference={themePref}
+          onChangeTheme={setThemePref}
+          onDataImported={reloadData}
+          matchesCount={matches.length}
+          playersCount={players.length}
+        />
+      )}
+    </Layout>
+  );
+};
+
+export default App;
