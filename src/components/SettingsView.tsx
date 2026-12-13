@@ -1,4 +1,3 @@
-import { ShareAppCard } from './ShareAppCard';
 import React, { useRef, useState } from 'react';
 import {
   Download,
@@ -14,7 +13,10 @@ import {
   importBackup,
   validateBackupPayload,
 } from '../core/db';
+import type { CloudSyncStatus } from '../core/sync';
 import type { ThemePreference } from '../core/types';
+import { CloudSyncCard } from './CloudSyncCard';
+import { ShareAppCard } from './ShareAppCard';
 
 interface SettingsViewProps {
   themePreference: ThemePreference;
@@ -22,6 +24,8 @@ interface SettingsViewProps {
   onDataImported: () => Promise<void>;
   matchesCount: number;
   playersCount: number;
+  syncStatus: CloudSyncStatus;
+  onManualSync: () => Promise<void>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -30,6 +34,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDataImported,
   matchesCount,
   playersCount,
+  syncStatus,
+  onManualSync,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
@@ -101,6 +107,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="page-stack">
       <h1 className="page-title">Optionen</h1>
 
+      {/* Cloud Sync (Optional Group Password) */}
+      <CloudSyncCard syncStatus={syncStatus} onManualSync={onManualSync} />
+
       {/* Theme */}
       <div className="surface-card stack-sm">
         <h3 className="card-title">Erscheinungsbild</h3>
@@ -137,7 +146,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div>
           <h3 className="card-title">Backup &amp; Datensicherung</h3>
           <p className="muted-xs">
-            Alle Daten liegen lokal in deinem Browser (IndexedDB). Exportiere regelmäßig eine JSON-Datei als Sicherung für Handywechsel oder Browser-Reset.
+            Alle Daten liegen lokal in deinem Browser (IndexedDB) und werden bei aktivem Cloud-Sync zusätzlich in eurer Spielgruppe gespeichert.
           </p>
         </div>
 
@@ -206,8 +215,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </div>
 
+      {/* Share App with QR Code */}
       <ShareAppCard />
-      
+
       {/* App Status */}
       <div className="surface-card stack-xs">
         <div className="section-row-head">
@@ -218,7 +228,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.3 · Modularer Offline-Punkteblock (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v1.4 · Modularer Offline- &amp; Cloud-Punkteblock (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

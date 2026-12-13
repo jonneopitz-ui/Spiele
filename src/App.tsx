@@ -15,6 +15,17 @@ import {
   savePlayer,
 } from './core/db';
 import { getGameModule } from './core/registry';
+import {
+  deleteMatchFromCloud,
+  deletePlayerFromCloud,
+  isGroupSignedIn,
+  pushMatchToCloud,
+  pushPlayerToCloud,
+  reconcileLocalAndCloud,
+  startCloudRealtimeSync,
+  subscribeCloudAuth,
+  type CloudSyncStatus,
+} from './core/sync';
 import type { Match, Player, ThemePreference } from './core/types';
 
 type ScreenState =
@@ -43,6 +54,13 @@ export const App: React.FC = () => {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [screen, setScreen] = useState<ScreenState>({ type: 'tab', tab: 'home' });
+
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>({
+    state: 'disconnected',
+    connectedEmail: null,
+    lastSyncedAt: null,
+    errorMessage: null,
+  });
 
   const [themePref, setThemePref] = useState<ThemePreference>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
@@ -85,24 +103,153 @@ export const App: React.FC = () => {
     reloadData().finally(() => setLoading(false));
   }, [reloadData]);
 
+  // Listen to Firebase Auth and manage real-time Firestore sync when signed into the group
+  useEffect(() => {
+    let stopSync: (() => void) | null = null;
+
+    const unsubAuth = subscribeCloudAuth((signedIn, email) => {
+      if (stopSync) {
+        stopSync();
+        stopSync = null;
+      }
+
+      if (!signedIn) {
+        setSyncStatus({
+          state: 'disconnected',
+          connectedEmail: null,
+          lastSyncedAt: null,
+          errorMessage: null,
+        });
+        return;
+      }
+
+      setSyncStatus({
+        state: 'syncing',
+        connectedEmail: email,
+        lastSyncedAt: null,
+        errorMessage: null,
+      });
+
+      stopSync = startCloudRealtimeSync({
+        onDataChanged: reloadData,
+        onSynced: (ts) => {
+          setSyncStatus((prev) => ({
+            ...prev,
+            state: 'connected',
+            connectedEmail: email,
+            lastSyncedAt: ts,
+            errorMessage: null,
+          }));
+        },
+        onError: (msg) => {
+          setSyncStatus((prev) => ({
+            ...prev,
+            state: 'error',
+            connectedEmail: email,
+            errorMessage: msg,
+          }));
+        },
+      });
+    });
+
+    return () => {
+      unsubAuth();
+      if (stopSync) stopSync();
+    };
+  }, [reloadData]);
+
+  const handleManualSync = useCallback(async () => {
+    if (!isGroupSignedIn()) return;
+    setSyncStatus((prev) => ({ ...prev, state: 'syncing', errorMessage: null }));
+    try {
+      await reconcileLocalAndCloud();
+      await reloadData();
+      setSyncStatus((prev) => ({
+        ...prev,
+        state: 'connected',
+        lastSyncedAt: Date.now(),
+        errorMessage: null,
+      }));
+    } catch (err) {
+      setSyncStatus((prev) => ({
+        ...prev,
+        state: 'error',
+        errorMessage:
+          err instanceof Error ? err.message : 'Synchronisierung fehlgeschlagen.',
+      }));
+      throw err;
+    }
+  }, [reloadData]);
+
   const handleSavePlayer = async (player: Player) => {
     await savePlayer(player);
     await reloadData();
+    if (isGroupSignedIn()) {
+      void pushPlayerToCloud(player).catch((err) => {
+        setSyncStatus((prev) => ({
+          ...prev,
+          errorMessage:
+            err instanceof Error
+              ? err.message
+              : 'Spieler:in konnte nicht synchronisiert werden.',
+        }));
+      });
+    }
   };
 
   const handleDeletePlayer = async (id: string) => {
     await deletePlayer(id);
     await reloadData();
+    if (isGroupSignedIn()) {
+      void deletePlayerFromCloud(id).catch((err) => {
+        setSyncStatus((prev) => ({
+          ...prev,
+          errorMessage:
+            err instanceof Error
+              ? err.message
+              : 'Löschen konnte nicht synchronisiert werden.',
+        }));
+      });
+    }
   };
 
   const handleSaveMatch = async (match: Match) => {
     await saveMatch(match);
     await reloadData();
+    if (isGroupSignedIn()) {
+      void pushMatchToCloud(match).catch((err) => {
+        setSyncStatus((prev) => ({
+          ...prev,
+          errorMessage:
+            err instanceof Error
+              ? err.message
+              : 'Partie konnte nicht synchronisiert werden.',
+        }));
+      });
+    }
   };
 
   const handleDeleteMatch = async (id: string) => {
     await deleteMatch(id);
     await reloadData();
+    if (isGroupSignedIn()) {
+      void deleteMatchFromCloud(id).catch((err) => {
+        setSyncStatus((prev) => ({
+          ...prev,
+          errorMessage:
+            err instanceof Error
+              ? err.message
+              : 'Löschen konnte nicht synchronisiert werden.',
+        }));
+      });
+    }
+  };
+
+  const handleDataImported = async () => {
+    await reloadData();
+    if (isGroupSignedIn()) {
+      await handleManualSync();
+    }
   };
 
   const handleQuickToggleTheme = () => {
@@ -229,9 +376,11 @@ export const App: React.FC = () => {
         <SettingsView
           themePreference={themePref}
           onChangeTheme={setThemePref}
-          onDataImported={reloadData}
+          onDataImported={handleDataImported}
           matchesCount={matches.length}
           playersCount={players.length}
+          syncStatus={syncStatus}
+          onManualSync={handleManualSync}
         />
       )}
     </Layout>
