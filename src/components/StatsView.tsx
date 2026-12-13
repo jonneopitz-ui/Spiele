@@ -74,7 +74,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
 
       {/* Player Stats Table */}
       <div className="surface-card stack-sm">
-        <h3 className="card-title">Spieler-Auswertung ({mod.name})</h3>
+        <h3 className="card-title">Spieler:innen-Auswertung ({mod.name})</h3>
 
         {statRows.length === 0 ? (
           <p className="muted-sm">
@@ -85,7 +85,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
             <table className="stats-table">
               <thead>
                 <tr>
-                  <th>Spieler</th>
+                  <th>Spieler:in</th>
                   <th className="num">Siege</th>
                   <th className="num">Quote</th>
                   {mod.statColumns.map((col) => (

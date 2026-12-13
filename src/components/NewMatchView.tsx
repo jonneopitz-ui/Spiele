@@ -106,7 +106,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
       const snapshot: Record<string, string> = {};
       for (const pid of selectedIds) {
         const p = players.find((x) => x.id === pid);
-        snapshot[pid] = p?.name ?? 'Spieler';
+        snapshot[pid] = p?.name ?? 'Spieler:in';
       }
       const now = Date.now();
       const match: Match = {
@@ -135,7 +135,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
         </button>
         <div className="top-bar-title">
           <strong>Neue Partie: {mod.name}</strong>
-          <span className="muted-xs">Regeln &amp; Spieler festlegen</span>
+          <span className="muted-xs">Regeln &amp; Spieler:innen festlegen</span>
         </div>
         <div style={{ width: 40 }} />
       </div>
@@ -149,7 +149,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
       <div className="surface-card stack-md">
         <div className="section-row-head">
           <h3 className="card-title">
-            Spieler auswählen ({selectedIds.length})
+            Spieler:innen auswählen ({selectedIds.length})
           </h3>
           <span className="muted-xs">Min. {mod.minPlayers}</span>
         </div>
@@ -159,7 +159,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
           <input
             type="text"
             className="input-field"
-            placeholder="Neuer Name oder Gast…"
+            placeholder="Neuer Name (auch Gäste)…"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={28}
@@ -195,7 +195,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
           </div>
         ) : (
           <p className="muted-xs">
-            Noch keine Spieler gespeichert – füge oben einfach die ersten Namen hinzu.
+            Noch keine Spieler:innen gespeichert – füge oben einfach die ersten Namen hinzu.
           </p>
         )}
 
@@ -214,7 +214,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                         className="dot"
                         style={{ backgroundColor: p?.color ?? '#0ea5e9' }}
                       />
-                      <strong>{p?.name ?? 'Spieler'}</strong>
+                      <strong>{p?.name ?? 'Spieler:in'}</strong>
                     </div>
                     <div className="order-actions">
                       <button
@@ -262,7 +262,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
         <span>
           {canStart
             ? 'Partie starten'
-            : `Mindestens ${mod.minPlayers} Spieler wählen`}
+            : `Mindestens ${mod.minPlayers} Spieler:innen wählen`}
         </span>
       </button>
     </div>

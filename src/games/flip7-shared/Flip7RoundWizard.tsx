@@ -620,7 +620,7 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                 }
               >
                 <strong>−15 für andere</strong>
-                <span className="muted-xs">Jemandem 15 abziehen</span>
+                <span className="muted-xs">Einer anderen Person 15 abziehen</span>
               </button>
             </div>
 

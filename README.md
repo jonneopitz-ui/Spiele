@@ -1,6 +1,6 @@
 # Spieleblock – Modulare Punkte-PWA (Flip 7 & mehr)
 
-Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7** und **Flip 7 echt fies** – mit modularer Architektur für spätere Spiele wie **Der Große Dalmuti**, **Skat** und **Doppelkopf**.
+Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7** und **Flip 7 echt fies** – mit modularer Architektur für spätere Spiele wie **Der/Die Große Dalmuti**, **Skat** und **Doppelkopf**.
 
 ---
 
@@ -10,7 +10,7 @@ Offline-fähige Progressive Web App (React + Vite + TypeScript) für **Flip 7** 
 - **Flip 7 echt fies:**
   - **Normal-Modus:** `0–13` inkl. doppelter `13` (*Lucky 13*), `÷2` (abgerundet), `-2/-4/-6/-8/-10`, Null-Regel (ohne Flip 7 = `0`, mit Flip 7 zählen übrige Zahlen mit), Untergrenze `0`, Flip 7 = `+15`.
   - **Schwerer Modus:** Minuspunkte zählen immer – auch bei Verzockt (z. B. `-4` und `-8` = `-12`) und bei `0`-Karte ohne Flip 7 (z. B. `0` + `-4` = `-4`). Gesamtscore darf ins Minus rutschen. Bei Flip 7 Wahl zwischen **`+15` für sich selbst** oder **`−15` für eine andere Person**.
-- **Schnelle Eingabe am Tisch:** Geführter Durchlauf (springt automatisch zum nächsten Spieler), **Kartentipper als Standard** mit Umschalter auf **Direkteingabe**, Runden-Check vor dem Speichern, nachträgliches Bearbeiten & Rückgängig.
+- **Schnelle Eingabe am Tisch:** Geführter Durchlauf (springt automatisch zur nächsten Person), **Kartentipper als Standard** mit Umschalter auf **Direkteingabe**, Runden-Check vor dem Speichern, nachträgliches Bearbeiten & Rückgängig.
 - **Zielpunktzahl & Gleichstand:** Standard `200` (pro Partie anpassbar), automatische Verlängerungsrunde bei Gleichstand an der Spitze.
 - **Offline & Datensicherung:** Lokale Speicherung in IndexedDB + **JSON-Export & -Import** (Zusammenführen oder Ersetzen).
 - **Statistiken & Diagramm:** Siege, Siegquote, Ø/Runde, höchste/tiefste Runde, Verzock-Quote, Flip-7-Anzahl, ausgeteilte/kassierte `−15` sowie interaktives Punkteverlaufs-Liniendiagramm.
@@ -64,4 +64,4 @@ Die App trennt Kern-System (`src/core/`) und Spiel-Module (`src/games/`):
 2. Implementiere das Interface `GameModule<TConfig, TRoundData>` aus `src/core/types.ts` (Setup-Formular, MatchView, Statistik-Spalten & Auswertung).
 3. Registriere das Modul in `src/core/registry.ts` im Array `GAME_MODULES`.
 
-Startseite, Partien-Historie, Spieler-Pool, Liniendiagramm, Theme und JSON-Backup funktionieren für das neue Spiel sofort mit.
+Startseite, Partien-Historie, Spieler:innen-Pool, Liniendiagramm, Theme und JSON-Backup funktionieren für das neue Spiel sofort mit.

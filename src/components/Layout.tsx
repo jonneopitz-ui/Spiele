@@ -78,7 +78,7 @@ export const Layout: React.FC<LayoutProps> = ({
             onClick={() => onSelectTab('players')}
           >
             <Users size={20} />
-            <span>Spieler</span>
+            <span>Spieler:innen</span>
           </button>
           <button
             type="button"

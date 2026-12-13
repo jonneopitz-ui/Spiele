@@ -53,7 +53,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       URL.revokeObjectURL(url);
       setFeedback({
         type: 'ok',
-        text: `Backup exportiert (${payload.players.length} Spieler, ${payload.matches.length} Partien).`,
+        text: `Backup exportiert (${payload.players.length} ${payload.players.length === 1 ? 'Spieler:in' : 'Spieler:innen'}, ${payload.matches.length} ${payload.matches.length === 1 ? 'Partie' : 'Partien'}).`,
       });
     } catch (err) {
       setFeedback({
@@ -84,7 +84,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       await onDataImported();
       setFeedback({
         type: 'ok',
-        text: `Import erfolgreich (${res.playersCount} Spieler, ${res.matchesCount} Partien).`,
+        text: `Import erfolgreich (${res.playersCount} ${res.playersCount === 1 ? 'Spieler:in' : 'Spieler:innen'}, ${res.matchesCount} ${res.matchesCount === 1 ? 'Partie' : 'Partien'}).`,
       });
     } catch (err) {
       setFeedback({
@@ -142,7 +142,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <div className="kpi-grid two-col">
           <div className="kpi-card">
-            <span className="muted-xs">Gespeicherte Spieler</span>
+            <span className="muted-xs">Gespeicherte Spieler:innen</span>
             <strong className="kpi-val mono">{playersCount}</strong>
           </div>
           <div className="kpi-card">

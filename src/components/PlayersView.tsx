@@ -51,7 +51,7 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
   const handleDelete = async (p: Player) => {
     if (
       !window.confirm(
-        `„${p.name}“ aus dem Spieler-Pool entfernen? (Vergangene Partien behalten den Namen als Snapshot.)`
+        `„${p.name}“ aus dem Spieler:innen-Pool entfernen? (Vergangene Partien behalten den Namen als Snapshot.)`
       )
     ) {
       return;
@@ -61,13 +61,13 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
 
   return (
     <div className="page-stack">
-      <h1 className="page-title">Spieler-Pool</h1>
+      <h1 className="page-title">Spieler:innen-Pool</h1>
 
       <form className="surface-card inline-form" onSubmit={handleAdd}>
         <input
           type="text"
           className="input-field"
-          placeholder="Neuen Spieler anlegen…"
+          placeholder="Neue:n Spieler:in anlegen…"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={28}
@@ -80,7 +80,7 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
 
       {players.length === 0 ? (
         <div className="empty-box">
-          Noch keine Spieler im Pool. Lege oben Namen an, die ihr häufiger zusammen spielt.
+          Noch keine Spieler:innen im Pool. Lege oben Namen an, die ihr häufiger zusammen spielt.
         </div>
       ) : (
         <div className="stack-xs">
