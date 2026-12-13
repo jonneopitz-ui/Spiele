@@ -1195,3 +1195,252 @@
   padding: 4px 11px;
   box-shadow: 0 1.5px 0 var(--cozy-shadow-color);
 }
+
+/* ==========================================================================
+   HOME VIEW DYNAMIC SUBTITLE (Active Players & Clean History)
+   ========================================================================== */
+.game-live-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 0.76rem;
+  line-height: 1.3;
+  color: var(--text-muted, #94a3b8);
+}
+
+.game-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success, #22c55e);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--success, #22c55e) 25%, transparent);
+  flex-shrink: 0;
+}
+
+.game-live-prefix {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.game-live-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-history-subtitle {
+  margin: 2px 0 0 0;
+}
+
+/* ==========================================================================
+   COZY AVATARS, INLINE ROSTER & PICKER (Strictly Cozy Style!)
+   ========================================================================== */
+.cozy-below-section {
+  margin-top: 16px;
+}
+
+.cozy-avatar-svg {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.cozy-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid #582b27;
+  color: #ffffff;
+  font-weight: 800;
+  flex-shrink: 0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.cozy-inline-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 3px 0;
+}
+
+.cozy-inline-player-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1.5px solid var(--cozy-outline);
+  color: var(--text);
+}
+
+.cozy-mini-roster {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.cozy-mini-roster-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cozy-settings-avatar-teaser {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 2px solid var(--cozy-outline);
+}
+
+.cozy-teaser-avatars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.cozy-player-avatar-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+}
+
+.cozy-player-avatar-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--cozy-outline);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--cozy-pill-shadow);
+  transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.1s ease;
+}
+
+.cozy-player-avatar-chip:active {
+  transform: translateY(1.5px);
+}
+
+.cozy-player-avatar-chip.active {
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  box-shadow: var(--cozy-btn-shadow);
+}
+
+.cozy-player-avatar-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.cozy-player-avatar-meta strong {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cozy-avatar-picker-panel {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 2px solid var(--cozy-outline);
+}
+
+.cozy-avatar-cat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cozy-avatar-cat-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--cozy-outline);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cozy-avatar-cat-pill.active {
+  background: var(--cozy-tab-active-bg);
+  color: var(--cozy-tab-active-text);
+  box-shadow: 0 1.5px 0 var(--cozy-shadow-color);
+}
+
+.cozy-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.cozy-avatar-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--cozy-outline);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--cozy-shadow-color);
+  transition: transform 0.1s ease, background-color 0.14s ease;
+}
+
+.cozy-avatar-tile:active {
+  transform: translateY(1.5px);
+}
+
+.cozy-avatar-tile.active {
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: var(--cozy-btn-shadow);
+}
+
+.cozy-avatar-tile-pic {
+  position: relative;
+  display: inline-flex;
+}
+
+.cozy-avatar-check {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #ffffff;
+  border: 1.5px solid var(--cozy-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cozy-avatar-tile-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -234,14 +234,24 @@ export async function reconcileLocalAndCloud(): Promise<{
   let uploadedPlayers = 0;
   let pulledPlayers = 0;
 
-  // Pull remote players into local DB
+  // Compare players present in remote (including optional cozyAvatar)
   for (const [id, remotePlayer] of remotePlayerMap.entries()) {
     const local = localPlayerMap.get(id);
-    if (
+    const localExt = local as (Player & { cozyAvatar?: string; updatedAt?: number }) | undefined;
+    const remoteExt = remotePlayer as Player & { cozyAvatar?: string; updatedAt?: number };
+    const localTs = localExt?.updatedAt ?? 0;
+    const remoteTs = remoteExt.updatedAt ?? 0;
+
+    if (local && localTs > remoteTs) {
+      await setDoc(playerDocRef(id), stripUndefined(local));
+      uploadedPlayers++;
+    } else if (
       !local ||
+      remoteTs > localTs ||
       local.name !== remotePlayer.name ||
       local.color !== remotePlayer.color ||
-      Boolean(local.archived) !== Boolean(remotePlayer.archived)
+      Boolean(local.archived) !== Boolean(remotePlayer.archived) ||
+      localExt?.cozyAvatar !== remoteExt.cozyAvatar
     ) {
       await saveLocalPlayer(remotePlayer);
       pulledPlayers++;

@@ -17,6 +17,7 @@ import {
 import type { CloudSyncStatus } from '../core/sync';
 import type { ThemePreference } from '../core/types';
 import { CloudSyncCard } from './CloudSyncCard';
+import { CozyAvatar } from './CozyAvatar';
 import { GAME_ICON_SHOWCASE, GameIcon } from './GameIcon';
 import { ShareAppCard } from './ShareAppCard';
 
@@ -33,6 +34,7 @@ interface SettingsViewProps {
   playersCount: number;
   syncStatus: CloudSyncStatus;
   onManualSync: () => Promise<void>;
+  onOpenPlayers?: () => void;
 }
 
 const THEME_PRESETS: readonly {
@@ -92,6 +94,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   playersCount,
   syncStatus,
   onManualSync,
+  onOpenPlayers,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
@@ -271,6 +274,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {designStyle === 'cozy' && (
+          <div className="cozy-settings-avatar-teaser stack-xs">
+            <div className="section-row-head">
+              <span className="field-label">Cozy-Profilbilder (24 Stück)</span>
+              {onOpenPlayers && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={onOpenPlayers}
+                >
+                  Zuweisen →
+                </button>
+              )}
+            </div>
+            <div className="cozy-teaser-avatars" aria-hidden="true">
+              {(['fliegenpilz', 'mango', 'kiwi', 'birne', 'stein', 'otter'] as const).map(
+                (avId) => (
+                  <CozyAvatar
+                    key={avId}
+                    avatarId={avId}
+                    resolvedTheme={resolvedTheme}
+                    size={36}
+                  />
+                )
+              )}
+            </div>
+          </div>
+        )}
+
+        {designStyle === 'cozy' && (
           <div className="theme-toggle-row">
             <div className="player-ident">
               <Sparkles size={16} />
@@ -386,7 +418,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.7 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v1.8 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

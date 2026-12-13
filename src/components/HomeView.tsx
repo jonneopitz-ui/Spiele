@@ -1,9 +1,11 @@
 import React from 'react';
 import { ChevronRight, Play, Plus } from 'lucide-react';
+import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import type { DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
 import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
+import { CozyAvatar } from './CozyAvatar';
 import { GameIcon } from './GameIcon';
 
 interface HomeViewProps {
@@ -27,6 +29,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const activeMatches = matches.filter((m) => m.status === 'active');
   const isCozy = designStyle === 'cozy';
+  const playerById = new Map(players.map((p) => [p.id, p]));
 
   return (
     <div className="page-stack">
@@ -75,9 +78,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </span>
                       <span className="tag tag-live">Runde {m.rounds.length}</span>
                     </div>
-                    <div className="muted-xs">
-                      {m.playerIds.map((pid) => getPlayerName(pid, players, m)).join(', ')}
-                    </div>
+
+                    {isCozy ? (
+                      <div className="cozy-inline-players">
+                        {m.playerIds.map((pid) => {
+                          const pObj = playerById.get(pid);
+                          const pName = getPlayerName(pid, players, m);
+                          return (
+                            <span key={pid} className="cozy-inline-player-pill">
+                              <CozyAvatar
+                                avatarId={getPlayerCozyAvatarId(pObj)}
+                                fallbackName={pName}
+                                fallbackColor={pObj?.color}
+                                resolvedTheme={resolvedTheme}
+                                size={18}
+                              />
+                              <span>{pName}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="muted-xs">
+                        {m.playerIds.map((pid) => getPlayerName(pid, players, m)).join(', ')}
+                      </div>
+                    )}
+
                     <div className="muted-xs">
                       Führt: <strong>{leaderName}</strong> ({leaderScore} Pkt.) ·{' '}
                       {formatDateShort(m.updatedAt)}
@@ -93,62 +119,110 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </section>
       )}
 
-      {/* Playable Game Modules */}
+      {/* Playable Game Modules — clean cards without bubble tags or static filler subtitles */}
       <section className="stack-sm">
         <h2 className="section-heading">Neues Spiel starten</h2>
         <div className="game-cards-stack">
-          {GAME_MODULES.map((mod) => (
-            <button
-              key={mod.id}
-              type="button"
-              className="game-launch-card"
-              onClick={() => onStartNewMatch(mod.id)}
-            >
-              <div
-                className="game-accent-pill game-icon-badge"
-                style={
-                  isCozy
-                    ? undefined
-                    : {
-                        backgroundColor: `color-mix(in srgb, ${mod.accentColor} 16%, transparent)`,
-                        border: `1.5px solid color-mix(in srgb, ${mod.accentColor} 45%, transparent)`,
-                      }
-                }
+          {GAME_MODULES.map((mod) => {
+            const activeForGame = activeMatches.filter((m) => m.gameId === mod.id);
+            const allForGame = matches.filter((m) => m.gameId === mod.id);
+            const latestMatch = allForGame.reduce<Match | null>(
+              (best, cur) => (!best || cur.updatedAt > best.updatedAt ? cur : best),
+              null
+            );
+
+            // Unique active participants across all running matches of this game
+            const activeParticipantEntries: { id: string; name: string; player?: Player }[] = [];
+            const seenPids = new Set<string>();
+            for (const am of activeForGame) {
+              for (const pid of am.playerIds) {
+                if (seenPids.has(pid)) continue;
+                seenPids.add(pid);
+                activeParticipantEntries.push({
+                  id: pid,
+                  name: getPlayerName(pid, players, am),
+                  player: playerById.get(pid),
+                });
+              }
+            }
+
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                className="game-launch-card"
+                onClick={() => onStartNewMatch(mod.id)}
               >
-                <GameIcon
-                  gameId={mod.id}
-                  gameName={mod.name}
-                  designStyle={designStyle}
-                  resolvedTheme={resolvedTheme}
-                  size={isCozy ? 34 : 30}
-                />
-              </div>
-              <div className="game-card-body">
-                <div className="game-card-head">
-                  <strong>{mod.name}</strong>
-                  {mod.badge && (
-                    <span
-                      className="tag"
-                      style={
-                        isCozy
-                          ? undefined
-                          : {
-                              borderColor: mod.accentColor,
-                              color: mod.accentColor,
-                            }
-                      }
-                    >
-                      {mod.badge}
-                    </span>
-                  )}
+                <div
+                  className="game-accent-pill game-icon-badge"
+                  style={
+                    isCozy
+                      ? undefined
+                      : {
+                          backgroundColor: `color-mix(in srgb, ${mod.accentColor} 16%, transparent)`,
+                          border: `1.5px solid color-mix(in srgb, ${mod.accentColor} 45%, transparent)`,
+                        }
+                  }
+                >
+                  <GameIcon
+                    gameId={mod.id}
+                    gameName={mod.name}
+                    designStyle={designStyle}
+                    resolvedTheme={resolvedTheme}
+                    size={isCozy ? 34 : 30}
+                  />
                 </div>
-                <p className="muted-xs">{mod.subtitle}</p>
-              </div>
-              <div className="game-card-arrow">
-                <Plus size={18} />
-              </div>
-            </button>
-          ))}
+
+                <div className="game-card-body">
+                  <div className="game-card-head">
+                    <strong>{mod.name}</strong>
+                  </div>
+
+                  {/* Dynamic subtitle: active players when a match is running, otherwise compact history */}
+                  {activeForGame.length > 0 ? (
+                    <div className="game-live-subtitle">
+                      <span className="game-live-dot" aria-hidden="true" />
+                      <span className="game-live-prefix">
+                        {activeForGame.length === 1
+                          ? `Läuft${activeForGame[0].rounds.length > 0 ? ` (R.${activeForGame[0].rounds.length})` : ''}:`
+                          : `${activeForGame.length} aktiv:`}
+                      </span>
+                      {isCozy ? (
+                        <span className="cozy-mini-roster">
+                          {activeParticipantEntries.map((entry) => (
+                            <span key={entry.id} className="cozy-mini-roster-item">
+                              <CozyAvatar
+                                avatarId={getPlayerCozyAvatarId(entry.player)}
+                                fallbackName={entry.name}
+                                fallbackColor={entry.player?.color}
+                                resolvedTheme={resolvedTheme}
+                                size={16}
+                              />
+                              <span>{entry.name}</span>
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="game-live-names">
+                          {activeParticipantEntries.map((e) => e.name).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  ) : allForGame.length > 0 && latestMatch ? (
+                    <p className="muted-xs game-history-subtitle">
+                      {allForGame.length}{' '}
+                      {allForGame.length === 1 ? 'Partie' : 'Partien'} · Zuletzt{' '}
+                      {formatDateShort(latestMatch.updatedAt)}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="game-card-arrow">
+                  <Plus size={18} />
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -168,7 +242,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
                 <div className="planned-text">
                   <strong>{pg.name}</strong>
-                  <span className="muted-xs">{pg.subtitle}</span>
                 </div>
                 <ChevronRight size={16} className="muted-icon" />
               </div>
