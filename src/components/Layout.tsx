@@ -14,9 +14,19 @@ import {
   Users,
 } from 'lucide-react';
 import { LOCAL_WORKSPACE_ID } from '../core/db';
+import { useDesign } from '../core/designContext';
 import type { CloudSyncStatus, SavedGroupEntry } from '../core/sync';
+import { ThemeModeToggleIcon, ThemeNavIcon } from './ThemeNavIcons';
 
 export type NavTab = 'home' | 'matches' | 'players' | 'stats' | 'settings';
+
+const NAV_ORDER: readonly NavTab[] = [
+  'home',
+  'matches',
+  'players',
+  'stats',
+  'settings',
+];
 
 interface LayoutProps {
   activeTab: NavTab;
@@ -49,12 +59,18 @@ export const Layout: React.FC<LayoutProps> = ({
   hideNav = false,
   children,
 }) => {
+  const { designStyle } = useDesign();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [gearBurst, setGearBurst] = useState(false);
+  const [glitchTab, setGlitchTab] = useState<NavTab | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const activeGroup = savedGroups.find((g) => g.id === activeWorkspaceId);
   const activeLabel = activeGroup ? activeGroup.name : 'Privat';
   const isLocal = activeWorkspaceId === LOCAL_WORKSPACE_ID;
+  const isPremiumTheme =
+    designStyle === 'steampunk' || designStyle === 'cyberpunk';
+  const activeTabIndex = Math.max(0, NAV_ORDER.indexOf(activeTab));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -67,6 +83,57 @@ export const Layout: React.FC<LayoutProps> = ({
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [menuOpen]);
 
+  const handleTabClick = (tab: NavTab) => {
+    if (tab === 'settings' && isPremiumTheme) {
+      setGearBurst(true);
+      window.setTimeout(() => setGearBurst(false), 680);
+    }
+    if (designStyle === 'cyberpunk') {
+      setGlitchTab(tab);
+      window.setTimeout(() => setGlitchTab(null), 220);
+    }
+    onSelectTab(tab);
+  };
+
+  const toggleTitle =
+    designStyle === 'steampunk'
+      ? resolvedTheme === 'dark'
+        ? 'Zu Hextech (Hell) wechseln'
+        : 'Zu Werkstatt (Dunkel) wechseln'
+      : designStyle === 'cyberpunk'
+      ? resolvedTheme === 'dark'
+        ? 'Zu Daylight-HUD (Hell) wechseln'
+        : 'Zu Night-City (Dunkel) wechseln'
+      : resolvedTheme === 'dark'
+      ? 'Hell-Modus'
+      : 'Dunkel-Modus';
+
+  const renderTabIcon = (tab: NavTab, isActive: boolean) => {
+    if (isPremiumTheme) {
+      return (
+        <ThemeNavIcon
+          tab={tab}
+          designStyle={designStyle}
+          resolvedTheme={resolvedTheme}
+          active={isActive}
+          gearBurst={tab === 'settings' && gearBurst}
+        />
+      );
+    }
+    switch (tab) {
+      case 'home':
+        return <Home size={20} />;
+      case 'matches':
+        return <History size={20} />;
+      case 'players':
+        return <Users size={20} />;
+      case 'stats':
+        return <BarChart3 size={20} />;
+      case 'settings':
+        return <Settings size={20} />;
+    }
+  };
+
   return (
     <div className="app-shell">
       {!hideNav && (
@@ -74,6 +141,15 @@ export const Layout: React.FC<LayoutProps> = ({
           <div className="brand-mark">
             <img src="favicon.svg" alt="" className="brand-icon" />
             <span className="brand-wordmark">Spieleblock</span>
+            {designStyle === 'cyberpunk' && (
+              <span
+                className={`cp-header-net-tag ${isLocal ? 'local' : 'net'}`}
+                aria-hidden="true"
+              >
+                <span className="cp-net-dot" />
+                {isLocal ? 'LOKAL' : 'NET'}
+              </span>
+            )}
           </div>
 
           <div className="header-right-controls">
@@ -197,14 +273,19 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               className="icon-btn"
               onClick={onQuickToggleTheme}
-              aria-label={
-                resolvedTheme === 'dark'
-                  ? 'Zum Hell-Modus wechseln'
-                  : 'Zum Dunkel-Modus wechseln'
-              }
-              title={resolvedTheme === 'dark' ? 'Hell-Modus' : 'Dunkel-Modus'}
+              aria-label={toggleTitle}
+              title={toggleTitle}
             >
-              {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              {isPremiumTheme ? (
+                <ThemeModeToggleIcon
+                  designStyle={designStyle}
+                  resolvedTheme={resolvedTheme}
+                />
+              ) : resolvedTheme === 'dark' ? (
+                <Sun size={20} />
+              ) : (
+                <Moon size={20} />
+              )}
             </button>
           </div>
         </header>
@@ -213,47 +294,44 @@ export const Layout: React.FC<LayoutProps> = ({
       <main className={`app-main ${hideNav ? 'no-nav-pad' : ''}`}>{children}</main>
 
       {!hideNav && (
-        <nav className="bottom-nav" aria-label="Hauptnavigation">
-          <button
-            type="button"
-            className={activeTab === 'home' ? 'active' : ''}
-            onClick={() => onSelectTab('home')}
-          >
-            <Home size={20} />
-            <span>Start</span>
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'matches' ? 'active' : ''}
-            onClick={() => onSelectTab('matches')}
-          >
-            <History size={20} />
-            <span>Partien</span>
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'players' ? 'active' : ''}
-            onClick={() => onSelectTab('players')}
-          >
-            <Users size={20} />
-            <span>Spieler:innen</span>
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'stats' ? 'active' : ''}
-            onClick={() => onSelectTab('stats')}
-          >
-            <BarChart3 size={20} />
-            <span>Statistik</span>
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'settings' ? 'active' : ''}
-            onClick={() => onSelectTab('settings')}
-          >
-            <Settings size={20} />
-            <span>Optionen</span>
-          </button>
+        <nav
+          className="bottom-nav"
+          aria-label="Hauptnavigation"
+          style={
+            {
+              '--active-tab-idx': activeTabIndex,
+            } as React.CSSProperties
+          }
+        >
+          {designStyle === 'cyberpunk' && (
+            <span className="cp-nav-laser-slider" aria-hidden="true" />
+          )}
+
+          {(
+            [
+              ['home', 'Start'],
+              ['matches', 'Partien'],
+              ['players', 'Spieler:innen'],
+              ['stats', 'Statistik'],
+              ['settings', 'Optionen'],
+            ] as const
+          ).map(([tab, label]) => {
+            const isActive = activeTab === tab;
+            const isGlitching = glitchTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                className={`${isActive ? 'active' : ''} ${
+                  isGlitching ? 'cp-tab-glitch' : ''
+                }`.trim()}
+                onClick={() => handleTabClick(tab)}
+              >
+                {renderTabIcon(tab, isActive)}
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </nav>
       )}
     </div>

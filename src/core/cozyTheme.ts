@@ -107,10 +107,10 @@ export function getThemeColorHex(
     return resolvedTheme === 'dark' ? '#1c141d' : '#d5f1f8';
   }
   if (style === 'steampunk') {
-    return resolvedTheme === 'dark' ? '#18110c' : '#efe3cb';
+    return resolvedTheme === 'dark' ? '#18110c' : '#f4f1ea';
   }
   if (style === 'cyberpunk') {
-    return resolvedTheme === 'dark' ? '#070a18' : '#eaf5ff';
+    return resolvedTheme === 'dark' ? '#070a18' : '#edf4f8';
   }
   return resolvedTheme === 'dark' ? '#0f172a' : '#f8fafc';
 }

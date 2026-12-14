@@ -295,7 +295,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <h3 className="card-title">Erscheinungsbild</h3>
           <span className="muted-xs">
             {getDesignStyleLabel(designStyle)} ·{' '}
-            {resolvedTheme === 'dark' ? 'Dunkel' : 'Hell'}
+            {designStyle === 'steampunk'
+              ? resolvedTheme === 'dark'
+                ? 'Werkstatt'
+                : 'Hextech'
+              : designStyle === 'cyberpunk'
+              ? resolvedTheme === 'dark'
+                ? 'Night-City'
+                : 'Daylight-HUD'
+              : resolvedTheme === 'dark'
+              ? 'Dunkel'
+              : 'Hell'}
           </span>
         </div>
 
@@ -414,9 +424,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </div>
                         <div className="theme-preset-sub">
                           {unlocked
-                            ? isSelected
-                              ? 'Aktiv (Hell/Dunkel oben)'
-                              : 'Freigeschaltet'
+                            ? design.id === 'steampunk'
+                              ? 'Werkstatt & Hextech'
+                              : 'Night-City & Daylight-HUD'
                             : `${design.cost} Black Forest Tofu`}
                         </div>
                       </div>
@@ -461,6 +471,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         onClick={jumpToShopDesigns}
                       >
                         <span>Shop</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {unlocked && (
+                    <div className="premium-preset-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          isSelected && resolvedTheme === 'dark'
+                            ? 'btn-primary'
+                            : 'btn-secondary'
+                        }`}
+                        style={{ flex: 1, minHeight: 28, padding: '3px 5px', fontSize: '0.69rem' }}
+                        onClick={() => handleSelectPreset(design.id, 'dark')}
+                      >
+                        <span>
+                          {design.id === 'steampunk' ? 'Werkstatt' : 'Night-City'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          isSelected && resolvedTheme === 'light'
+                            ? 'btn-primary'
+                            : 'btn-secondary'
+                        }`}
+                        style={{ flex: 1, minHeight: 28, padding: '3px 5px', fontSize: '0.69rem' }}
+                        onClick={() => handleSelectPreset(design.id, 'light')}
+                      >
+                        <span>
+                          {design.id === 'steampunk' ? 'Hextech' : 'Daylight'}
+                        </span>
                       </button>
                     </div>
                   )}
@@ -546,9 +589,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="theme-preset-title">Theme-Deko &amp; Effekte</div>
                 <div className="theme-preset-sub">
                   {designStyle === 'steampunk'
-                    ? 'Messing-Zahnräder, Gaslichter & Funken'
+                    ? 'Werkstatt-Zahnräder & Hextech-Kristalle, klickbare Ecken & zufällige Besucher'
                     : designStyle === 'cyberpunk'
-                    ? 'Neon-Leiste, HUD-Ecken, Scanlines & Datenfunken'
+                    ? 'Neon-HUD & Daylight-Telemetrie, klickbare Ecken, Hovercars, Drohnen & Cyber-Katze'
                     : 'Lichterkette, Lampe & Glühwürmchen im Dunkeln · Wolken, Pflanzen & Funkeln im Hellen'}
                 </div>
               </div>
