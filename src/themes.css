@@ -273,13 +273,25 @@
 
 :root[data-style='steampunk'] .app-shell {
   position: relative;
-  z-index: 2;
+  z-index: 1;
 }
 
 :root[data-style='steampunk'] .app-header {
   background: var(--sp-header-bg);
   border-bottom: 2px solid var(--border-strong);
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-style='steampunk'][data-cozy-lights='on'] .app-header {
+  padding-top: 18px;
+}
+
+:root[data-style='steampunk'][data-cozy-lights='on'] .surface-card {
+  background-image:
+    radial-gradient(circle at 9px 9px, rgba(242, 199, 116, 0.55) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) 9px, rgba(242, 199, 116, 0.55) 1.5px, transparent 2px),
+    radial-gradient(circle at 9px calc(100% - 9px), rgba(242, 199, 116, 0.55) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgba(242, 199, 116, 0.55) 1.5px, transparent 2px);
 }
 
 :root[data-style='steampunk'] .bottom-nav {
@@ -348,81 +360,153 @@
   border: 1.8px solid var(--border-strong);
 }
 
-/* Steampunk Ambient Decor */
-.steampunk-ambient-layer {
+
+/* ==========================================================================
+   STEAMPUNK DECORATION LAYERS (Proper sibling z-indexes: 0 / 44 / 46 / 55)
+   ========================================================================== */
+.sp-ambient-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  user-select: none;
   overflow: hidden;
+  z-index: 0;
 }
 
-.steampunk-top-rail {
+.sp-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(44px);
+  opacity: 0.45;
+  animation: spLanternBreathe 8s ease-in-out infinite;
+}
+
+.sp-glow-tl {
+  width: 240px;
+  height: 240px;
+  top: -70px;
+  left: -50px;
+  background: radial-gradient(circle, rgba(245, 184, 72, 0.5), transparent 70%);
+}
+
+.sp-glow-tr {
+  width: 220px;
+  height: 220px;
+  top: -50px;
+  right: -50px;
+  background: radial-gradient(circle, rgba(217, 126, 52, 0.4), transparent 70%);
+  animation-delay: 2.5s;
+}
+
+.sp-glow-bottom {
+  width: 280px;
+  height: 180px;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(232, 166, 66, 0.25), transparent 72%);
+  animation-delay: 1.2s;
+}
+
+.sp-ambient-bg.light .sp-glow {
+  opacity: 0.24;
+}
+
+.sp-top-bar {
   position: fixed;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   left: 0;
   right: 0;
-  height: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  background: linear-gradient(90deg, #5e3819, #c88a3b, #6f421d, #d99d4a, #5e3819);
-  opacity: 0.85;
-  z-index: 25;
+  height: 36px;
+  z-index: 55;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
 }
 
-.steampunk-rivet {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #f5d388;
-  border: 1px solid #3c210e;
+.sp-top-bar-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+  overflow: visible;
 }
 
-.steampunk-lamp {
-  width: 8px;
-  height: 8px;
+.sp-lamp-group {
+  animation: spLanternBreathe 5s ease-in-out infinite;
+}
+
+.sp-foreground-embers {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 44;
+}
+
+.sp-ember {
+  position: absolute;
   border-radius: 50%;
+  animation: spEmberFloat 5.8s ease-in-out infinite;
+}
+
+.sp-ember.bright {
   background: #fde047;
-  box-shadow: 0 0 12px 3px rgba(250, 204, 21, 0.72);
-  transform: translateY(3px);
+  box-shadow: 0 0 10px 3px rgba(250, 204, 21, 0.78);
 }
 
-.steampunk-corner-gear {
+.sp-ember.copper {
+  background: #fb923c;
+  box-shadow: 0 0 10px 3px rgba(249, 115, 22, 0.68);
+}
+
+/* Shared Bottom-Corner Props Shelf for Steampunk & Cyberpunk (matches Cozy z-index 46) */
+.theme-corner-shelf {
   position: fixed;
-  bottom: 72px;
-  width: 112px;
-  height: 112px;
-  opacity: 0.16;
+  left: 0;
+  right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  height: 64px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 46;
 }
 
-.steampunk-corner-gear.left {
-  left: -34px;
+.theme-prop {
+  position: absolute;
+  bottom: -4px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.36));
+  opacity: 0.95;
 }
 
-.steampunk-corner-gear.right {
-  right: -34px;
-  width: 96px;
-  height: 96px;
+.theme-prop-left {
+  left: 4px;
 }
 
-.sp-gear-spin-cw {
-  transform-origin: 60px 60px;
-  animation: spGearSpin 42s linear infinite;
+.theme-prop-right {
+  right: 4px;
 }
 
-.sp-gear-spin-ccw {
-  transform-origin: 60px 60px;
-  animation: spGearSpinRev 34s linear infinite;
+.sp-spin-cw-28 {
+  transform-origin: 28px 40px;
+  animation: spGearSpin 24s linear infinite;
 }
 
-.steampunk-ember {
-  position: fixed;
-  border-radius: 50%;
-  background: #fbbf24;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
-  opacity: 0;
-  animation: spEmberFloat 7s ease-in-out infinite;
+.sp-spin-ccw-50 {
+  transform-origin: 50px 24px;
+  animation: spGearSpinRev 16s linear infinite;
+}
+
+.sp-lantern-breathe {
+  animation: spLanternBreathe 5.5s ease-in-out infinite;
+}
+
+.sp-steam-puff {
+  animation: spSteamRise 4.2s ease-in-out infinite;
+}
+
+.sp-steam-puff-2 {
+  animation-delay: 1.8s;
 }
 
 @keyframes spGearSpin {
@@ -435,10 +519,21 @@
   to { transform: rotate(0deg); }
 }
 
+@keyframes spLanternBreathe {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
 @keyframes spEmberFloat {
-  0%, 100% { opacity: 0; transform: translateY(10px) scale(0.7); }
-  45% { opacity: 0.65; transform: translateY(-16px) scale(1.1); }
-  80% { opacity: 0.2; transform: translateY(-30px) scale(0.85); }
+  0%, 100% { opacity: 0.12; transform: translateY(8px) scale(0.75); }
+  45% { opacity: 0.88; transform: translateY(-14px) scale(1.12); }
+  80% { opacity: 0.3; transform: translateY(-24px) scale(0.85); }
+}
+
+@keyframes spSteamRise {
+  0% { opacity: 0; transform: translateY(6px) scale(0.7); }
+  40% { opacity: 0.65; transform: translateY(-3px) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(1.25); }
 }
 
 /* ==========================================================================
@@ -552,13 +647,27 @@
 
 :root[data-style='cyberpunk'] .app-shell {
   position: relative;
-  z-index: 2;
+  z-index: 1;
 }
 
 :root[data-style='cyberpunk'] .app-header {
   background: var(--cp-header-bg);
   border-bottom: 1.5px solid var(--border-strong);
   box-shadow: 0 0 16px rgba(34, 211, 238, 0.16);
+}
+
+:root[data-style='cyberpunk'][data-cozy-lights='on'] .app-header {
+  padding-top: 16px;
+}
+
+:root[data-style='cyberpunk'][data-cozy-lights='on'] .surface-card {
+  background-image: linear-gradient(
+    135deg,
+    rgba(34, 211, 238, 0.08) 0%,
+    transparent 24%,
+    transparent 76%,
+    rgba(236, 72, 153, 0.08) 100%
+  );
 }
 
 :root[data-style='cyberpunk'] .bottom-nav {
@@ -630,93 +739,183 @@
   border: 1.5px solid var(--border-strong);
 }
 
-/* Cyberpunk Ambient Decor */
-.cyberpunk-ambient-layer {
+
+/* ==========================================================================
+   CYBERPUNK DECORATION LAYERS (Proper sibling z-indexes: 0 / 44 / 45 / 46 / 55)
+   ========================================================================== */
+.cp-ambient-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  user-select: none;
   overflow: hidden;
+  z-index: 0;
 }
 
-.cyberpunk-top-neon-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899, #22d3ee);
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.85), 0 0 18px rgba(236, 72, 153, 0.6);
-  z-index: 25;
+.cp-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.42;
 }
 
-.cyberpunk-scanlines {
-  position: fixed;
+.cp-glow-cyan {
+  width: 260px;
+  height: 260px;
+  top: -70px;
+  left: -50px;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.52), transparent 70%);
+}
+
+.cp-glow-pink {
+  width: 260px;
+  height: 260px;
+  bottom: 10px;
+  right: -60px;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.48), transparent 70%);
+}
+
+.cp-ambient-bg.light .cp-glow {
+  opacity: 0.22;
+}
+
+.cp-scanlines {
+  position: absolute;
   inset: 0;
   background-image: repeating-linear-gradient(
     0deg,
-    rgba(34, 211, 238, 0.03) 0px,
-    rgba(34, 211, 238, 0.03) 1px,
+    rgba(34, 211, 238, 0.045) 0px,
+    rgba(34, 211, 238, 0.045) 1px,
     transparent 1px,
     transparent 4px
   );
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
-.cyberpunk-ambient-layer.light .cyberpunk-scanlines {
-  opacity: 0.25;
+.cp-ambient-bg.light .cp-scanlines {
+  opacity: 0.28;
 }
 
-.cyberpunk-spark {
+.cp-top-bar {
   position: fixed;
-  width: 4px;
-  height: 4px;
-  border-radius: 1px;
-  opacity: 0;
-  animation: cpSparkPulse 6s ease-in-out infinite;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 30px;
+  z-index: 55;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.55));
 }
 
-.cyberpunk-hud-corner {
+.cp-top-bar-svg {
+  width: 100%;
+  height: 30px;
+  display: block;
+  overflow: visible;
+}
+
+.cp-foreground-sparks {
   position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 44;
+}
+
+.cp-spark {
+  position: absolute;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  animation: cpSparkPulse 5.2s ease-in-out infinite;
+}
+
+.cp-hud-frame {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 45;
+}
+
+.cp-hud-corner {
+  position: absolute;
   width: 22px;
   height: 22px;
-  opacity: 0.5;
+  opacity: 0.85;
 }
-.cyberpunk-hud-corner.tl {
-  top: 66px;
-  left: 10px;
-  border-top: 2px solid #22d3ee;
-  border-left: 2px solid #22d3ee;
+
+.cp-hud-corner.tl {
+  top: calc(68px + env(safe-area-inset-top, 0px));
+  left: 8px;
+  border-top: 2.5px solid #22d3ee;
+  border-left: 2.5px solid #22d3ee;
+  box-shadow: -2px -2px 10px rgba(34, 211, 238, 0.45);
 }
-.cyberpunk-hud-corner.tr {
-  top: 66px;
-  right: 10px;
-  border-top: 2px solid #ec4899;
-  border-right: 2px solid #ec4899;
+
+.cp-hud-corner.tr {
+  top: calc(68px + env(safe-area-inset-top, 0px));
+  right: 8px;
+  border-top: 2.5px solid #ec4899;
+  border-right: 2.5px solid #ec4899;
+  box-shadow: 2px -2px 10px rgba(236, 72, 153, 0.45);
 }
-.cyberpunk-hud-corner.bl {
-  bottom: 78px;
-  left: 10px;
-  border-bottom: 2px solid #ec4899;
-  border-left: 2px solid #ec4899;
+
+.cp-hud-corner.bl {
+  bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+  left: 8px;
+  border-bottom: 2.5px solid #ec4899;
+  border-left: 2.5px solid #ec4899;
+  box-shadow: -2px 2px 10px rgba(236, 72, 153, 0.45);
 }
-.cyberpunk-hud-corner.br {
-  bottom: 78px;
-  right: 10px;
-  border-bottom: 2px solid #22d3ee;
-  border-right: 2px solid #22d3ee;
+
+.cp-hud-corner.br {
+  bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+  right: 8px;
+  border-bottom: 2.5px solid #22d3ee;
+  border-right: 2.5px solid #22d3ee;
+  box-shadow: 2px 2px 10px rgba(34, 211, 238, 0.45);
+}
+
+.cp-node-blink {
+  animation: cpNodeBlink 2.8s ease-in-out infinite;
+}
+
+.cp-blink-2 {
+  animation-delay: 0.9s;
+}
+
+.cp-blink-3 {
+  animation-delay: 1.7s;
+}
+
+.cp-holo-spin {
+  transform-origin: 34px 30px;
+  animation: spGearSpin 28s linear infinite;
 }
 
 @keyframes cpSparkPulse {
-  0%, 100% { opacity: 0; transform: translateY(8px); }
-  50% { opacity: 0.85; transform: translateY(-14px); }
+  0%, 100% { opacity: 0.15; transform: rotate(45deg) translateY(8px) scale(0.75); }
+  50% { opacity: 0.95; transform: rotate(45deg) translateY(-14px) scale(1.1); }
+}
+
+@keyframes cpNodeBlink {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sp-gear-spin-cw,
-  .sp-gear-spin-ccw,
-  .steampunk-ember,
-  .cyberpunk-spark {
+  .sp-spin-cw-28,
+  .sp-spin-ccw-50,
+  .sp-lantern-breathe,
+  .sp-lamp-group,
+  .sp-ember,
+  .sp-steam-puff,
+  .cp-spark,
+  .cp-node-blink,
+  .cp-holo-spin {
     animation: none !important;
   }
 }
