@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
-import type { DesignStyle } from '../core/cozyTheme';
+import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { createId, pickNextColor } from '../core/db';
 import { getGameModule } from '../core/registry';
 import type { Match, Player } from '../core/types';
@@ -59,7 +59,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
   const [writeProtected, setWriteProtected] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const isCozy = designStyle === 'cozy';
+  const isCozy = isIllustratedDesignStyle(designStyle);
 
   if (!mod) {
     return (

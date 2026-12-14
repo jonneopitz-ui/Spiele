@@ -1,0 +1,722 @@
+/* ==========================================================================
+   SPIELEBLOCK PREMIUM THEMES (v2.0.3):
+   1. Steampunk (Brass, Clockwork, Mahogany Dark & Parchment Light)
+   2. Cyberpunk (Night-City Neon Cyan/Magenta Dark & Neo-HUD Light)
+   3. 10-Second Live Design Preview Countdown Bar & Preset Thumbnails
+   100% scoped to [data-style='steampunk'] / [data-style='cyberpunk'] so
+   Minimalistisch and Cozy stay completely untouched!
+   ========================================================================== */
+
+/* ---- Shared Premium Preset Cards & 10s Preview Banner ---- */
+.premium-preset-card {
+  padding: 8px;
+  gap: 7px;
+  cursor: default;
+}
+
+.premium-preset-card.locked {
+  opacity: 0.96;
+}
+
+.premium-preset-click-area {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.premium-preset-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-steampunk {
+  background: radial-gradient(circle at 22% 20%, rgba(242, 187, 87, 0.36), transparent 55%),
+    linear-gradient(135deg, #241710 0%, #462a18 55%, #734824 100%);
+  border: 2px solid #c98a3b;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 158, 0.35), 0 2px 0 #140b06;
+}
+.preview-steampunk .theme-preset-mini-bar {
+  background: #f5dfb0;
+}
+.preview-steampunk .theme-preset-mini-pill {
+  background: linear-gradient(90deg, #b46928, #e6aa4d);
+  border: 1px solid #f7d894;
+}
+.preview-steampunk .theme-preset-mini-dot {
+  background: #f5c35e;
+  border: 1.5px solid #593317;
+}
+
+.preview-sp-gears {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: flex;
+  gap: 3px;
+  pointer-events: none;
+}
+.preview-sp-gears span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2.5px dashed #f0b85c;
+  opacity: 0.85;
+}
+.preview-sp-gears span:nth-child(2) {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-color: #d98236;
+}
+
+.preview-cyberpunk {
+  background: radial-gradient(circle at 80% 18%, rgba(236, 72, 153, 0.36), transparent 55%),
+    radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.32), transparent 55%),
+    linear-gradient(135deg, #070b1a 0%, #140f33 60%, #1e123f 100%);
+  border: 2px solid #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+}
+.preview-cyberpunk .theme-preset-mini-bar {
+  background: #22d3ee;
+  box-shadow: 0 0 6px #22d3ee;
+}
+.preview-cyberpunk .theme-preset-mini-pill {
+  background: linear-gradient(90deg, #ec4899, #8b5cf6);
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.55);
+}
+.preview-cyberpunk .theme-preset-mini-dot {
+  background: #facc15;
+  box-shadow: 0 0 6px #facc15;
+}
+
+.preview-cp-neon {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.05) 0px,
+    rgba(255, 255, 255, 0.05) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+
+/* Floating 10-Second Design Preview Countdown Bar */
+.design-preview-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(calc(100% - 20px), 520px);
+  z-index: 95;
+  padding: 10px 12px 9px;
+  border-radius: 16px;
+  background: var(--surface, #131c31);
+  border: 2px solid var(--gold, #f59e0b);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.design-preview-banner.above-nav {
+  bottom: 76px;
+}
+
+.design-preview-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.design-preview-banner-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.design-preview-banner-text strong {
+  font-size: 0.84rem;
+}
+
+.design-preview-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.design-preview-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary, #f59e0b), var(--gold, #facc15));
+  transition: width 0.14s linear;
+}
+
+/* ==========================================================================
+   1. STEAMPUNK DESIGN (Victorian Brass, Clockwork & Warm Gaslight)
+   ========================================================================== */
+:root[data-style='steampunk'] {
+  --sp-font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --sp-font-body: 'Crimson Pro', Georgia, 'Palatino Linotype', serif;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-sm: 8px;
+}
+
+:root[data-style='steampunk'],
+:root[data-style='steampunk'] body,
+:root[data-style='steampunk'] #root,
+:root[data-style='steampunk'] #root *,
+:root[data-style='steampunk'] button,
+:root[data-style='steampunk'] input,
+:root[data-style='steampunk'] select,
+:root[data-style='steampunk'] textarea {
+  font-family: var(--sp-font-body) !important;
+}
+
+:root[data-style='steampunk'] h1,
+:root[data-style='steampunk'] h2,
+:root[data-style='steampunk'] h3,
+:root[data-style='steampunk'] .page-title,
+:root[data-style='steampunk'] .card-title,
+:root[data-style='steampunk'] .section-heading,
+:root[data-style='steampunk'] .brand-wordmark,
+:root[data-style='steampunk'] .theme-preset-title,
+:root[data-style='steampunk'] .btn-primary,
+:root[data-style='steampunk'] .tag {
+  font-family: var(--sp-font-display) !important;
+  letter-spacing: 0.03em;
+}
+
+:root[data-style='steampunk'] .mono,
+:root[data-style='steampunk'] .kpi-val {
+  font-family: var(--sp-font-body) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Steampunk Dark (Signature Brass & Mahogany Workshop) */
+:root[data-style='steampunk'][data-theme='dark'] {
+  --bg: #18110c;
+  --surface: #261b14;
+  --surface-elevated: #32241a;
+  --surface-2: #32241a;
+  --surface-hover: #3f2d20;
+  --border: rgba(208, 152, 74, 0.34);
+  --border-strong: #c88a3b;
+  --text: #f6e7cb;
+  --text-muted: #c8b08e;
+  --primary: #d9953b;
+  --primary-fg: #1d1109;
+  --primary-text: #1d1109;
+  --primary-soft: rgba(217, 149, 59, 0.22);
+  --accent: #e5a94c;
+  --success: #6fb274;
+  --success-soft: rgba(111, 178, 116, 0.2);
+  --danger: #d95d47;
+  --danger-soft: rgba(217, 93, 71, 0.2);
+  --gold: #f0be59;
+  --gold-soft: rgba(240, 190, 89, 0.2);
+  --sp-card-shadow: 0 4px 0 #0e0805, 0 10px 24px rgba(0, 0, 0, 0.45);
+  --sp-inset: inset 0 1px 0 rgba(255, 224, 160, 0.24);
+  --sp-header-bg: rgba(27, 18, 12, 0.94);
+  --sp-nav-bg: rgba(24, 16, 11, 0.97);
+}
+
+/* Steampunk Light (Victorian Parchment & Copper Blueprint) */
+:root[data-style='steampunk'][data-theme='light'] {
+  --bg: #efe3cb;
+  --surface: #faf2df;
+  --surface-elevated: #f1e3c4;
+  --surface-2: #f1e3c4;
+  --surface-hover: #e5d2aa;
+  --border: rgba(112, 68, 32, 0.28);
+  --border-strong: #8d5524;
+  --text: #341e11;
+  --text-muted: #6f4e34;
+  --primary: #a96324;
+  --primary-fg: #fff9ec;
+  --primary-text: #fff9ec;
+  --primary-soft: rgba(169, 99, 36, 0.16);
+  --accent: #b7702a;
+  --success: #3c7c48;
+  --success-soft: rgba(60, 124, 72, 0.16);
+  --danger: #b83d2c;
+  --danger-soft: rgba(184, 61, 44, 0.16);
+  --gold: #c98621;
+  --gold-soft: rgba(201, 134, 33, 0.18);
+  --sp-card-shadow: 0 3px 0 #7a4920, 0 6px 16px rgba(58, 32, 14, 0.12);
+  --sp-inset: inset 0 1px 0 rgba(255, 252, 240, 0.8);
+  --sp-header-bg: rgba(248, 238, 217, 0.95);
+  --sp-nav-bg: rgba(248, 238, 217, 0.98);
+}
+
+:root[data-style='steampunk'] body {
+  background:
+    radial-gradient(circle at 18% 8%, rgba(235, 174, 72, 0.18), transparent 46%),
+    radial-gradient(circle at 86% 88%, rgba(190, 108, 42, 0.16), transparent 44%),
+    var(--bg);
+}
+
+:root[data-style='steampunk'] .app-shell {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-style='steampunk'] .app-header {
+  background: var(--sp-header-bg);
+  border-bottom: 2px solid var(--border-strong);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-style='steampunk'] .bottom-nav {
+  background: var(--sp-nav-bg);
+  border-top: 2px solid var(--border-strong);
+}
+
+:root[data-style='steampunk'] .bottom-nav button.active {
+  color: var(--gold);
+  background: var(--primary-soft);
+  border-radius: 10px;
+}
+
+:root[data-style='steampunk'] .surface-card,
+:root[data-style='steampunk'] .game-launch-card,
+:root[data-style='steampunk'] .match-resume-card,
+:root[data-style='steampunk'] .history-match-card,
+:root[data-style='steampunk'] .score-row-card,
+:root[data-style='steampunk'] .player-list-card,
+:root[data-style='steampunk'] .review-player-card,
+:root[data-style='steampunk'] .entry-player-banner,
+:root[data-style='steampunk'] .match-host-bar,
+:root[data-style='steampunk'] .header-group-dropdown {
+  background: var(--surface) !important;
+  border: 2px solid var(--border-strong) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--sp-card-shadow), var(--sp-inset) !important;
+}
+
+:root[data-style='steampunk'] .game-accent-pill.game-icon-badge {
+  background: linear-gradient(145deg, var(--surface-2), var(--surface-hover)) !important;
+  border: 2px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+}
+
+:root[data-style='steampunk'] .btn-primary {
+  background: linear-gradient(180deg, var(--accent), var(--primary));
+  color: var(--primary-fg);
+  border: 2px solid var(--border-strong);
+  box-shadow: 0 3px 0 rgba(14, 8, 5, 0.7), var(--sp-inset);
+}
+
+:root[data-style='steampunk'] .btn-secondary,
+:root[data-style='steampunk'] .icon-btn,
+:root[data-style='steampunk'] .mini-icon-btn,
+:root[data-style='steampunk'] .header-group-pill {
+  background: var(--surface-2);
+  border: 1.8px solid var(--border-strong);
+  color: var(--text);
+}
+
+:root[data-style='steampunk'] .player-chip.cozy-avatar-chip {
+  padding: 4px 10px 4px 5px;
+  gap: 7px;
+  border: 1.8px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+:root[data-style='steampunk'] .player-chip.cozy-avatar-chip.selected {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+:root[data-style='steampunk'] .input-field {
+  background: var(--surface-elevated);
+  border: 1.8px solid var(--border-strong);
+}
+
+/* Steampunk Ambient Decor */
+.steampunk-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.steampunk-top-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: linear-gradient(90deg, #5e3819, #c88a3b, #6f421d, #d99d4a, #5e3819);
+  opacity: 0.85;
+  z-index: 25;
+}
+
+.steampunk-rivet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f5d388;
+  border: 1px solid #3c210e;
+}
+
+.steampunk-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 12px 3px rgba(250, 204, 21, 0.72);
+  transform: translateY(3px);
+}
+
+.steampunk-corner-gear {
+  position: fixed;
+  bottom: 72px;
+  width: 112px;
+  height: 112px;
+  opacity: 0.16;
+}
+
+.steampunk-corner-gear.left {
+  left: -34px;
+}
+
+.steampunk-corner-gear.right {
+  right: -34px;
+  width: 96px;
+  height: 96px;
+}
+
+.sp-gear-spin-cw {
+  transform-origin: 60px 60px;
+  animation: spGearSpin 42s linear infinite;
+}
+
+.sp-gear-spin-ccw {
+  transform-origin: 60px 60px;
+  animation: spGearSpinRev 34s linear infinite;
+}
+
+.steampunk-ember {
+  position: fixed;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+  opacity: 0;
+  animation: spEmberFloat 7s ease-in-out infinite;
+}
+
+@keyframes spGearSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spGearSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes spEmberFloat {
+  0%, 100% { opacity: 0; transform: translateY(10px) scale(0.7); }
+  45% { opacity: 0.65; transform: translateY(-16px) scale(1.1); }
+  80% { opacity: 0.2; transform: translateY(-30px) scale(0.85); }
+}
+
+/* ==========================================================================
+   2. CYBERPUNK DESIGN (Night-City Neon Cyan/Magenta & Futuristic HUD)
+   ========================================================================== */
+:root[data-style='cyberpunk'] {
+  --cp-font-display: 'Orbitron', ui-sans-serif, system-ui, sans-serif;
+  --cp-font-body: 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-sm: 6px;
+}
+
+:root[data-style='cyberpunk'],
+:root[data-style='cyberpunk'] body,
+:root[data-style='cyberpunk'] #root,
+:root[data-style='cyberpunk'] #root *,
+:root[data-style='cyberpunk'] button,
+:root[data-style='cyberpunk'] input,
+:root[data-style='cyberpunk'] select,
+:root[data-style='cyberpunk'] textarea {
+  font-family: var(--cp-font-body) !important;
+  font-weight: 600;
+}
+
+:root[data-style='cyberpunk'] h1,
+:root[data-style='cyberpunk'] h2,
+:root[data-style='cyberpunk'] h3,
+:root[data-style='cyberpunk'] .page-title,
+:root[data-style='cyberpunk'] .card-title,
+:root[data-style='cyberpunk'] .section-heading,
+:root[data-style='cyberpunk'] .brand-wordmark,
+:root[data-style='cyberpunk'] .theme-preset-title,
+:root[data-style='cyberpunk'] .btn-primary,
+:root[data-style='cyberpunk'] .tag {
+  font-family: var(--cp-font-display) !important;
+  letter-spacing: 0.04em;
+}
+
+:root[data-style='cyberpunk'] .mono,
+:root[data-style='cyberpunk'] .kpi-val {
+  font-family: var(--cp-font-display) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cyberpunk Dark (Signature Night-City Neon) */
+:root[data-style='cyberpunk'][data-theme='dark'] {
+  --bg: #070a18;
+  --surface: #0e1429;
+  --surface-elevated: #151c38;
+  --surface-2: #151c38;
+  --surface-hover: #1d264b;
+  --border: rgba(34, 211, 238, 0.28);
+  --border-strong: rgba(34, 211, 238, 0.62);
+  --text: #e8faff;
+  --text-muted: #93b7d4;
+  --primary: #06b6d4;
+  --primary-fg: #04101c;
+  --primary-text: #04101c;
+  --primary-soft: rgba(6, 182, 212, 0.2);
+  --accent: #ec4899;
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.18);
+  --danger: #fb3778;
+  --danger-soft: rgba(251, 55, 120, 0.2);
+  --gold: #facc15;
+  --gold-soft: rgba(250, 204, 21, 0.18);
+  --cp-glow: 0 0 16px rgba(34, 211, 238, 0.18), 0 8px 24px rgba(0, 0, 0, 0.52);
+  --cp-pink-glow: 0 0 14px rgba(236, 72, 153, 0.35);
+  --cp-header-bg: rgba(7, 10, 24, 0.92);
+  --cp-nav-bg: rgba(7, 10, 24, 0.96);
+}
+
+/* Cyberpunk Light (Crisp Neo-Tokyo Ice HUD) */
+:root[data-style='cyberpunk'][data-theme='light'] {
+  --bg: #eaf5ff;
+  --surface: #f7fcff;
+  --surface-elevated: #e1f1ff;
+  --surface-2: #e1f1ff;
+  --surface-hover: #cfe8ff;
+  --border: rgba(8, 145, 178, 0.28);
+  --border-strong: #0891b2;
+  --text: #0b162c;
+  --text-muted: #3b5878;
+  --primary: #0891b2;
+  --primary-fg: #ffffff;
+  --primary-text: #ffffff;
+  --primary-soft: rgba(8, 145, 178, 0.14);
+  --accent: #db2777;
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.14);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.14);
+  --gold: #d97706;
+  --gold-soft: rgba(217, 119, 6, 0.16);
+  --cp-glow: 0 0 12px rgba(8, 145, 178, 0.15), 0 6px 16px rgba(15, 23, 42, 0.08);
+  --cp-pink-glow: 0 0 10px rgba(219, 39, 119, 0.22);
+  --cp-header-bg: rgba(238, 248, 255, 0.94);
+  --cp-nav-bg: rgba(238, 248, 255, 0.97);
+}
+
+:root[data-style='cyberpunk'] body {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(236, 72, 153, 0.16), transparent 40%),
+    radial-gradient(circle at 12% 84%, rgba(34, 211, 238, 0.16), transparent 44%),
+    linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+    var(--bg);
+  background-size: auto, auto, 28px 28px, 28px 28px, auto;
+}
+
+:root[data-style='cyberpunk'] .app-shell {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-style='cyberpunk'] .app-header {
+  background: var(--cp-header-bg);
+  border-bottom: 1.5px solid var(--border-strong);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.16);
+}
+
+:root[data-style='cyberpunk'] .bottom-nav {
+  background: var(--cp-nav-bg);
+  border-top: 1.5px solid var(--border-strong);
+  box-shadow: 0 -4px 18px rgba(34, 211, 238, 0.14);
+}
+
+:root[data-style='cyberpunk'] .bottom-nav button.active {
+  color: var(--primary);
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+  background: var(--primary-soft);
+  border-radius: 8px;
+}
+
+:root[data-style='cyberpunk'] .surface-card,
+:root[data-style='cyberpunk'] .game-launch-card,
+:root[data-style='cyberpunk'] .match-resume-card,
+:root[data-style='cyberpunk'] .history-match-card,
+:root[data-style='cyberpunk'] .score-row-card,
+:root[data-style='cyberpunk'] .player-list-card,
+:root[data-style='cyberpunk'] .review-player-card,
+:root[data-style='cyberpunk'] .entry-player-banner,
+:root[data-style='cyberpunk'] .match-host-bar,
+:root[data-style='cyberpunk'] .header-group-dropdown {
+  background: var(--surface) !important;
+  border: 1.5px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--cp-glow) !important;
+}
+
+:root[data-style='cyberpunk'] .game-accent-pill.game-icon-badge {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(236, 72, 153, 0.16)) !important;
+  border: 1.5px solid var(--border-strong) !important;
+  border-radius: 10px !important;
+}
+
+:root[data-style='cyberpunk'] .btn-primary {
+  background: linear-gradient(90deg, #06b6d4, #ec4899);
+  color: #ffffff;
+  border: 1.5px solid rgba(103, 232, 249, 0.75);
+  box-shadow: var(--cp-pink-glow);
+}
+
+:root[data-style='cyberpunk'] .btn-secondary,
+:root[data-style='cyberpunk'] .icon-btn,
+:root[data-style='cyberpunk'] .mini-icon-btn,
+:root[data-style='cyberpunk'] .header-group-pill {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text);
+}
+
+:root[data-style='cyberpunk'] .player-chip.cozy-avatar-chip {
+  padding: 4px 10px 4px 5px;
+  gap: 7px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+:root[data-style='cyberpunk'] .player-chip.cozy-avatar-chip.selected {
+  background: linear-gradient(90deg, #06b6d4, #ec4899);
+  color: #ffffff;
+  border-color: #67e8f9;
+}
+
+:root[data-style='cyberpunk'] .input-field {
+  background: var(--surface-elevated);
+  border: 1.5px solid var(--border-strong);
+}
+
+/* Cyberpunk Ambient Decor */
+.cyberpunk-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.cyberpunk-top-neon-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899, #22d3ee);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.85), 0 0 18px rgba(236, 72, 153, 0.6);
+  z-index: 25;
+}
+
+.cyberpunk-scanlines {
+  position: fixed;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(34, 211, 238, 0.03) 0px,
+    rgba(34, 211, 238, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.7;
+}
+
+.cyberpunk-ambient-layer.light .cyberpunk-scanlines {
+  opacity: 0.25;
+}
+
+.cyberpunk-spark {
+  position: fixed;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  opacity: 0;
+  animation: cpSparkPulse 6s ease-in-out infinite;
+}
+
+.cyberpunk-hud-corner {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  opacity: 0.5;
+}
+.cyberpunk-hud-corner.tl {
+  top: 66px;
+  left: 10px;
+  border-top: 2px solid #22d3ee;
+  border-left: 2px solid #22d3ee;
+}
+.cyberpunk-hud-corner.tr {
+  top: 66px;
+  right: 10px;
+  border-top: 2px solid #ec4899;
+  border-right: 2px solid #ec4899;
+}
+.cyberpunk-hud-corner.bl {
+  bottom: 78px;
+  left: 10px;
+  border-bottom: 2px solid #ec4899;
+  border-left: 2px solid #ec4899;
+}
+.cyberpunk-hud-corner.br {
+  bottom: 78px;
+  right: 10px;
+  border-bottom: 2px solid #22d3ee;
+  border-right: 2px solid #22d3ee;
+}
+
+@keyframes cpSparkPulse {
+  0%, 100% { opacity: 0; transform: translateY(8px); }
+  50% { opacity: 0.85; transform: translateY(-14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-gear-spin-cw,
+  .sp-gear-spin-ccw,
+  .steampunk-ember,
+  .cyberpunk-spark {
+    animation: none !important;
+  }
+}

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import './cozy.css';
-import { CozyLightsOverlay } from './components/CozyLightsOverlay';
+import './themes.css';
+import { DesignPreviewBanner } from './components/DesignPreviewBanner';
+import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
 import { HomeView } from './components/HomeView';
 import { Layout, type NavTab } from './components/Layout';
 import { MatchHostBar } from './components/MatchHostBar';
@@ -30,6 +32,14 @@ import {
   setActiveWorkspaceId,
 } from './core/db';
 import { DesignProvider } from './core/designContext';
+import {
+  consumePreviewAttempt,
+  getPreviewCooldownRemainingMs,
+  getPreviewRemainingUses,
+  loadPreviewQuota,
+  type ActiveDesignPreview,
+  type DesignPreviewQuotaState,
+} from './core/designPreview';
 import { canDeleteMatch, isMatchReadOnly } from './core/hostLock';
 import {
   loadUnlockedDesigns,
@@ -130,19 +140,75 @@ export const App: React.FC = () => {
   const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>(() =>
     resolveTheme(themePref)
   );
-  const [designStyle, setDesignStyle] = useState<DesignStyle>(() =>
-    loadSavedDesignStyle()
-  );
+  const [designStyle, setDesignStyle] = useState<DesignStyle>(() => {
+    const saved = loadSavedDesignStyle();
+    if (saved === 'steampunk' || saved === 'cyberpunk') {
+      return loadUnlockedDesigns().includes(saved) ? saved : 'cozy';
+    }
+    return saved;
+  });
   const [cozyLights, setCozyLights] = useState<boolean>(() =>
     loadSavedCozyLights()
   );
 
-  // Sync theme, design style & cozy lights to document & meta tag
+  // 10-second live Design Preview + 3x/20min Cooldown per Device
+  const [previewQuota, setPreviewQuota] = useState<DesignPreviewQuotaState>(() =>
+    loadPreviewQuota()
+  );
+  const [activePreview, setActivePreview] = useState<ActiveDesignPreview | null>(
+    null
+  );
+  const [previewNowMs, setPreviewNowMs] = useState<number>(() => Date.now());
+  const [shopHighlightDesigns, setShopHighlightDesigns] = useState(false);
+
+  const effectiveDesignStyle: DesignStyle = activePreview
+    ? activePreview.designId
+    : designStyle;
+  const effectiveResolvedTheme: 'dark' | 'light' = activePreview
+    ? activePreview.previewTheme
+    : resolvedTheme;
+
+  // Tick timer while a 10s preview or 20m cooldown is active
+  useEffect(() => {
+    const inCooldown =
+      previewQuota.cooldownUntil !== null &&
+      Date.now() < previewQuota.cooldownUntil;
+    if (!activePreview && !inCooldown) return;
+
+    const intervalMs = activePreview ? 150 : 1000;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setPreviewNowMs(now);
+
+      if (activePreview && now >= activePreview.endsAt) {
+        setActivePreview(null);
+      }
+      if (previewQuota.cooldownUntil !== null && now >= previewQuota.cooldownUntil) {
+        setPreviewQuota(loadPreviewQuota(now));
+      }
+    }, intervalMs);
+
+    return () => window.clearInterval(id);
+  }, [activePreview, previewQuota.cooldownUntil]);
+
+  // If a currently active premium design gets revoked on this device, revert cleanly
+  useEffect(() => {
+    if (
+      (designStyle === 'steampunk' || designStyle === 'cyberpunk') &&
+      !unlockedDesigns.includes(designStyle)
+    ) {
+      setDesignStyle('cozy');
+    }
+  }, [designStyle, unlockedDesigns]);
+
+  // Sync theme, effective design style (including live preview!) & decor to document & meta tag
   useEffect(() => {
     const apply = () => {
       const next = resolveTheme(themePref);
       setResolvedTheme(next);
-      applyDesignAttributes(designStyle, next, cozyLights);
+      const effTheme = activePreview ? activePreview.previewTheme : next;
+      const effStyle = activePreview ? activePreview.designId : designStyle;
+      applyDesignAttributes(effStyle, effTheme, cozyLights);
     };
     apply();
     localStorage.setItem(THEME_STORAGE_KEY, themePref);
@@ -155,7 +221,7 @@ export const App: React.FC = () => {
     };
     mq.addEventListener('change', listener);
     return () => mq.removeEventListener('change', listener);
-  }, [themePref, designStyle, cozyLights]);
+  }, [themePref, designStyle, cozyLights, activePreview]);
 
   // Detect #join=XXXX-XXXX-XXXX invite link on startup
   useEffect(() => {
@@ -605,30 +671,107 @@ export const App: React.FC = () => {
     [activeWorkspaceId]
   );
 
+  const handleStartDesignPreview = useCallback(
+    (designId: TofuDesignId) => {
+      if (unlockedDesigns.includes(designId)) {
+        setDesignStyle(designId);
+        return;
+      }
+      const now = Date.now();
+      const res = consumePreviewAttempt(now);
+      setPreviewQuota(res.nextQuota);
+      setPreviewNowMs(now);
+      if (!res.allowed) {
+        return;
+      }
+      setActivePreview({
+        designId,
+        startedAt: now,
+        endsAt: res.endsAt,
+        previewTheme: 'dark',
+      });
+    },
+    [unlockedDesigns]
+  );
+
+  const handleStopDesignPreview = useCallback(() => {
+    setActivePreview(null);
+    setPreviewQuota(loadPreviewQuota());
+  }, []);
+
+  const handleActivateUnlockedDesign = useCallback(
+    (designId: TofuDesignId) => {
+      if (activePreview?.designId === designId) {
+        setActivePreview(null);
+      }
+      setDesignStyle(designId);
+      setThemePref('dark');
+    },
+    [activePreview]
+  );
+
   const handleQuickToggleTheme = () => {
+    if (activePreview) {
+      setActivePreview((prev) =>
+        prev
+          ? { ...prev, previewTheme: prev.previewTheme === 'dark' ? 'light' : 'dark' }
+          : null
+      );
+      return;
+    }
     setThemePref(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
+
+  const previewRemainingUses = getPreviewRemainingUses(previewQuota, previewNowMs);
+  const previewCooldownRemainingMs = activePreview
+    ? 0
+    : getPreviewCooldownRemainingMs(previewQuota, previewNowMs);
 
   const isFullScreenFlow =
     loading || screen.type === 'match' || screen.type === 'new-match';
 
-  const cozyOverlay =
-    designStyle === 'cozy' && cozyLights ? (
-      <CozyLightsOverlay
-        resolvedTheme={resolvedTheme}
+  const ambientOverlay =
+    effectiveDesignStyle !== 'minimal' && cozyLights ? (
+      <ThemeAmbientOverlay
+        designStyle={effectiveDesignStyle}
+        resolvedTheme={effectiveResolvedTheme}
         hideCornerProps={isFullScreenFlow}
       />
     ) : null;
 
+  const previewBanner = activePreview ? (
+    <DesignPreviewBanner
+      preview={activePreview}
+      nowMs={previewNowMs}
+      remainingUsesAfterThis={previewRemainingUses}
+      hasBottomNav={!isFullScreenFlow}
+      onStopPreview={handleStopDesignPreview}
+      onOpenShop={() => {
+        setActivePreview(null);
+        setShopHighlightDesigns(true);
+        setScreen({ type: 'tab', tab: 'settings' });
+        window.setTimeout(() => {
+          document
+            .getElementById('spieleblock-tofu-shop')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }}
+    />
+  ) : null;
+
   const wrapWithDesign = (node: React.ReactNode) => (
-    <DesignProvider designStyle={designStyle} resolvedTheme={resolvedTheme}>
-      {cozyOverlay}
+    <DesignProvider
+      designStyle={effectiveDesignStyle}
+      resolvedTheme={effectiveResolvedTheme}
+    >
+      {ambientOverlay}
       {node}
+      {previewBanner}
     </DesignProvider>
   );
 
   const sharedLayoutProps = {
-    resolvedTheme,
+    resolvedTheme: effectiveResolvedTheme,
     onQuickToggleTheme: handleQuickToggleTheme,
     activeWorkspaceId,
     savedGroups,
@@ -727,8 +870,8 @@ export const App: React.FC = () => {
             setScreen({ type: 'match', matchId: match.id });
           }}
           onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
-          designStyle={designStyle}
-          resolvedTheme={resolvedTheme}
+          designStyle={effectiveDesignStyle}
+          resolvedTheme={effectiveResolvedTheme}
           isCloudWorkspace={isCloudWorkspace}
           hostUid={authUid}
           hostName={loadDeviceDisplayName() || (adminModeActive ? 'Admin' : 'Host')}
@@ -768,8 +911,8 @@ export const App: React.FC = () => {
           onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
           onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
           onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
-          designStyle={designStyle}
-          resolvedTheme={resolvedTheme}
+          designStyle={effectiveDesignStyle}
+          resolvedTheme={effectiveResolvedTheme}
         />
       )}
       {activeTab === 'matches' && (
@@ -789,12 +932,17 @@ export const App: React.FC = () => {
           matches={matches}
           onSavePlayer={handleSavePlayer}
           onDeletePlayer={handleDeletePlayer}
-          designStyle={designStyle}
-          resolvedTheme={resolvedTheme}
+          designStyle={effectiveDesignStyle}
+          resolvedTheme={effectiveResolvedTheme}
           adminModeActive={adminModeActive}
           unlockedDesigns={unlockedDesigns}
           onUnlockDeviceDesign={handleUnlockDeviceDesign}
           onRevokeDeviceDesign={handleRevokeDeviceDesign}
+          onActivateDesign={handleActivateUnlockedDesign}
+          onStartDesignPreview={handleStartDesignPreview}
+          previewRemainingUses={previewRemainingUses}
+          previewCooldownRemainingMs={previewCooldownRemainingMs}
+          activePreviewDesignId={activePreview?.designId ?? null}
         />
       )}
       {activeTab === 'stats' && (
@@ -803,10 +951,13 @@ export const App: React.FC = () => {
       {activeTab === 'settings' && (
         <SettingsView
           themePreference={themePref}
-          resolvedTheme={resolvedTheme}
+          resolvedTheme={effectiveResolvedTheme}
           onChangeTheme={setThemePref}
-          designStyle={designStyle}
-          onChangeDesignStyle={setDesignStyle}
+          designStyle={effectiveDesignStyle}
+          onChangeDesignStyle={(nextStyle) => {
+            setActivePreview(null);
+            setDesignStyle(nextStyle);
+          }}
           cozyLights={cozyLights}
           onToggleCozyLights={setCozyLights}
           onDataImported={handleDataImported}
@@ -817,6 +968,12 @@ export const App: React.FC = () => {
           unlockedDesigns={unlockedDesigns}
           onUnlockDeviceDesign={handleUnlockDeviceDesign}
           onRevokeDeviceDesign={handleRevokeDeviceDesign}
+          onStartDesignPreview={handleStartDesignPreview}
+          previewRemainingUses={previewRemainingUses}
+          previewCooldownRemainingMs={previewCooldownRemainingMs}
+          activePreviewDesignId={activePreview?.designId ?? null}
+          shopHighlightDesigns={shopHighlightDesigns}
+          onClearShopHighlight={() => setShopHighlightDesigns(false)}
           activeWorkspaceId={activeWorkspaceId}
           savedGroups={savedGroups}
           syncStatus={syncStatus}

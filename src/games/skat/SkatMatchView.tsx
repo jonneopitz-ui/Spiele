@@ -815,7 +815,7 @@ export const SkatMatchView: React.FC<MatchViewProps<SkatConfig, SkatRoundData>> 
                     <button
                       key={p.id}
                       type="button"
-                      className={`player-chip ${selectedPoolId === p.id ? 'selected' : ''} ${designStyle === 'cozy' ? 'cozy-avatar-chip' : ''}`}
+                      className={`player-chip ${selectedPoolId === p.id ? 'selected' : ''} ${designStyle !== 'minimal' ? 'cozy-avatar-chip' : ''}`}
                       onClick={() => setSelectedPoolId(p.id)}
                     >
                       <PlayerAvatarDot player={p} name={p.name} color={p.color} size={22} />

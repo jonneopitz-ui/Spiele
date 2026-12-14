@@ -197,7 +197,7 @@ export const TOFU_DESIGNS: readonly TofuDesignDef[] = [
     label: 'Steampunk-Design',
     subtitle: 'Messing, Zahnräder & warmes Gaslicht',
     description:
-      'Verwandelt die gesamte App in eine viktorianische Uhrwerk-Werkstatt mit Kupferrahmen, Pergament-Akzenten & eigenen Spiel-Symbolen (aktivierbar ab Update v2.0.3 – jetzt schon per Tofu reservierbar).',
+      'Verwandelt die gesamte App in eine viktorianische Uhrwerk-Werkstatt mit Messingrahmen, drehenden Zahnrädern, warmem Gaslicht & eigenen Spiel-Symbolen.',
     cost: 2,
     previewGradient: 'linear-gradient(135deg, #2b1d14 0%, #5c3a21 52%, #c98a3b 100%)',
     accent: '#d99b43',
@@ -207,7 +207,7 @@ export const TOFU_DESIGNS: readonly TofuDesignDef[] = [
     label: 'Cyberpunk-Design',
     subtitle: 'Neon-Glow, Scanlines & Night-City-Vibe',
     description:
-      'Taucht Spieleblock in tiefes Nachtblau mit leuchtendem Cyan- & Magenta-Neon, HUD-Karten & Cyber-Spiel-Symbolen (aktivierbar ab Update v2.0.3 – jetzt schon per Tofu reservierbar).',
+      'Taucht Spieleblock in tiefes Nachtblau mit leuchtendem Cyan- & Magenta-Neon, Scanlines, HUD-Karten & Cyber-Spiel-Symbolen.',
     cost: 3,
     previewGradient: 'linear-gradient(135deg, #090d1f 0%, #1c103b 52%, #e11d74 100%)',
     accent: '#06b6d4',

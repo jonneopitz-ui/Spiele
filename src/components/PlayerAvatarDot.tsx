@@ -1,5 +1,6 @@
 import React from 'react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
+import { isIllustratedDesignStyle } from '../core/cozyTheme';
 import { useDesign } from '../core/designContext';
 import { AVATAR_FRAME_MAP, getPlayerActiveFrame } from '../core/tofuShop';
 import type { Player } from '../core/types';
@@ -32,7 +33,7 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
     (playerId && players ? players.find((p) => p.id === playerId) : undefined);
   const activeFrame = getPlayerActiveFrame(resolvedPlayer);
 
-  if (designStyle === 'cozy') {
+  if (isIllustratedDesignStyle(designStyle)) {
     return (
       <CozyAvatar
         avatarId={getPlayerCozyAvatarId(resolvedPlayer)}
@@ -98,7 +99,7 @@ export const CozyOnlyAvatar: React.FC<CozyOnlyAvatarProps> = ({
   className = '',
 }) => {
   const { designStyle, resolvedTheme } = useDesign();
-  if (designStyle !== 'cozy') return null;
+  if (!isIllustratedDesignStyle(designStyle)) return null;
 
   const resolvedPlayer =
     player ??

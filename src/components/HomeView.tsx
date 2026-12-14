@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronRight, Lock, Play, Plus } from 'lucide-react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
-import type { DesignStyle } from '../core/cozyTheme';
+import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
 import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
@@ -30,7 +30,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   resolvedTheme = 'dark',
 }) => {
   const activeMatches = matches.filter((m) => m.status === 'active');
-  const isCozy = designStyle === 'cozy';
+  const isCozy = isIllustratedDesignStyle(designStyle);
   const playerById = new Map(players.map((p) => [p.id, p]));
 
   return (

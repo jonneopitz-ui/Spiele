@@ -21,7 +21,7 @@ import {
   type CozyAvatarCategory,
   type CozyAvatarId,
 } from '../core/cozyAvatars';
-import type { DesignStyle } from '../core/cozyTheme';
+import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { PLAYER_COLORS, createId, pickNextColor } from '../core/db';
 import {
   AVATAR_FRAMES,
@@ -53,6 +53,11 @@ interface PlayersViewProps {
   unlockedDesigns?: TofuDesignId[];
   onUnlockDeviceDesign?: (designId: TofuDesignId) => Promise<void>;
   onRevokeDeviceDesign?: (designId: TofuDesignId) => Promise<void>;
+  onActivateDesign?: (designId: TofuDesignId) => void;
+  onStartDesignPreview?: (designId: TofuDesignId) => void;
+  previewRemainingUses?: number;
+  previewCooldownRemainingMs?: number;
+  activePreviewDesignId?: TofuDesignId | null;
 }
 
 type CustomizeTab = 'avatar' | 'frame' | 'color';
@@ -68,6 +73,11 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
   unlockedDesigns = [],
   onUnlockDeviceDesign,
   onRevokeDeviceDesign,
+  onActivateDesign,
+  onStartDesignPreview,
+  previewRemainingUses = 3,
+  previewCooldownRemainingMs = 0,
+  activePreviewDesignId = null,
 }) => {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -92,7 +102,7 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
     null
   );
 
-  const isCozy = designStyle === 'cozy';
+  const isCozy = isIllustratedDesignStyle(designStyle);
 
   const visibleAvatars =
     avatarCategory === 'all'
@@ -330,6 +340,11 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
           onSavePlayer={onSavePlayer}
           onUnlockDeviceDesign={onUnlockDeviceDesign}
           onRevokeDeviceDesign={onRevokeDeviceDesign}
+          onActivateDesign={onActivateDesign}
+          onStartDesignPreview={onStartDesignPreview}
+          previewRemainingUses={previewRemainingUses}
+          previewCooldownRemainingMs={previewCooldownRemainingMs}
+          activePreviewDesignId={activePreviewDesignId}
         />
       )}
 

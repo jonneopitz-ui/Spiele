@@ -1,14 +1,22 @@
 import React, { useRef, useState } from 'react';
 import {
   Check,
+  Clock,
   Download,
+  Eye,
+  Lock,
   Monitor,
   Sparkles,
   Upload,
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import type { DesignStyle } from '../core/cozyTheme';
+import {
+  getDesignStyleLabel,
+  isIllustratedDesignStyle,
+  type DesignStyle,
+} from '../core/cozyTheme';
+import { formatCooldownMmSs } from '../core/designPreview';
 import {
   LOCAL_WORKSPACE_ID,
   exportBackup,
@@ -16,7 +24,7 @@ import {
   validateBackupPayload,
 } from '../core/db';
 import type { CloudSyncStatus, SavedGroupEntry } from '../core/sync';
-import type { TofuDesignId } from '../core/tofuShop';
+import { TOFU_DESIGNS, type TofuDesignId } from '../core/tofuShop';
 import type { Player, ThemePreference } from '../core/types';
 import { CloudSyncCard } from './CloudSyncCard';
 import { CozyAvatar } from './CozyAvatar';
@@ -41,6 +49,12 @@ interface SettingsViewProps {
   unlockedDesigns: TofuDesignId[];
   onUnlockDeviceDesign: (designId: TofuDesignId) => Promise<void>;
   onRevokeDeviceDesign: (designId: TofuDesignId) => Promise<void>;
+  onStartDesignPreview: (designId: TofuDesignId) => void;
+  previewRemainingUses: number;
+  previewCooldownRemainingMs: number;
+  activePreviewDesignId: TofuDesignId | null;
+  shopHighlightDesigns?: boolean;
+  onClearShopHighlight?: () => void;
   activeWorkspaceId: string;
   savedGroups: SavedGroupEntry[];
   syncStatus: CloudSyncStatus;
@@ -127,6 +141,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   unlockedDesigns,
   onUnlockDeviceDesign,
   onRevokeDeviceDesign,
+  onStartDesignPreview,
+  previewRemainingUses,
+  previewCooldownRemainingMs,
+  activePreviewDesignId,
+  shopHighlightDesigns = false,
+  onClearShopHighlight,
   activeWorkspaceId,
   savedGroups,
   syncStatus,
@@ -150,6 +170,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenPlayers,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [shopJumpTab, setShopJumpTab] = useState<'designs' | undefined>(
+    shopHighlightDesigns ? 'designs' : undefined
+  );
+
+  const jumpToShopDesigns = () => {
+    setShopJumpTab('designs');
+    if (onClearShopHighlight) onClearShopHighlight();
+    window.setTimeout(() => {
+      document
+        .getElementById('spieleblock-tofu-shop')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [feedback, setFeedback] = useState<{
     type: 'ok' | 'err';
@@ -261,7 +294,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="section-row-head">
           <h3 className="card-title">Erscheinungsbild</h3>
           <span className="muted-xs">
-            {designStyle === 'cozy' ? 'Cozy' : 'Minimalistisch'} ·{' '}
+            {getDesignStyleLabel(designStyle)} ·{' '}
             {resolvedTheme === 'dark' ? 'Dunkel' : 'Hell'}
           </span>
         </div>
@@ -307,6 +340,136 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           })}
         </div>
 
+        {/* Premium Black-Forest-Tofu Designs (Steampunk & Cyberpunk) + 10s Live Preview */}
+        <div className="stack-xs">
+          <div className="section-row-head">
+            <span className="field-label" style={{ marginBottom: 0 }}>
+              Spezial-Designs (Black-Forest-Tofu-Shop)
+            </span>
+            {previewCooldownRemainingMs > 0 ? (
+              <span className="muted-xs mono">
+                Vorschau in {formatCooldownMmSs(previewCooldownRemainingMs)}
+              </span>
+            ) : (
+              <span className="muted-xs">
+                10s-Vorschau: {previewRemainingUses}/3 frei
+              </span>
+            )}
+          </div>
+
+          <div className="theme-preset-grid">
+            {TOFU_DESIGNS.map((design) => {
+              const unlocked = unlockedDesigns.includes(design.id);
+              const isSelected = designStyle === design.id;
+              const isPreviewing = activePreviewDesignId === design.id;
+              const inCooldown = previewCooldownRemainingMs > 0;
+              const canPreview =
+                !unlocked &&
+                !activePreviewDesignId &&
+                !inCooldown &&
+                previewRemainingUses > 0;
+
+              return (
+                <div
+                  key={design.id}
+                  className={`theme-preset-card premium-preset-card ${
+                    isSelected ? 'active' : ''
+                  } ${!unlocked ? 'locked' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="premium-preset-click-area"
+                    onClick={() => {
+                      if (unlocked) {
+                        handleSelectPreset(design.id, 'dark');
+                      } else if (canPreview) {
+                        onStartDesignPreview(design.id);
+                      } else {
+                        jumpToShopDesigns();
+                      }
+                    }}
+                  >
+                    <div
+                      className={`theme-preset-preview preview-${design.id}`}
+                    >
+                      {design.id === 'steampunk' ? (
+                        <div className="preview-sp-gears" aria-hidden="true">
+                          <span />
+                          <span />
+                        </div>
+                      ) : (
+                        <div className="preview-cp-neon" aria-hidden="true" />
+                      )}
+                      <div className="theme-preset-mini-bar" />
+                      <div className="theme-preset-mini-row">
+                        <div className="theme-preset-mini-pill" />
+                        <div className="theme-preset-mini-dot" />
+                      </div>
+                    </div>
+
+                    <div className="theme-preset-meta">
+                      <div>
+                        <div className="theme-preset-title">
+                          {design.id === 'steampunk' ? 'Steampunk' : 'Cyberpunk'}
+                        </div>
+                        <div className="theme-preset-sub">
+                          {unlocked
+                            ? isSelected
+                              ? 'Aktiv (Hell/Dunkel oben)'
+                              : 'Freigeschaltet'
+                            : `${design.cost} Black Forest Tofu`}
+                        </div>
+                      </div>
+                      {isSelected ? (
+                        <Check size={16} />
+                      ) : !unlocked ? (
+                        <Lock size={14} className="muted-icon" />
+                      ) : null}
+                    </div>
+                  </button>
+
+                  {!unlocked && (
+                    <div className="premium-preset-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ flex: 1, minHeight: 30, padding: '4px 6px', fontSize: '0.72rem' }}
+                        disabled={!canPreview}
+                        onClick={() => onStartDesignPreview(design.id)}
+                      >
+                        {inCooldown ? (
+                          <>
+                            <Clock size={12} />
+                            <span>{formatCooldownMmSs(previewCooldownRemainingMs)}</span>
+                          </>
+                        ) : isPreviewing ? (
+                          <>
+                            <Eye size={12} />
+                            <span>Läuft…</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye size={12} />
+                            <span>10s Test</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        style={{ minHeight: 30, padding: '4px 8px', fontSize: '0.72rem' }}
+                        onClick={jumpToShopDesigns}
+                      >
+                        <span>Shop</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="stack-xs">
           <span className="field-label">Spiel-Symbole im gewählten Stil</span>
           <div className="game-icon-showcase-row">
@@ -346,7 +509,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
 
-        {designStyle === 'cozy' && (
+        {isIllustratedDesignStyle(designStyle) && (
           <div className="cozy-settings-avatar-teaser stack-xs">
             <div className="section-row-head">
               <span className="field-label">Cozy- & Tofu-Shop-Profilbilder (35 Stück)</span>
@@ -375,14 +538,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
-        {designStyle === 'cozy' && (
+        {isIllustratedDesignStyle(designStyle) && (
           <div className="theme-toggle-row">
             <div className="player-ident">
               <Sparkles size={16} />
               <div>
-                <div className="theme-preset-title">Cozy-Deko &amp; Lichter</div>
+                <div className="theme-preset-title">Theme-Deko &amp; Effekte</div>
                 <div className="theme-preset-sub">
-                  Lichterkette, Lampe &amp; Glühwürmchen im Dunkeln · Wolken, Pflanzen &amp; Funkeln im Hellen
+                  {designStyle === 'steampunk'
+                    ? 'Messing-Zahnräder, Gaslichter & Funken'
+                    : designStyle === 'cyberpunk'
+                    ? 'Neon-Leiste, HUD-Ecken, Scanlines & Datenfunken'
+                    : 'Lichterkette, Lampe & Glühwürmchen im Dunkeln · Wolken, Pflanzen & Funkeln im Hellen'}
                 </div>
               </div>
             </div>
@@ -410,9 +577,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         resolvedTheme={resolvedTheme}
         adminModeActive={adminModeActive}
         unlockedDesigns={unlockedDesigns}
+        initialTab={shopHighlightDesigns ? 'designs' : shopJumpTab}
         onSavePlayer={onSavePlayer}
         onUnlockDeviceDesign={onUnlockDeviceDesign}
         onRevokeDeviceDesign={onRevokeDeviceDesign}
+        onActivateDesign={(designId) => handleSelectPreset(designId, 'dark')}
+        onStartDesignPreview={onStartDesignPreview}
+        previewRemainingUses={previewRemainingUses}
+        previewCooldownRemainingMs={previewCooldownRemainingMs}
+        activePreviewDesignId={activePreviewDesignId}
       />
 
       {/* JSON Backup & Restore (scoped to active workspace) */}
@@ -517,7 +690,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.0.2 · Black-Forest-Tofu-Shop, Rahmen, Namenfarben & Premium-Avatare &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v2.0.3 · Steampunk- & Cyberpunk-Design, 10s-Live-Vorschau & Black-Forest-Tofu-Shop &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

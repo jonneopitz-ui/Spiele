@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   Check,
+  Clock,
   Crown,
+  Eye,
   Lock,
   Palette,
   ShieldCheck,
@@ -38,6 +40,7 @@ import {
   type TofuDesignDef,
   type TofuDesignId,
 } from '../core/tofuShop';
+import { formatCooldownMmSs } from '../core/designPreview';
 import type { Player } from '../core/types';
 import { CozyAvatar } from './CozyAvatar';
 import { StyledPlayerName } from './StyledPlayerName';
@@ -48,9 +51,15 @@ interface TofuShopCardProps {
   adminModeActive: boolean;
   unlockedDesigns: TofuDesignId[];
   initialPlayerId?: string | null;
+  initialTab?: ShopTab;
   onSavePlayer: (player: Player) => Promise<void>;
   onUnlockDeviceDesign: (designId: TofuDesignId) => Promise<void>;
   onRevokeDeviceDesign?: (designId: TofuDesignId) => Promise<void>;
+  onActivateDesign?: (designId: TofuDesignId) => void;
+  onStartDesignPreview?: (designId: TofuDesignId) => void;
+  previewRemainingUses?: number;
+  previewCooldownRemainingMs?: number;
+  activePreviewDesignId?: TofuDesignId | null;
 }
 
 type ShopTab = 'avatars' | 'frames' | 'colors' | 'designs';
@@ -116,15 +125,27 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
   adminModeActive,
   unlockedDesigns,
   initialPlayerId = null,
+  initialTab,
   onSavePlayer,
   onUnlockDeviceDesign,
   onRevokeDeviceDesign,
+  onActivateDesign,
+  onStartDesignPreview,
+  previewRemainingUses = 3,
+  previewCooldownRemainingMs = 0,
+  activePreviewDesignId = null,
 }) => {
   const activePlayers = players.filter((p) => !p.archived);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>(
     () => initialPlayerId ?? activePlayers[0]?.id ?? ''
   );
-  const [tab, setTab] = useState<ShopTab>('avatars');
+  const [tab, setTab] = useState<ShopTab>(initialTab ?? 'avatars');
+
+  useEffect(() => {
+    if (initialTab) {
+      setTab(initialTab);
+    }
+  }, [initialTab]);
   const [adminDirectUnlock, setAdminDirectUnlock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -390,19 +411,23 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
           });
         } else if (!unlocked) {
           await onUnlockDeviceDesign(design.id);
+          if (onActivateDesign) onActivateDesign(design.id);
           setFeedback({
             type: 'ok',
-            text: `Admin: „${design.label}“ auf diesem Gerät freigeschaltet! (Ab Update v2.0.3 sofort auswählbar.)`,
+            text: `Admin: „${design.label}“ freigeschaltet & direkt aktiviert!`,
           });
         }
         return;
       }
 
       if (unlocked) {
-        setFeedback({
-          type: 'ok',
-          text: `„${design.label}“ ist auf diesem Gerät bereits freigeschaltet und ab Update v2.0.3 direkt auswählbar!`,
-        });
+        if (onActivateDesign) {
+          onActivateDesign(design.id);
+          setFeedback({
+            type: 'ok',
+            text: `„${design.label}“ wurde aktiviert!`,
+          });
+        }
         return;
       }
 
@@ -434,9 +459,10 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
       const updated = spendPlayerTofuForDeviceDesign(selectedPlayer, design.cost);
       await onSavePlayer(updated);
       await onUnlockDeviceDesign(design.id);
+      if (onActivateDesign) onActivateDesign(design.id);
       setFeedback({
         type: 'ok',
-        text: `„${design.label}“ dauerhaft auf diesem Gerät freigeschaltet! Sobald Update v2.0.3 live ist, kannst du es direkt aktivieren.`,
+        text: `„${design.label}“ dauerhaft auf diesem Gerät freigeschaltet & direkt aktiviert!`,
       });
     });
   };
@@ -813,15 +839,24 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
         </div>
       )}
 
-      {/* TAB 4: FULL DESIGNS (Steampunk 2 Tofu & Cyberpunk 3 Tofu — ready for v2.0.3!) */}
+      {/* TAB 4: FULL DESIGNS (Steampunk 2 Tofu & Cyberpunk 3 Tofu + 10s Live Preview!) */}
       {tab === 'designs' && (
         <div className="stack-sm">
           <p className="muted-xs">
-            Designs gelten dauerhaft für dein Gerät. In <strong>Update v2.0.3</strong> kommen Steampunk &amp; Cyberpunk (inkl. 10-Sek.-Vorschau) live – wer sie jetzt schon per Black Forest Tofu freischaltet, hat sie dort sofort parat!
+            Designs gelten dauerhaft auf deinem Gerät (inkl. eigener Schrift, Deko &amp; Spiel-Symbole). Gesperrte Designs kannst du bis zu <strong>3× für 10 Sekunden</strong> live testen (danach 20 Min. Pause).
           </p>
 
           {TOFU_DESIGNS.map((design) => {
             const unlocked = unlockedDesigns.includes(design.id);
+            const isPreviewingThis = activePreviewDesignId === design.id;
+            const inCooldown = previewCooldownRemainingMs > 0;
+            const canPreview =
+              !unlocked &&
+              Boolean(onStartDesignPreview) &&
+              !activePreviewDesignId &&
+              !inCooldown &&
+              previewRemainingUses > 0;
+
             return (
               <div
                 key={design.id}
@@ -853,40 +888,66 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
                   <p className="muted-xs" style={{ margin: 0 }}>
                     {design.description}
                   </p>
-                  <button
-                    type="button"
-                    className={`btn btn-sm btn-full ${
-                      unlocked && !(adminModeActive && adminDirectUnlock)
-                        ? 'btn-secondary'
-                        : 'btn-primary'
-                    }`}
-                    disabled={busy}
-                    onClick={() => handleDesignClick(design)}
-                  >
-                    {adminModeActive && adminDirectUnlock ? (
-                      unlocked ? (
+
+                  <div className="inline-form">
+                    {!unlocked && onStartDesignPreview && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={!canPreview}
+                        onClick={() => onStartDesignPreview(design.id)}
+                      >
+                        {inCooldown ? (
+                          <>
+                            <Clock size={14} />
+                            <span>{formatCooldownMmSs(previewCooldownRemainingMs)}</span>
+                          </>
+                        ) : isPreviewingThis ? (
+                          <>
+                            <Eye size={14} />
+                            <span>Läuft…</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye size={14} />
+                            <span>10s Vorschau ({previewRemainingUses}/3)</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1 }}
+                      disabled={busy}
+                      onClick={() => handleDesignClick(design)}
+                    >
+                      {adminModeActive && adminDirectUnlock ? (
+                        unlocked ? (
+                          <>
+                            <Lock size={14} />
+                            <span>Admin: Sperren</span>
+                          </>
+                        ) : (
+                          <>
+                            <Unlock size={14} />
+                            <span>Admin: Freischalten</span>
+                          </>
+                        )
+                      ) : unlocked ? (
                         <>
-                          <Lock size={14} />
-                          <span>Admin: Auf diesem Gerät sperren</span>
+                          <Check size={14} />
+                          <span>Jetzt aktivieren</span>
                         </>
                       ) : (
                         <>
-                          <Unlock size={14} />
-                          <span>Admin: Direkt freischalten</span>
+                          <BlackForestTofuIcon size={15} />
+                          <span>{design.cost} Tofu</span>
                         </>
-                      )
-                    ) : unlocked ? (
-                      <>
-                        <Check size={14} />
-                        <span>Bereits freigeschaltet (bereit für v2.0.3)</span>
-                      </>
-                    ) : (
-                      <>
-                        <BlackForestTofuIcon size={15} />
-                        <span>Für {design.cost} Black Forest Tofu freischalten</span>
-                      </>
-                    )}
-                  </button>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             );
