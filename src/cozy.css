@@ -465,7 +465,7 @@
   z-index: 1;
 }
 
-:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar):not(.cozy-sky-banner):not(.cozy-foreground-twinkles):not(.cozy-corner-shelf) {
+:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar):not(.cozy-sky-banner):not(.cozy-foreground-twinkles):not(.cozy-corner-shelf):not(.theme-visitors-layer):not(.tofu-plane-layer):not(.design-preview-banner) {
   position: relative;
   z-index: 1;
 }
