@@ -38,6 +38,12 @@ export interface Match<TConfig = unknown, TRoundData = unknown> {
   config: TConfig;
   rounds: RoundRecord<TRoundData>[];
   winnerIds: string[];
+  /** Firebase Auth UID of the match host (creator) */
+  hostUid?: string;
+  /** Display name of the match host */
+  hostName?: string;
+  /** When true, only the host (or active Super-Admin) may edit or delete this match */
+  writeProtected?: boolean;
 }
 
 export interface BackupPayload {
@@ -77,6 +83,8 @@ export interface MatchViewProps<TConfig, TRoundData> {
   onAddPlayer?: (player: Player) => Promise<void>;
   onBack: () => void;
   onRematch: (match: Match<TConfig, TRoundData>) => void;
+  /** True when another user enabled host write-protection on this match */
+  readOnly?: boolean;
 }
 
 export interface ExtraStatsViewProps<TConfig, TRoundData> {

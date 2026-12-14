@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  Lock,
   Play,
   UserPlus,
   X,
@@ -26,6 +27,9 @@ interface NewMatchViewProps {
   onCancel: () => void;
   designStyle?: DesignStyle;
   resolvedTheme?: 'dark' | 'light';
+  isCloudWorkspace?: boolean;
+  hostUid?: string | null;
+  hostName?: string;
 }
 
 export const NewMatchView: React.FC<NewMatchViewProps> = ({
@@ -38,6 +42,9 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
   onCancel,
   designStyle = 'minimal',
   resolvedTheme = 'dark',
+  isCloudWorkspace = false,
+  hostUid = null,
+  hostName = '',
 }) => {
   const mod = getGameModule(gameId);
   const [config, setConfig] = useState<unknown>(() =>
@@ -47,6 +54,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
     initialPlayerIds ? [...initialPlayerIds] : []
   );
   const [newName, setNewName] = useState('');
+  const [writeProtected, setWriteProtected] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const isCozy = designStyle === 'cozy';
@@ -130,6 +138,13 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
         config,
         rounds: [],
         winnerIds: [],
+        ...(isCloudWorkspace && hostUid
+          ? {
+              hostUid,
+              hostName: hostName || 'Host',
+              writeProtected,
+            }
+          : {}),
       };
       await onCreateMatch(match);
     } finally {
@@ -293,6 +308,32 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
           </div>
         )}
       </div>
+
+      {isCloudWorkspace && (
+        <div className="surface-card">
+          <div className="theme-toggle-row" style={{ border: 'none', background: 'transparent', padding: 0 }}>
+            <div className="player-ident">
+              <Lock size={16} />
+              <div>
+                <div className="theme-preset-title">Schreibschutz (Spiel-Host)</div>
+                <div className="theme-preset-sub">
+                  Nur du kannst Punkte eintragen – alle anderen sehen live zu (jederzeit umschaltbar)
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={writeProtected}
+              aria-label="Schreibschutz direkt aktivieren"
+              className={`theme-switch-btn ${writeProtected ? 'on' : ''}`}
+              onClick={() => setWriteProtected((v) => !v)}
+            >
+              <span className="theme-switch-thumb" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <button
         type="button"

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -37,7 +37,7 @@ import type { DokoConfig, DokoEndMode, DokoRoundData } from './types';
 
 export const DoppelkopfMatchView: React.FC<
   MatchViewProps<DokoConfig, DokoRoundData>
-> = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch }) => {
+> = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch, readOnly = false }) => {
   const { designStyle, resolvedTheme } = useDesign();
   const [entryMode, setEntryMode] = useState<'closed' | 'new' | 'edit'>('closed');
   const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
@@ -55,6 +55,18 @@ export const DoppelkopfMatchView: React.FC<
 
   // Mid-game player join modal
   const [showAddPlayer, setShowAddPlayer] = useState(false);
+
+  useEffect(() => {
+    if (readOnly) {
+      if (entryMode !== 'closed') {
+        setEntryMode('closed');
+        setEditingRoundIndex(null);
+      }
+      if (showAddPlayer) setShowAddPlayer(false);
+      if (showSeatControls) setShowSeatControls(false);
+      if (showLengthModal) setShowLengthModal(false);
+    }
+  }, [readOnly, entryMode, showAddPlayer, showSeatControls, showLengthModal]);
   const [joinSource, setJoinSource] = useState<'pool' | 'new'>('pool');
   const [selectedPoolId, setSelectedPoolId] = useState<string>('');
   const [newPlayerName, setNewPlayerName] = useState('');
@@ -393,19 +405,23 @@ export const DoppelkopfMatchView: React.FC<
             />
             <strong>Doppelkopf</strong>
           </div>
-          <button
-            type="button"
-            className="text-btn"
-            style={{ padding: 0, fontSize: '0.78rem' }}
-            onClick={openLengthSettings}
-            title="Spiellänge anpassen"
-          >
-            <span>{subtitle}</span>
-            <SlidersHorizontal size={12} />
-          </button>
+          {readOnly ? (
+            <span className="muted-xs">{subtitle}</span>
+          ) : (
+            <button
+              type="button"
+              className="text-btn"
+              style={{ padding: 0, fontSize: '0.78rem' }}
+              onClick={openLengthSettings}
+              title="Spiellänge anpassen"
+            >
+              <span>{subtitle}</span>
+              <SlidersHorizontal size={12} />
+            </button>
+          )}
         </div>
         <div className="row-actions">
-          {match.status === 'active' && (
+          {!readOnly && match.status === 'active' && (
             <button
               type="button"
               className="icon-btn"
@@ -448,15 +464,17 @@ export const DoppelkopfMatchView: React.FC<
             </div>
           </div>
           <div className="inline-form">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ flex: 1 }}
-              onClick={handleContinuePlaying}
-            >
-              <Play size={15} />
-              <span>Weiterspielen</span>
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ flex: 1 }}
+                onClick={handleContinuePlaying}
+              >
+                <Play size={15} />
+                <span>Weiterspielen</span>
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -483,13 +501,15 @@ export const DoppelkopfMatchView: React.FC<
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              className="text-btn"
-              onClick={() => setShowSeatControls((s) => !s)}
-            >
-              {showSeatControls ? 'Fertig' : 'Tisch / Pause'}
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => setShowSeatControls((s) => !s)}
+              >
+                {showSeatControls ? 'Fertig' : 'Tisch / Pause'}
+              </button>
+            )}
           </div>
 
           <div className="doko-seats-strip">
@@ -636,20 +656,47 @@ export const DoppelkopfMatchView: React.FC<
       {/* Primary Action CTA */}
       <div className="stack-xs">
         {match.status === 'active' ? (
-          <>
-            <button
-              type="button"
-              className="btn btn-primary btn-full btn-lg"
-              onClick={() => {
-                setEditingRoundIndex(null);
-                setEntryMode('new');
-              }}
-            >
-              <Plus size={20} />
-              <span>Spiel {match.rounds.length + 1} eintragen</span>
-            </button>
+          !readOnly ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary btn-full btn-lg"
+                onClick={() => {
+                  setEditingRoundIndex(null);
+                  setEntryMode('new');
+                }}
+              >
+                <Plus size={20} />
+                <span>Spiel {match.rounds.length + 1} eintragen</span>
+              </button>
 
-            <div className="inline-form">
+              <div className="inline-form">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={openLengthSettings}
+                >
+                  <SlidersHorizontal size={15} />
+                  <span>Spiellänge ändern</span>
+                </button>
+                {match.rounds.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={handleFinishManually}
+                  >
+                    <Flag size={15} />
+                    <span>Liste beenden</span>
+                  </button>
+                )}
+              </div>
+            </>
+          ) : null
+        ) : (
+          <div className="inline-form">
+            {!readOnly && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -657,32 +704,9 @@ export const DoppelkopfMatchView: React.FC<
                 onClick={openLengthSettings}
               >
                 <SlidersHorizontal size={15} />
-                <span>Spiellänge ändern</span>
+                <span>Spiellänge anpassen</span>
               </button>
-              {match.rounds.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ flex: 1 }}
-                  onClick={handleFinishManually}
-                >
-                  <Flag size={15} />
-                  <span>Liste beenden</span>
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <div className="inline-form">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ flex: 1 }}
-              onClick={openLengthSettings}
-            >
-              <SlidersHorizontal size={15} />
-              <span>Spiellänge anpassen</span>
-            </button>
+            )}
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -708,7 +732,7 @@ export const DoppelkopfMatchView: React.FC<
       <div className="surface-card stack-sm">
         <div className="section-row-head">
           <h3 className="card-title">Spielverlauf ({match.rounds.length})</h3>
-          {match.rounds.length > 0 && (
+          {!readOnly && match.rounds.length > 0 && (
             <button
               type="button"
               className="text-btn"
@@ -748,7 +772,7 @@ export const DoppelkopfMatchView: React.FC<
                       </th>
                     );
                   })}
-                  <th aria-label="Aktionen" />
+                  {!readOnly && <th aria-label="Aktionen" />}
                 </tr>
               </thead>
               <tbody>
@@ -791,29 +815,31 @@ export const DoppelkopfMatchView: React.FC<
                           </td>
                         );
                       })}
-                      <td className="row-actions">
-                        <button
-                          type="button"
-                          className="mini-icon-btn"
-                          onClick={() => {
-                            setEditingRoundIndex(realIdx);
-                            setEntryMode('edit');
-                          }}
-                          aria-label={`Spiel ${round.roundNumber} bearbeiten`}
-                          title="Spiel bearbeiten"
-                        >
-                          <Edit3 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="mini-icon-btn danger"
-                          onClick={() => handleDeleteRound(realIdx)}
-                          aria-label={`Spiel ${round.roundNumber} löschen`}
-                          title="Spiel löschen"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
+                      {!readOnly && (
+                        <td className="row-actions">
+                          <button
+                            type="button"
+                            className="mini-icon-btn"
+                            onClick={() => {
+                              setEditingRoundIndex(realIdx);
+                              setEntryMode('edit');
+                            }}
+                            aria-label={`Spiel ${round.roundNumber} bearbeiten`}
+                            title="Spiel bearbeiten"
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="mini-icon-btn danger"
+                            onClick={() => handleDeleteRound(realIdx)}
+                            aria-label={`Spiel ${round.roundNumber} löschen`}
+                            title="Spiel löschen"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

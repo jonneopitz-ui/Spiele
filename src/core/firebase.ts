@@ -8,8 +8,8 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
-export const GROUP_EMAIL = 'lota@spieleblock.app';
-export const GROUP_DOC_ID = 'main';
+export const LEGACY_GROUP_EMAIL = 'lota@spieleblock.app';
+export const LEGACY_GROUP_DOC_ID = 'main';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDIKNJNp0Jf-rVWAWQxzBTmAJxkMh1y5yI',

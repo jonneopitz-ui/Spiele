@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import './cozy.css';
 import { CozyLightsOverlay } from './components/CozyLightsOverlay';
 import { HomeView } from './components/HomeView';
 import { Layout, type NavTab } from './components/Layout';
+import { MatchHostBar } from './components/MatchHostBar';
 import { MatchesView } from './components/MatchesView';
 import { NewMatchView } from './components/NewMatchView';
 import { PlayersView } from './components/PlayersView';
 import { SettingsView } from './components/SettingsView';
 import { StatsView } from './components/StatsView';
-import { DesignProvider } from './core/designContext';
 import {
   COZY_LIGHTS_STORAGE_KEY,
   DESIGN_STYLE_STORAGE_KEY,
@@ -18,24 +19,41 @@ import {
   type DesignStyle,
 } from './core/cozyTheme';
 import {
+  LOCAL_WORKSPACE_ID,
+  clearWorkspaceData,
   deleteMatch,
   deletePlayer,
   getAllMatches,
   getAllPlayers,
   saveMatch,
   savePlayer,
+  setActiveWorkspaceId,
 } from './core/db';
+import { DesignProvider } from './core/designContext';
+import { canDeleteMatch, isMatchReadOnly } from './core/hostLock';
 import { getGameModule } from './core/registry';
 import {
-  deleteMatchFromCloud,
-  deletePlayerFromCloud,
-  isGroupSignedIn,
-  pushMatchToCloud,
-  pushPlayerToCloud,
-  reconcileLocalAndCloud,
-  startCloudRealtimeSync,
-  subscribeCloudAuth,
+  createFriendGroup,
+  deleteMatchFromGroup,
+  deletePlayerFromGroup,
+  ensureSignedInForGroups,
+  extractInviteCodeFromLocation,
+  joinFriendGroupByCode,
+  leaveFriendGroup,
+  loadDeviceDisplayName,
+  loadPersistedWorkspaceId,
+  loadSavedGroups,
+  persistActiveWorkspaceId,
+  pushMatchToGroup,
+  pushPlayerToGroup,
+  reconcileGroupWithCloud,
+  removeSavedGroup,
+  startGroupRealtimeSync,
+  subscribeAuthState,
+  upsertSavedGroup,
+  verifySuperAdminStatus,
   type CloudSyncStatus,
+  type SavedGroupEntry,
 } from './core/sync';
 import type { Match, Player, ThemePreference } from './core/types';
 
@@ -61,14 +79,35 @@ function resolveTheme(pref: ThemePreference): 'dark' | 'light' {
 }
 
 export const App: React.FC = () => {
+  const [savedGroups, setSavedGroups] = useState<SavedGroupEntry[]>(() =>
+    loadSavedGroups()
+  );
+  const [activeWorkspaceId, setActiveWorkspaceState] = useState<string>(() => {
+    const initial = loadPersistedWorkspaceId();
+    setActiveWorkspaceId(initial);
+    return initial;
+  });
+
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [screen, setScreen] = useState<ScreenState>({ type: 'tab', tab: 'home' });
 
+  const [authReady, setAuthReady] = useState(false);
+  const [authUid, setAuthUid] = useState<string | null>(null);
+  /** True if Firebase Auth is signed in with the Super-Admin account */
+  const [isAdminAccount, setIsAdminAccount] = useState(false);
+  /** In-app toggle: starts OFF on every app launch so you play as a normal player until unlocked via password */
+  const [adminModeActive, setAdminModeActive] = useState(false);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+
+  const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null);
+  const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>({
-    state: 'disconnected',
-    connectedEmail: null,
+    state: 'local',
+    activeGroupId: null,
+    activeGroupName: null,
     lastSyncedAt: null,
     errorMessage: null,
   });
@@ -108,77 +147,215 @@ export const App: React.FC = () => {
     return () => mq.removeEventListener('change', listener);
   }, [themePref, designStyle, cozyLights]);
 
-  const reloadData = useCallback(async () => {
-    const [pList, mList] = await Promise.all([getAllPlayers(), getAllMatches()]);
+  // Detect #join=XXXX-XXXX-XXXX invite link on startup
+  useEffect(() => {
+    const code = extractInviteCodeFromLocation();
+    if (code) {
+      setPendingJoinCode(code);
+      setScreen({ type: 'tab', tab: 'settings' });
+    }
+  }, []);
+
+  // Track Firebase Auth state & verify Super-Admin if signed in with Email/Password
+  useEffect(() => {
+    const unsub = subscribeAuthState((user) => {
+      setAuthUid(user?.uid ?? null);
+      setAuthReady(true);
+
+      if (!user || user.isAnonymous) {
+        setIsAdminAccount(false);
+        setAdminModeActive(false);
+        setAdminEmail(null);
+        return;
+      }
+
+      void verifySuperAdminStatus().then((ok) => {
+        setIsAdminAccount(ok);
+        if (!ok) setAdminModeActive(false);
+        setAdminEmail(ok ? user.email ?? null : null);
+      });
+    });
+
+    return () => unsub();
+  }, []);
+
+  const reloadDataForWorkspace = useCallback(async (workspaceId: string) => {
+    setActiveWorkspaceId(workspaceId);
+    const [pList, mList] = await Promise.all([
+      getAllPlayers(workspaceId),
+      getAllMatches(workspaceId),
+    ]);
     setPlayers(pList);
     setMatches(mList);
   }, []);
 
-  useEffect(() => {
-    reloadData().finally(() => setLoading(false));
-  }, [reloadData]);
+  const reloadData = useCallback(async () => {
+    await reloadDataForWorkspace(activeWorkspaceId);
+  }, [activeWorkspaceId, reloadDataForWorkspace]);
 
-  // Listen to Firebase Auth and manage real-time Firestore sync when signed into the group
+  // Reload local IndexedDB whenever active workspace changes
   useEffect(() => {
+    setActiveWorkspaceId(activeWorkspaceId);
+    persistActiveWorkspaceId(activeWorkspaceId);
+    void reloadDataForWorkspace(activeWorkspaceId).finally(() => setLoading(false));
+  }, [activeWorkspaceId, reloadDataForWorkspace]);
+
+  // Manage live Firestore sync for the active cloud friend group
+  useEffect(() => {
+    if (activeWorkspaceId === LOCAL_WORKSPACE_ID) {
+      setSyncStatus({
+        state: 'local',
+        activeGroupId: null,
+        activeGroupName: null,
+        lastSyncedAt: null,
+        errorMessage: null,
+      });
+      return;
+    }
+
+    if (!authReady) return;
+
+    const currentGroupName =
+      savedGroups.find((g) => g.id === activeWorkspaceId)?.name ?? 'Spielgruppe';
+
+    let cancelled = false;
     let stopSync: (() => void) | null = null;
 
-    const unsubAuth = subscribeCloudAuth((signedIn, email) => {
-      if (stopSync) {
-        stopSync();
-        stopSync = null;
-      }
-
-      if (!signedIn) {
-        setSyncStatus({
-          state: 'disconnected',
-          connectedEmail: null,
-          lastSyncedAt: null,
-          errorMessage: null,
-        });
-        return;
-      }
-
+    const start = async () => {
       setSyncStatus({
         state: 'syncing',
-        connectedEmail: email,
+        activeGroupId: activeWorkspaceId,
+        activeGroupName: currentGroupName,
         lastSyncedAt: null,
         errorMessage: null,
       });
 
-      stopSync = startCloudRealtimeSync({
-        onDataChanged: reloadData,
+      if (!authUid) {
+        try {
+          await ensureSignedInForGroups();
+        } catch (err) {
+          if (!cancelled) {
+            setSyncStatus({
+              state: 'error',
+              activeGroupId: activeWorkspaceId,
+              activeGroupName: currentGroupName,
+              lastSyncedAt: null,
+              errorMessage:
+                err instanceof Error ? err.message : 'Cloud-Verbindung fehlgeschlagen.',
+            });
+          }
+          return;
+        }
+      }
+
+      if (cancelled) return;
+
+      stopSync = startGroupRealtimeSync({
+        groupId: activeWorkspaceId,
+        isSuperAdmin: isAdminAccount,
+        onDataChanged: () => reloadDataForWorkspace(activeWorkspaceId),
+        onGroupMetaUpdated: ({ name, inviteCode }) => {
+          setSavedGroups((prev) => {
+            const idx = prev.findIndex((g) => g.id === activeWorkspaceId);
+            if (idx < 0) return prev;
+            if (prev[idx].name === name && prev[idx].inviteCode === inviteCode) {
+              return prev;
+            }
+            return upsertSavedGroup({ ...prev[idx], name, inviteCode });
+          });
+          setSyncStatus((prev) =>
+            prev.activeGroupId === activeWorkspaceId
+              ? { ...prev, activeGroupName: name }
+              : prev
+          );
+        },
         onSynced: (ts) => {
-          setSyncStatus((prev) => ({
-            ...prev,
+          if (cancelled) return;
+          setSyncStatus({
             state: 'connected',
-            connectedEmail: email,
+            activeGroupId: activeWorkspaceId,
+            activeGroupName:
+              loadSavedGroups().find((g) => g.id === activeWorkspaceId)?.name ??
+              currentGroupName,
             lastSyncedAt: ts,
             errorMessage: null,
-          }));
+          });
         },
         onError: (msg) => {
+          if (cancelled) return;
           setSyncStatus((prev) => ({
             ...prev,
             state: 'error',
-            connectedEmail: email,
             errorMessage: msg,
           }));
         },
+        onAccessRevoked: () => {
+          if (cancelled) return;
+          const revokedName =
+            loadSavedGroups().find((g) => g.id === activeWorkspaceId)?.name ??
+            currentGroupName;
+          const nextGroups = removeSavedGroup(activeWorkspaceId);
+          setSavedGroups(nextGroups);
+          void clearWorkspaceData(activeWorkspaceId);
+          setActiveWorkspaceState(LOCAL_WORKSPACE_ID);
+          setScreen({ type: 'tab', tab: 'home' });
+          setNoticeBanner(
+            `Du wurdest aus der Spielgruppe „${revokedName}“ entfernt. Die App wurde auf „Privat (nur lokal)“ umgestellt.`
+          );
+        },
       });
-    });
+    };
+
+    void start();
 
     return () => {
-      unsubAuth();
+      cancelled = true;
       if (stopSync) stopSync();
     };
-  }, [reloadData]);
+  }, [activeWorkspaceId, authReady, authUid, isAdminAccount, reloadDataForWorkspace]);
+
+  const handleSelectWorkspace = useCallback(async (workspaceId: string) => {
+    setActiveWorkspaceState(workspaceId);
+    setScreen((prev) =>
+      prev.type === 'tab' ? prev : { type: 'tab', tab: 'home' }
+    );
+  }, []);
+
+  const handleCreateGroup = useCallback(
+    async (groupName: string, displayName: string) => {
+      const entry = await createFriendGroup(groupName, displayName);
+      setSavedGroups(loadSavedGroups());
+      setActiveWorkspaceState(entry.id);
+    },
+    []
+  );
+
+  const handleJoinGroup = useCallback(
+    async (inviteCode: string, displayName: string) => {
+      const entry = await joinFriendGroupByCode(inviteCode, displayName);
+      setSavedGroups(loadSavedGroups());
+      setActiveWorkspaceState(entry.id);
+    },
+    []
+  );
+
+  const handleLeaveGroup = useCallback(
+    async (groupId: string) => {
+      await leaveFriendGroup(groupId, isAdminAccount);
+      setSavedGroups(loadSavedGroups());
+      if (activeWorkspaceId === groupId) {
+        setActiveWorkspaceState(LOCAL_WORKSPACE_ID);
+      }
+    },
+    [activeWorkspaceId, isAdminAccount]
+  );
 
   const handleManualSync = useCallback(async () => {
-    if (!isGroupSignedIn()) return;
+    if (activeWorkspaceId === LOCAL_WORKSPACE_ID) return;
     setSyncStatus((prev) => ({ ...prev, state: 'syncing', errorMessage: null }));
     try {
-      await reconcileLocalAndCloud();
-      await reloadData();
+      await reconcileGroupWithCloud(activeWorkspaceId);
+      await reloadDataForWorkspace(activeWorkspaceId);
       setSyncStatus((prev) => ({
         ...prev,
         state: 'connected',
@@ -194,13 +371,66 @@ export const App: React.FC = () => {
       }));
       throw err;
     }
-  }, [reloadData]);
+  }, [activeWorkspaceId, reloadDataForWorkspace]);
+
+  const handleAdminLoginSuccess = useCallback(async (email: string | null) => {
+    setIsAdminAccount(true);
+    setAdminModeActive(true);
+    setAdminEmail(email);
+  }, []);
+
+  const handleAdminModeActivated = useCallback(() => {
+    if (isAdminAccount) {
+      setAdminModeActive(true);
+    }
+  }, [isAdminAccount]);
+
+  const handleAdminModeDeactivated = useCallback(() => {
+    setAdminModeActive(false);
+  }, []);
+
+  const handleAdminLoggedOut = useCallback(async () => {
+    setIsAdminAccount(false);
+    setAdminModeActive(false);
+    setAdminEmail(null);
+    if (activeWorkspaceId !== LOCAL_WORKSPACE_ID) {
+      setActiveWorkspaceState(LOCAL_WORKSPACE_ID);
+    }
+  }, [activeWorkspaceId]);
+
+  const handleAdminOpenGroup = useCallback(async (group: SavedGroupEntry) => {
+    const next = upsertSavedGroup(group);
+    setSavedGroups(next);
+    setActiveWorkspaceState(group.id);
+  }, []);
+
+  const handleAdminGroupDeleted = useCallback(
+    async (groupId: string) => {
+      setSavedGroups(loadSavedGroups());
+      if (activeWorkspaceId === groupId) {
+        setActiveWorkspaceState(LOCAL_WORKSPACE_ID);
+      }
+    },
+    [activeWorkspaceId]
+  );
+
+  const handleAdminGroupUpdated = useCallback(
+    (groupId: string, patch: { name?: string; inviteCode?: string }) => {
+      setSavedGroups((prev) => {
+        const idx = prev.findIndex((g) => g.id === groupId);
+        if (idx < 0) return prev;
+        return upsertSavedGroup({ ...prev[idx], ...patch });
+      });
+    },
+    []
+  );
 
   const handleSavePlayer = async (player: Player) => {
-    await savePlayer(player);
-    await reloadData();
-    if (isGroupSignedIn()) {
-      void pushPlayerToCloud(player).catch((err) => {
+    const ws = activeWorkspaceId;
+    await savePlayer(player, ws);
+    await reloadDataForWorkspace(ws);
+    if (ws !== LOCAL_WORKSPACE_ID) {
+      void pushPlayerToGroup(ws, player).catch((err) => {
         setSyncStatus((prev) => ({
           ...prev,
           errorMessage:
@@ -213,10 +443,11 @@ export const App: React.FC = () => {
   };
 
   const handleDeletePlayer = async (id: string) => {
-    await deletePlayer(id);
-    await reloadData();
-    if (isGroupSignedIn()) {
-      void deletePlayerFromCloud(id).catch((err) => {
+    const ws = activeWorkspaceId;
+    await deletePlayer(id, ws);
+    await reloadDataForWorkspace(ws);
+    if (ws !== LOCAL_WORKSPACE_ID) {
+      void deletePlayerFromGroup(ws, id).catch((err) => {
         setSyncStatus((prev) => ({
           ...prev,
           errorMessage:
@@ -228,11 +459,46 @@ export const App: React.FC = () => {
     }
   };
 
+  const isCloudWorkspace = activeWorkspaceId !== LOCAL_WORKSPACE_ID;
+
   const handleSaveMatch = async (match: Match) => {
-    await saveMatch(match);
-    await reloadData();
-    if (isGroupSignedIn()) {
-      void pushMatchToCloud(match).catch((err) => {
+    const ws = activeWorkspaceId;
+    const isCloud = ws !== LOCAL_WORKSPACE_ID;
+    const existing = matches.find((m) => m.id === match.id);
+    if (existing && isMatchReadOnly(existing, authUid, adminModeActive, isCloud)) {
+      setNoticeBanner(
+        `Schreibschutz aktiv (Host: ${existing.hostName ?? 'Spiel-Host'}) – Änderungen sind gesperrt.`
+      );
+      return;
+    }
+
+    // Preserve host metadata unless explicitly changed by host/active admin
+    const payload: Match = existing
+      ? {
+          ...match,
+          hostUid: match.hostUid ?? existing.hostUid,
+          hostName: match.hostName ?? existing.hostName,
+          writeProtected:
+            match.writeProtected !== undefined
+              ? match.writeProtected
+              : existing.writeProtected,
+        }
+      : {
+          ...match,
+          ...(isCloud && authUid && !match.hostUid
+            ? {
+                hostUid: authUid,
+                hostName:
+                  loadDeviceDisplayName() || (adminModeActive ? 'Admin' : 'Host'),
+                writeProtected: Boolean(match.writeProtected),
+              }
+            : {}),
+        };
+
+    await saveMatch(payload, ws);
+    await reloadDataForWorkspace(ws);
+    if (isCloud) {
+      void pushMatchToGroup(ws, payload).catch((err) => {
         setSyncStatus((prev) => ({
           ...prev,
           errorMessage:
@@ -245,10 +511,19 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteMatch = async (id: string) => {
-    await deleteMatch(id);
-    await reloadData();
-    if (isGroupSignedIn()) {
-      void deleteMatchFromCloud(id).catch((err) => {
+    const ws = activeWorkspaceId;
+    const isCloud = ws !== LOCAL_WORKSPACE_ID;
+    const target = matches.find((m) => m.id === id);
+    if (target && !canDeleteMatch(target, authUid, adminModeActive, isCloud)) {
+      setNoticeBanner(
+        `Diese Partie ist schreibgeschützt (Host: ${target.hostName ?? 'Spiel-Host'}) und kann nicht gelöscht werden.`
+      );
+      return;
+    }
+    await deleteMatch(id, ws);
+    await reloadDataForWorkspace(ws);
+    if (isCloud) {
+      void deleteMatchFromGroup(ws, id).catch((err) => {
         setSyncStatus((prev) => ({
           ...prev,
           errorMessage:
@@ -260,9 +535,34 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleToggleMatchWriteProtected = async (
+    match: Match,
+    nextLocked: boolean
+  ) => {
+    const updated: Match = {
+      ...match,
+      writeProtected: nextLocked,
+      updatedAt: Date.now(),
+    };
+    await handleSaveMatch(updated);
+  };
+
+  const handleClaimMatchHost = async (match: Match) => {
+    if (!authUid) return;
+    const myName =
+      loadDeviceDisplayName() || (adminModeActive ? 'Admin' : 'Host');
+    const updated: Match = {
+      ...match,
+      hostUid: authUid,
+      hostName: myName,
+      updatedAt: Date.now(),
+    };
+    await handleSaveMatch(updated);
+  };
+
   const handleDataImported = async () => {
     await reloadData();
-    if (isGroupSignedIn()) {
+    if (activeWorkspaceId !== LOCAL_WORKSPACE_ID) {
       await handleManualSync();
     }
   };
@@ -289,6 +589,18 @@ export const App: React.FC = () => {
     </DesignProvider>
   );
 
+  const sharedLayoutProps = {
+    resolvedTheme,
+    onQuickToggleTheme: handleQuickToggleTheme,
+    activeWorkspaceId,
+    savedGroups,
+    syncStatus,
+    adminModeActive,
+    onSelectWorkspace: (wsId: string) => void handleSelectWorkspace(wsId),
+    onOpenGroupSettings: () => setScreen({ type: 'tab', tab: 'settings' }),
+    onDeactivateAdminMode: handleAdminModeDeactivated,
+  };
+
   if (loading) {
     return wrapWithDesign(
       <div className="loading-screen">
@@ -307,27 +619,41 @@ export const App: React.FC = () => {
         <Layout
           activeTab="matches"
           onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-          resolvedTheme={resolvedTheme}
-          onQuickToggleTheme={handleQuickToggleTheme}
+          {...sharedLayoutProps}
         >
           <div className="empty-box">Partie nicht gefunden.</div>
         </Layout>
       );
     }
     const MatchView = mod.MatchView;
+    const matchReadOnly = isMatchReadOnly(
+      activeMatch,
+      authUid,
+      adminModeActive,
+      isCloudWorkspace
+    );
     return wrapWithDesign(
       <Layout
         activeTab="matches"
         onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-        resolvedTheme={resolvedTheme}
-        onQuickToggleTheme={handleQuickToggleTheme}
+        {...sharedLayoutProps}
         hideNav
       >
+        <MatchHostBar
+          match={activeMatch}
+          currentUid={authUid}
+          adminModeActive={adminModeActive}
+          isCloudWorkspace={isCloudWorkspace}
+          onToggleWriteProtected={(nextLocked) =>
+            handleToggleMatchWriteProtected(activeMatch, nextLocked)
+          }
+          onClaimHost={() => handleClaimMatchHost(activeMatch)}
+        />
         <MatchView
           match={activeMatch}
           players={players}
           onSaveMatch={handleSaveMatch}
-          onAddPlayer={handleSavePlayer}
+          onAddPlayer={matchReadOnly ? undefined : handleSavePlayer}
           onBack={() => setScreen({ type: 'tab', tab: 'home' })}
           onRematch={(prevMatch) =>
             setScreen({
@@ -337,6 +663,7 @@ export const App: React.FC = () => {
               initialPlayerIds: prevMatch.playerIds,
             })
           }
+          readOnly={matchReadOnly}
         />
       </Layout>
     );
@@ -348,8 +675,7 @@ export const App: React.FC = () => {
       <Layout
         activeTab="home"
         onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-        resolvedTheme={resolvedTheme}
-        onQuickToggleTheme={handleQuickToggleTheme}
+        {...sharedLayoutProps}
         hideNav
       >
         <NewMatchView
@@ -365,6 +691,9 @@ export const App: React.FC = () => {
           onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
           designStyle={designStyle}
           resolvedTheme={resolvedTheme}
+          isCloudWorkspace={isCloudWorkspace}
+          hostUid={authUid}
+          hostName={loadDeviceDisplayName() || (adminModeActive ? 'Admin' : 'Host')}
         />
       </Layout>
     );
@@ -376,58 +705,94 @@ export const App: React.FC = () => {
     <Layout
       activeTab={activeTab}
       onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
-      resolvedTheme={resolvedTheme}
-      onQuickToggleTheme={handleQuickToggleTheme}
+      {...sharedLayoutProps}
     >
-        {activeTab === 'home' && (
-          <HomeView
-            matches={matches}
-            players={players}
-            onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
-            onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
-            onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
-            designStyle={designStyle}
-            resolvedTheme={resolvedTheme}
-          />
-        )}
-        {activeTab === 'matches' && (
-          <MatchesView
-            matches={matches}
-            players={players}
-            onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
-            onDeleteMatch={handleDeleteMatch}
-          />
-        )}
-        {activeTab === 'players' && (
-          <PlayersView
-            players={players}
-            matches={matches}
-            onSavePlayer={handleSavePlayer}
-            onDeletePlayer={handleDeletePlayer}
-            designStyle={designStyle}
-            resolvedTheme={resolvedTheme}
-          />
-        )}
-        {activeTab === 'stats' && (
-          <StatsView matches={matches} players={players} />
-        )}
-        {activeTab === 'settings' && (
-          <SettingsView
-            themePreference={themePref}
-            resolvedTheme={resolvedTheme}
-            onChangeTheme={setThemePref}
-            designStyle={designStyle}
-            onChangeDesignStyle={setDesignStyle}
-            cozyLights={cozyLights}
-            onToggleCozyLights={setCozyLights}
-            onDataImported={handleDataImported}
-            matchesCount={matches.length}
-            playersCount={players.length}
-            syncStatus={syncStatus}
-            onManualSync={handleManualSync}
-            onOpenPlayers={() => setScreen({ type: 'tab', tab: 'players' })}
-          />
-        )}
+      {noticeBanner && (
+        <div className="banner banner-warn app-notice-banner">
+          <span style={{ flex: 1, fontSize: '0.84rem', fontWeight: 600 }}>
+            {noticeBanner}
+          </span>
+          <button
+            type="button"
+            className="mini-icon-btn"
+            onClick={() => setNoticeBanner(null)}
+            aria-label="Hinweis schließen"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'home' && (
+        <HomeView
+          matches={matches}
+          players={players}
+          onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
+          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+          onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
+          designStyle={designStyle}
+          resolvedTheme={resolvedTheme}
+        />
+      )}
+      {activeTab === 'matches' && (
+        <MatchesView
+          matches={matches}
+          players={players}
+          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+          onDeleteMatch={handleDeleteMatch}
+          currentUid={authUid}
+          adminModeActive={adminModeActive}
+          isCloudWorkspace={isCloudWorkspace}
+        />
+      )}
+      {activeTab === 'players' && (
+        <PlayersView
+          players={players}
+          matches={matches}
+          onSavePlayer={handleSavePlayer}
+          onDeletePlayer={handleDeletePlayer}
+          designStyle={designStyle}
+          resolvedTheme={resolvedTheme}
+        />
+      )}
+      {activeTab === 'stats' && (
+        <StatsView matches={matches} players={players} />
+      )}
+      {activeTab === 'settings' && (
+        <SettingsView
+          themePreference={themePref}
+          resolvedTheme={resolvedTheme}
+          onChangeTheme={setThemePref}
+          designStyle={designStyle}
+          onChangeDesignStyle={setDesignStyle}
+          cozyLights={cozyLights}
+          onToggleCozyLights={setCozyLights}
+          onDataImported={handleDataImported}
+          matchesCount={matches.length}
+          playersCount={players.length}
+          activeWorkspaceId={activeWorkspaceId}
+          savedGroups={savedGroups}
+          syncStatus={syncStatus}
+          pendingJoinCode={pendingJoinCode}
+          onClearPendingJoinCode={() => setPendingJoinCode(null)}
+          onSelectWorkspace={handleSelectWorkspace}
+          onCreateGroup={handleCreateGroup}
+          onJoinGroup={handleJoinGroup}
+          onLeaveGroup={handleLeaveGroup}
+          onManualSync={handleManualSync}
+          isAdminAccount={isAdminAccount}
+          adminModeActive={adminModeActive}
+          adminEmail={adminEmail}
+          onAdminLoginSuccess={handleAdminLoginSuccess}
+          onAdminModeActivated={handleAdminModeActivated}
+          onAdminModeDeactivated={handleAdminModeDeactivated}
+          onAdminLoggedOut={handleAdminLoggedOut}
+          onAdminOpenGroup={handleAdminOpenGroup}
+          onAdminGroupDeleted={handleAdminGroupDeleted}
+          onAdminGroupUpdated={handleAdminGroupUpdated}
+          onOpenPlayers={() => setScreen({ type: 'tab', tab: 'players' })}
+        />
+      )}
     </Layout>
   );
 };

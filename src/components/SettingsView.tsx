@@ -10,16 +10,18 @@ import {
 } from 'lucide-react';
 import type { DesignStyle } from '../core/cozyTheme';
 import {
+  LOCAL_WORKSPACE_ID,
   exportBackup,
   importBackup,
   validateBackupPayload,
 } from '../core/db';
-import type { CloudSyncStatus } from '../core/sync';
+import type { CloudSyncStatus, SavedGroupEntry } from '../core/sync';
 import type { ThemePreference } from '../core/types';
 import { CloudSyncCard } from './CloudSyncCard';
 import { CozyAvatar } from './CozyAvatar';
 import { GAME_ICON_SHOWCASE, GameIcon } from './GameIcon';
 import { ShareAppCard } from './ShareAppCard';
+import { SuperAdminCard } from './SuperAdminCard';
 
 interface SettingsViewProps {
   themePreference: ThemePreference;
@@ -32,8 +34,29 @@ interface SettingsViewProps {
   onDataImported: () => Promise<void>;
   matchesCount: number;
   playersCount: number;
+  activeWorkspaceId: string;
+  savedGroups: SavedGroupEntry[];
   syncStatus: CloudSyncStatus;
+  pendingJoinCode: string | null;
+  onClearPendingJoinCode: () => void;
+  onSelectWorkspace: (workspaceId: string) => Promise<void>;
+  onCreateGroup: (groupName: string, displayName: string) => Promise<void>;
+  onJoinGroup: (inviteCode: string, displayName: string) => Promise<void>;
+  onLeaveGroup: (groupId: string) => Promise<void>;
   onManualSync: () => Promise<void>;
+  isAdminAccount: boolean;
+  adminModeActive: boolean;
+  adminEmail: string | null;
+  onAdminLoginSuccess: (email: string | null) => Promise<void>;
+  onAdminModeActivated: () => void;
+  onAdminModeDeactivated: () => void;
+  onAdminLoggedOut: () => Promise<void>;
+  onAdminOpenGroup: (group: SavedGroupEntry) => Promise<void>;
+  onAdminGroupDeleted: (groupId: string) => Promise<void>;
+  onAdminGroupUpdated: (
+    groupId: string,
+    patch: { name?: string; inviteCode?: string }
+  ) => void;
   onOpenPlayers?: () => void;
 }
 
@@ -92,16 +115,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDataImported,
   matchesCount,
   playersCount,
+  activeWorkspaceId,
+  savedGroups,
   syncStatus,
+  pendingJoinCode,
+  onClearPendingJoinCode,
+  onSelectWorkspace,
+  onCreateGroup,
+  onJoinGroup,
+  onLeaveGroup,
   onManualSync,
+  isAdminAccount,
+  adminModeActive,
+  adminEmail,
+  onAdminLoginSuccess,
+  onAdminModeActivated,
+  onAdminModeDeactivated,
+  onAdminLoggedOut,
+  onAdminOpenGroup,
+  onAdminGroupDeleted,
+  onAdminGroupUpdated,
   onOpenPlayers,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
-    null
-  );
+  const [feedback, setFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+  const activeGroupName =
+    activeWorkspaceId === LOCAL_WORKSPACE_ID
+      ? 'Privat (nur lokal)'
+      : savedGroups.find((g) => g.id === activeWorkspaceId)?.name ?? 'Aktive Gruppe';
 
   const handleSelectPreset = (style: DesignStyle, mode: 'light' | 'dark') => {
     onChangeDesignStyle(style);
@@ -118,21 +165,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleExport = async () => {
     try {
-      const payload = await exportBackup();
+      const payload = await exportBackup(activeWorkspaceId);
       const json = JSON.stringify(payload, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const dateStr = new Date().toISOString().slice(0, 10);
+      const slug = activeGroupName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
       a.href = url;
-      a.download = `spieleblock-backup-${dateStr}.json`;
+      a.download = `spieleblock-${slug || 'backup'}-${dateStr}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setFeedback({
         type: 'ok',
-        text: `Backup exportiert (${payload.players.length} ${payload.players.length === 1 ? 'Spieler:in' : 'Spieler:innen'}, ${payload.matches.length} ${payload.matches.length === 1 ? 'Partie' : 'Partien'}).`,
+        text: `Backup für „${activeGroupName}“ exportiert (${payload.players.length} ${payload.players.length === 1 ? 'Spieler:in' : 'Spieler:innen'}, ${payload.matches.length} ${payload.matches.length === 1 ? 'Partie' : 'Partien'}).`,
       });
     } catch (err) {
       setFeedback({
@@ -153,17 +204,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       if (
         importMode === 'replace' &&
         !window.confirm(
-          'Alle bisherigen lokalen Daten werden durch das Backup ersetzt. Fortfahren?'
+          `Alle bisherigen Daten in „${activeGroupName}“ werden durch das Backup ersetzt. Fortfahren?`
         )
       ) {
         return;
       }
 
-      const res = await importBackup(validated, importMode);
+      const res = await importBackup(validated, importMode, activeWorkspaceId);
       await onDataImported();
       setFeedback({
         type: 'ok',
-        text: `Import erfolgreich (${res.playersCount} ${res.playersCount === 1 ? 'Spieler:in' : 'Spieler:innen'}, ${res.matchesCount} ${res.matchesCount === 1 ? 'Partie' : 'Partien'}).`,
+        text: `Import in „${activeGroupName}“ erfolgreich (${res.playersCount} ${res.playersCount === 1 ? 'Spieler:in' : 'Spieler:innen'}, ${res.matchesCount} ${res.matchesCount === 1 ? 'Partie' : 'Partien'}).`,
       });
     } catch (err) {
       setFeedback({
@@ -179,8 +230,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="page-stack">
       <h1 className="page-title">Optionen</h1>
 
-      {/* Cloud Sync (Optional Group Password) */}
-      <CloudSyncCard syncStatus={syncStatus} onManualSync={onManualSync} />
+      {/* Multi-Group Switcher, Create, Join & Invite QR */}
+      <CloudSyncCard
+        activeWorkspaceId={activeWorkspaceId}
+        savedGroups={savedGroups}
+        syncStatus={syncStatus}
+        pendingJoinCode={pendingJoinCode}
+        onClearPendingJoinCode={onClearPendingJoinCode}
+        onSelectWorkspace={onSelectWorkspace}
+        onCreateGroup={onCreateGroup}
+        onJoinGroup={onJoinGroup}
+        onLeaveGroup={onLeaveGroup}
+        onManualSync={onManualSync}
+      />
 
       {/* Theme & Design Style */}
       <div className="surface-card stack-md">
@@ -233,7 +295,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           })}
         </div>
 
-        {/* Live preview of the 5 custom game icons in the active style */}
         <div className="stack-xs">
           <span className="field-label">Spiel-Symbole im gewählten Stil</span>
           <div className="game-icon-showcase-row">
@@ -331,12 +392,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       </div>
 
-      {/* JSON Backup & Restore */}
+      {/* JSON Backup & Restore (scoped to active workspace) */}
       <div className="surface-card stack-md">
         <div>
           <h3 className="card-title">Backup &amp; Datensicherung</h3>
           <p className="muted-xs">
-            Alle Daten liegen lokal in deinem Browser (IndexedDB) und werden bei aktivem Cloud-Sync zusätzlich in eurer Spielgruppe gespeichert.
+            Aktiver Bereich: <strong>{activeGroupName}</strong>. Alle Daten liegen offline in deinem Browser und werden in Cloud-Gruppen live synchronisiert.
           </p>
         </div>
 
@@ -405,8 +466,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </div>
 
-      {/* Share App with QR Code */}
+      {/* Share App with neutral QR Code */}
       <ShareAppCard />
+
+      {/* Super-Admin Panel (discreetly collapsed unless signed in as Super-Admin) */}
+      <SuperAdminCard
+        isAdminAccount={isAdminAccount}
+        adminModeActive={adminModeActive}
+        adminEmail={adminEmail}
+        activeWorkspaceId={activeWorkspaceId}
+        onAdminLoginSuccess={onAdminLoginSuccess}
+        onAdminModeActivated={onAdminModeActivated}
+        onAdminModeDeactivated={onAdminModeDeactivated}
+        onAdminLoggedOut={onAdminLoggedOut}
+        onAdminOpenGroup={onAdminOpenGroup}
+        onAdminGroupDeleted={onAdminGroupDeleted}
+        onAdminGroupUpdated={onAdminGroupUpdated}
+      />
 
       {/* App Status */}
       <div className="surface-card stack-xs">
@@ -418,7 +494,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v1.10 · Modularer Offline- &amp; Cloud-Punkteblock im Minimalistisch- &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v2.0.1 · Multi-Freundesgruppen, Host-Schreibschutz, Admin-Modus &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

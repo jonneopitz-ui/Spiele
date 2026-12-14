@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Edit3,
@@ -27,10 +27,18 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
   onSaveMatch,
   onBack,
   onRematch,
+  readOnly = false,
 }) => {
   const [wizardMode, setWizardMode] = useState<'closed' | 'new' | 'edit'>('closed');
   const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
   const [showChart, setShowChart] = useState(false);
+
+  useEffect(() => {
+    if (readOnly && wizardMode !== 'closed') {
+      setWizardMode('closed');
+      setEditingRoundIndex(null);
+    }
+  }, [readOnly, wizardMode]);
 
   const evaluation = useMemo(() => evaluateFlip7Match(match), [match]);
   const { designStyle, resolvedTheme } = useDesign();
@@ -262,21 +270,23 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
       {/* Primary Action CTA */}
       <div className="action-row">
         {evaluation.status === 'active' ? (
-          <button
-            type="button"
-            className="btn btn-primary btn-full btn-lg"
-            onClick={() => {
-              setEditingRoundIndex(null);
-              setWizardMode('new');
-            }}
-          >
-            <Plus size={20} />
-            <span>
-              {evaluation.isOvertime
-                ? `Verlängerung (Runde ${match.rounds.length + 1}) eintragen`
-                : `Runde ${match.rounds.length + 1} eintragen`}
-            </span>
-          </button>
+          !readOnly ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-full btn-lg"
+              onClick={() => {
+                setEditingRoundIndex(null);
+                setWizardMode('new');
+              }}
+            >
+              <Plus size={20} />
+              <span>
+                {evaluation.isOvertime
+                  ? `Verlängerung (Runde ${match.rounds.length + 1}) eintragen`
+                  : `Runde ${match.rounds.length + 1} eintragen`}
+              </span>
+            </button>
+          ) : null
         ) : (
           <button
             type="button"
@@ -305,7 +315,7 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
       <div className="surface-card stack-sm">
         <div className="section-row-head">
           <h3 className="card-title">Rundenverlauf ({match.rounds.length})</h3>
-          {match.rounds.length > 0 && (
+          {!readOnly && match.rounds.length > 0 && (
             <button
               type="button"
               className="text-btn"
@@ -344,7 +354,7 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
                       </th>
                     );
                   })}
-                  <th aria-label="Aktionen" />
+                  {!readOnly && <th aria-label="Aktionen" />}
                 </tr>
               </thead>
               <tbody>
@@ -385,29 +395,31 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
                           </td>
                         );
                       })}
-                      <td className="row-actions">
-                        <button
-                          type="button"
-                          className="mini-icon-btn"
-                          onClick={() => {
-                            setEditingRoundIndex(realIdx);
-                            setWizardMode('edit');
-                          }}
-                          aria-label={`Runde ${round.roundNumber} bearbeiten`}
-                          title="Runde bearbeiten"
-                        >
-                          <Edit3 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="mini-icon-btn danger"
-                          onClick={() => handleDeleteRound(realIdx)}
-                          aria-label={`Runde ${round.roundNumber} löschen`}
-                          title="Runde löschen"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
+                      {!readOnly && (
+                        <td className="row-actions">
+                          <button
+                            type="button"
+                            className="mini-icon-btn"
+                            onClick={() => {
+                              setEditingRoundIndex(realIdx);
+                              setWizardMode('edit');
+                            }}
+                            aria-label={`Runde ${round.roundNumber} bearbeiten`}
+                            title="Runde bearbeiten"
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="mini-icon-btn danger"
+                            onClick={() => handleDeleteRound(realIdx)}
+                            aria-label={`Runde ${round.roundNumber} löschen`}
+                            title="Runde löschen"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, Play, Plus } from 'lucide-react';
+import { ChevronRight, Lock, Play, Plus } from 'lucide-react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import type { DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
@@ -76,7 +76,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         />
                         <strong>{mod?.name ?? m.gameId}</strong>
                       </span>
-                      <span className="tag tag-live">Runde {m.rounds.length}</span>
+                      <span className="row-actions" style={{ gap: 5 }}>
+                        {m.writeProtected && (
+                          <span
+                            className="tag tag-gold"
+                            title={`Schreibschutz aktiv (Host: ${m.hostName ?? 'Host'})`}
+                          >
+                            <Lock size={10} />
+                          </span>
+                        )}
+                        <span className="tag tag-live">Runde {m.rounds.length}</span>
+                      </span>
                     </div>
 
                     {isCozy ? (

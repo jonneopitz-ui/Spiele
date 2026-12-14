@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -26,13 +26,23 @@ import type { DalmutiConfig, DalmutiRoundData } from './types';
 
 export const DalmutiMatchView: React.FC<
   MatchViewProps<DalmutiConfig, DalmutiRoundData>
-> = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch }) => {
+> = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch, readOnly = false }) => {
   const [entryMode, setEntryMode] = useState<'closed' | 'new' | 'edit'>('closed');
   const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
   const [showChart, setShowChart] = useState(false);
 
   // Mid-game player join modal state
   const [showAddPlayer, setShowAddPlayer] = useState(false);
+
+  useEffect(() => {
+    if (readOnly) {
+      if (entryMode !== 'closed') {
+        setEntryMode('closed');
+        setEditingRoundIndex(null);
+      }
+      if (showAddPlayer) setShowAddPlayer(false);
+    }
+  }, [readOnly, entryMode, showAddPlayer]);
   const [joinSource, setJoinSource] = useState<'pool' | 'new'>('pool');
   const [selectedPoolId, setSelectedPoolId] = useState<string>('');
   const [newPlayerName, setNewPlayerName] = useState('');
@@ -428,7 +438,7 @@ export const DalmutiMatchView: React.FC<
           <span className="muted-xs">{subtitleParts.join(' · ')}</span>
         </div>
         <div className="row-actions">
-          {match.status === 'active' && (
+          {!readOnly && match.status === 'active' && (
             <button
               type="button"
               className="icon-btn"
@@ -471,15 +481,17 @@ export const DalmutiMatchView: React.FC<
             </div>
           </div>
           <div className="inline-form">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ flex: 1 }}
-              onClick={handleContinuePlaying}
-            >
-              <Play size={15} />
-              <span>Weiterspielen</span>
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ flex: 1 }}
+                onClick={handleContinuePlaying}
+              >
+                <Play size={15} />
+                <span>Weiterspielen</span>
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -585,42 +597,44 @@ export const DalmutiMatchView: React.FC<
       {/* Primary Action Buttons */}
       <div className="stack-xs">
         {match.status === 'active' ? (
-          <>
-            <button
-              type="button"
-              className="btn btn-primary btn-full btn-lg"
-              onClick={() => {
-                setEditingRoundIndex(null);
-                setEntryMode('new');
-              }}
-            >
-              <Plus size={20} />
-              <span>Runde {match.rounds.length + 1} eintragen</span>
-            </button>
-
-            <div className="inline-form">
+          !readOnly ? (
+            <>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                style={{ flex: 1 }}
-                onClick={openAddPlayerModal}
+                className="btn btn-primary btn-full btn-lg"
+                onClick={() => {
+                  setEditingRoundIndex(null);
+                  setEntryMode('new');
+                }}
               >
-                <UserPlus size={16} />
-                <span>Spieler:in dazu</span>
+                <Plus size={20} />
+                <span>Runde {match.rounds.length + 1} eintragen</span>
               </button>
-              {match.rounds.length > 0 && (
+
+              <div className="inline-form">
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   style={{ flex: 1 }}
-                  onClick={handleFinishManually}
+                  onClick={openAddPlayerModal}
                 >
-                  <Flag size={16} />
-                  <span>Partie beenden</span>
+                  <UserPlus size={16} />
+                  <span>Spieler:in dazu</span>
                 </button>
-              )}
-            </div>
-          </>
+                {match.rounds.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={handleFinishManually}
+                  >
+                    <Flag size={16} />
+                    <span>Partie beenden</span>
+                  </button>
+                )}
+              </div>
+            </>
+          ) : null
         ) : (
           <button
             type="button"
@@ -651,7 +665,7 @@ export const DalmutiMatchView: React.FC<
       <div className="surface-card stack-sm">
         <div className="section-row-head">
           <h3 className="card-title">Rundenverlauf ({match.rounds.length})</h3>
-          {match.rounds.length > 0 && (
+          {!readOnly && match.rounds.length > 0 && (
             <button
               type="button"
               className="text-btn"
@@ -690,7 +704,7 @@ export const DalmutiMatchView: React.FC<
                       </th>
                     );
                   })}
-                  <th aria-label="Aktionen" />
+                  {!readOnly && <th aria-label="Aktionen" />}
                 </tr>
               </thead>
               <tbody>
@@ -732,29 +746,31 @@ export const DalmutiMatchView: React.FC<
                           </td>
                         );
                       })}
-                      <td className="row-actions">
-                        <button
-                          type="button"
-                          className="mini-icon-btn"
-                          onClick={() => {
-                            setEditingRoundIndex(realIdx);
-                            setEntryMode('edit');
-                          }}
-                          aria-label={`Runde ${round.roundNumber} bearbeiten`}
-                          title="Runde bearbeiten"
-                        >
-                          <Edit3 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="mini-icon-btn danger"
-                          onClick={() => handleDeleteRound(realIdx)}
-                          aria-label={`Runde ${round.roundNumber} löschen`}
-                          title="Runde löschen"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
+                      {!readOnly && (
+                        <td className="row-actions">
+                          <button
+                            type="button"
+                            className="mini-icon-btn"
+                            onClick={() => {
+                              setEditingRoundIndex(realIdx);
+                              setEntryMode('edit');
+                            }}
+                            aria-label={`Runde ${round.roundNumber} bearbeiten`}
+                            title="Runde bearbeiten"
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="mini-icon-btn danger"
+                            onClick={() => handleDeleteRound(realIdx)}
+                            aria-label={`Runde ${round.roundNumber} löschen`}
+                            title="Runde löschen"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

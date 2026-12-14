@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Play, Trash2, Trophy } from 'lucide-react';
+import { Lock, Play, Trash2, Trophy } from 'lucide-react';
 import { useDesign } from '../core/designContext';
+import { canDeleteMatch } from '../core/hostLock';
 import { GAME_MODULES, getGameModule } from '../core/registry';
 import { computeCumulativeTotals, formatDateShort, getPlayerColor, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
@@ -12,6 +13,9 @@ interface MatchesViewProps {
   players: Player[];
   onOpenMatch: (matchId: string) => void;
   onDeleteMatch: (matchId: string) => Promise<void>;
+  currentUid?: string | null;
+  adminModeActive?: boolean;
+  isCloudWorkspace?: boolean;
 }
 
 export const MatchesView: React.FC<MatchesViewProps> = ({
@@ -19,6 +23,9 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
   players,
   onOpenMatch,
   onDeleteMatch,
+  currentUid = null,
+  adminModeActive = false,
+  isCloudWorkspace = false,
 }) => {
   const { designStyle, resolvedTheme } = useDesign();
   const [gameFilter, setGameFilter] = useState<string>('all');
@@ -135,6 +142,14 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                     </div>
                   </div>
                   <div className="history-card-badges">
+                    {m.writeProtected && (
+                      <span
+                        className="tag tag-gold"
+                        title={`Schreibschutz aktiv (Host: ${m.hostName ?? 'Host'})`}
+                      >
+                        <Lock size={11} /> Schutz
+                      </span>
+                    )}
                     {m.status === 'active' ? (
                       <span className="tag tag-live">
                         <Play size={11} /> Läuft
@@ -144,14 +159,16 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                         <Trophy size={11} /> {winnerNames.join(' & ')}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      className="mini-icon-btn danger"
-                      onClick={(e) => handleDelete(e, m)}
-                      aria-label="Partie löschen"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {canDeleteMatch(m, currentUid, adminModeActive, isCloudWorkspace) && (
+                      <button
+                        type="button"
+                        className="mini-icon-btn danger"
+                        onClick={(e) => handleDelete(e, m)}
+                        aria-label="Partie löschen"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
                   </div>
                 </div>
 
