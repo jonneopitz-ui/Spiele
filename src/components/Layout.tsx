@@ -61,7 +61,7 @@ export const Layout: React.FC<LayoutProps> = ({
 }) => {
   const { designStyle } = useDesign();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [gearBurst, setGearBurst] = useState(false);
+  const [tabBurstCounts, setTabBurstCounts] = useState<Partial<Record<NavTab, number>>>({});
   const [glitchTab, setGlitchTab] = useState<NavTab | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -84,13 +84,11 @@ export const Layout: React.FC<LayoutProps> = ({
   }, [menuOpen]);
 
   const handleTabClick = (tab: NavTab) => {
-    if (tab === 'settings' && isPremiumTheme) {
-      setGearBurst(true);
-      window.setTimeout(() => setGearBurst(false), 680);
+    if (isPremiumTheme && (tab === 'settings' || tab === 'home')) {
+      setTabBurstCounts((prev) => ({ ...prev, [tab]: (prev[tab] ?? 0) + 1 }));
     }
     if (designStyle === 'cyberpunk') {
       setGlitchTab(tab);
-      window.setTimeout(() => setGlitchTab(null), 220);
     }
     onSelectTab(tab);
   };
@@ -116,7 +114,7 @@ export const Layout: React.FC<LayoutProps> = ({
           designStyle={designStyle}
           resolvedTheme={resolvedTheme}
           active={isActive}
-          gearBurst={tab === 'settings' && gearBurst}
+          burstKey={tabBurstCounts[tab] ?? 0}
         />
       );
     }
@@ -325,6 +323,11 @@ export const Layout: React.FC<LayoutProps> = ({
                 className={`${isActive ? 'active' : ''} ${
                   isGlitching ? 'cp-tab-glitch' : ''
                 }`.trim()}
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget && glitchTab === tab) {
+                    setGlitchTab(null);
+                  }
+                }}
                 onClick={() => handleTabClick(tab)}
               >
                 {renderTabIcon(tab, isActive)}

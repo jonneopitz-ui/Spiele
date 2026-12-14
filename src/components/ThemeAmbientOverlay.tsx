@@ -53,19 +53,12 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
   resolvedTheme,
   hideCornerProps = false,
 }) => {
-  // Interactive corner Easter Egg burst states
-  const [leftBurst, setLeftBurst] = useState(false);
-  const [rightBurst, setRightBurst] = useState(false);
+  // Monotonic Easter Egg counters — each tap cleanly runs one seamless animation with zero snap-backs!
+  const [leftEggKey, setLeftEggKey] = useState(0);
+  const [rightEggKey, setRightEggKey] = useState(0);
 
-  const triggerLeftEasterEgg = () => {
-    setLeftBurst(true);
-    window.setTimeout(() => setLeftBurst(false), 1400);
-  };
-
-  const triggerRightEasterEgg = () => {
-    setRightBurst(true);
-    window.setTimeout(() => setRightBurst(false), 1400);
-  };
+  const triggerLeftEasterEgg = () => setLeftEggKey((k) => k + 1);
+  const triggerRightEasterEgg = () => setRightEggKey((k) => k + 1);
 
   if (designStyle === 'minimal') return null;
 
@@ -128,6 +121,7 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           <svg
             viewBox="0 0 500 40"
             preserveAspectRatio="none"
+            overflow="visible"
             className="sp-top-bar-svg"
           >
             <defs>
@@ -199,72 +193,80 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           <div className="theme-corner-shelf">
             <button
               type="button"
-              className={`theme-prop-btn theme-prop-left ${leftBurst ? 'egg-burst' : ''}`}
+              className="theme-prop-btn theme-prop-left"
               onClick={triggerLeftEasterEgg}
               aria-label="Uhrwerk-Zahnräder antreiben"
               title="Tippen für Turbo-Dampf!"
             >
-              <svg width="68" height="64" viewBox="0 0 74 68" fill="none">
-                {leftBurst && (
-                  <g className="egg-puff-burst">
-                    <circle cx="28" cy="14" r="5" fill="#fff3d6" opacity="0.75" />
-                    <circle cx="40" cy="9" r="3.5" fill="#fde047" opacity="0.85" />
+              <svg width="72" height="72" viewBox="-6 -14 84 84" fill="none" overflow="visible">
+                {leftEggKey > 0 && (
+                  <g key={`puff-${leftEggKey}`} className="egg-puff-burst">
+                    <circle cx="28" cy="14" r="5" fill="#fff3d6" />
+                    <circle cx="40" cy="9" r="3.6" fill="#fde047" />
+                    <circle cx="19" cy="10" r="3" fill="#fffaf0" />
                   </g>
                 )}
-                <g className={`sp-spin-cw-28 ${leftBurst ? 'turbo' : ''}`}>
-                  <circle cx="28" cy="40" r="18" stroke={gearGold} strokeWidth="6.5" strokeDasharray="5.8 4.4" />
-                  <circle cx="28" cy="40" r="13.5" fill={gearCenter} stroke={pipeStroke} strokeWidth="2.2" />
-                  <line x1="28" y1="27" x2="28" y2="53" stroke={gearGold} strokeWidth="2.8" />
-                  <line x1="15" y1="40" x2="41" y2="40" stroke={gearGold} strokeWidth="2.8" />
-                  <circle cx="28" cy="40" r="5" fill={pipeHighlight} stroke={pipeStroke} strokeWidth="2" />
+                {/* Outer constant slow spin + inner seamless 360-deg burst spin on tap */}
+                <g className="sp-spin-cw-28">
+                  <g key={leftEggKey} className={leftEggKey > 0 ? 'sp-burst-cw-28' : undefined}>
+                    <circle cx="28" cy="40" r="18" stroke={gearGold} strokeWidth="6.5" strokeDasharray="5.8 4.4" />
+                    <circle cx="28" cy="40" r="13.5" fill={gearCenter} stroke={pipeStroke} strokeWidth="2.2" />
+                    <line x1="28" y1="27" x2="28" y2="53" stroke={gearGold} strokeWidth="2.8" />
+                    <line x1="15" y1="40" x2="41" y2="40" stroke={gearGold} strokeWidth="2.8" />
+                    <circle cx="28" cy="40" r="5" fill={pipeHighlight} stroke={pipeStroke} strokeWidth="2" />
+                  </g>
                 </g>
 
-                <g className={`sp-spin-ccw-50 ${leftBurst ? 'turbo' : ''}`}>
-                  <circle cx="50" cy="24" r="11" stroke={gearCopper} strokeWidth="5" strokeDasharray="4.4 3.6" />
-                  <circle cx="50" cy="24" r="7.5" fill={gearCenter} stroke={pipeStroke} strokeWidth="1.8" />
-                  <line x1="44" y1="18" x2="56" y2="30" stroke={gearCopper} strokeWidth="2.2" />
-                  <line x1="56" y1="18" x2="44" y2="30" stroke={gearCopper} strokeWidth="2.2" />
-                  <circle cx="50" cy="24" r="3" fill={pipeHighlight} stroke={pipeStroke} strokeWidth="1.6" />
+                <g className="sp-spin-ccw-50">
+                  <g key={leftEggKey} className={leftEggKey > 0 ? 'sp-burst-ccw-50' : undefined}>
+                    <circle cx="50" cy="24" r="11" stroke={gearCopper} strokeWidth="5" strokeDasharray="4.4 3.6" />
+                    <circle cx="50" cy="24" r="7.5" fill={gearCenter} stroke={pipeStroke} strokeWidth="1.8" />
+                    <line x1="44" y1="18" x2="56" y2="30" stroke={gearCopper} strokeWidth="2.2" />
+                    <line x1="56" y1="18" x2="44" y2="30" stroke={gearCopper} strokeWidth="2.2" />
+                    <circle cx="50" cy="24" r="3" fill={pipeHighlight} stroke={pipeStroke} strokeWidth="1.6" />
+                  </g>
                 </g>
 
                 <circle cx="53" cy="49" r="10.5" fill="#fbf0d5" stroke={pipeMain} strokeWidth="3" />
                 <circle cx="53" cy="49" r="10.5" fill="none" stroke={pipeStroke} strokeWidth="1.2" />
                 <path d="M47 47 A7 7 0 0 1 59 47" stroke="#c2412d" strokeWidth="1.6" fill="none" />
-                <line
-                  x1="53"
-                  y1="49"
-                  x2={leftBurst ? '60' : '58.5'}
-                  y2={leftBurst ? '47' : '44.5'}
-                  stroke="#3a2010"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
+                <g key={`needle-${leftEggKey}`} className={leftEggKey > 0 ? 'sp-gauge-kick' : undefined}>
+                  <line x1="53" y1="49" x2="58.5" y2="44.5" stroke="#3a2010" strokeWidth="1.8" strokeLinecap="round" />
+                </g>
                 <circle cx="53" cy="49" r="1.8" fill={pipeMain} />
               </svg>
             </button>
 
             <button
               type="button"
-              className={`theme-prop-btn theme-prop-right ${rightBurst ? 'egg-burst' : ''}`}
+              className="theme-prop-btn theme-prop-right"
               onClick={triggerRightEasterEgg}
               aria-label="Gaslaterne anfachen"
               title="Tippen für Dampfstoß!"
             >
-              <svg width="66" height="64" viewBox="0 0 70 68" fill="none">
+              <svg width="72" height="74" viewBox="-8 -18 86 88" fill="none" overflow="visible">
                 <defs>
                   <radialGradient id="spCornerLanternGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#ffe17d" stopOpacity={rightBurst ? '0.96' : '0.72'} />
-                    <stop offset="55%" stopColor="#e58d2e" stopOpacity={rightBurst ? '0.45' : '0.24'} />
+                    <stop offset="0%" stopColor="#ffe17d" stopOpacity="0.72" />
+                    <stop offset="55%" stopColor="#e58d2e" stopOpacity="0.24" />
                     <stop offset="100%" stopColor="#e58d2e" stopOpacity="0" />
                   </radialGradient>
                 </defs>
 
-                <circle cx="44" cy="37" r={rightBurst ? '29' : '24'} fill="url(#spCornerLanternGlow)" className="sp-lantern-breathe" />
+                <circle cx="44" cy="37" r="24" fill="url(#spCornerLanternGlow)" className="sp-lantern-breathe" />
+                {rightEggKey > 0 && (
+                  <circle key={`flare-${rightEggKey}`} cx="44" cy="37" r="28" fill="url(#spCornerLanternGlow)" className="egg-glow-pulse" />
+                )}
 
-                <circle cx="15" cy="18" r={rightBurst ? '5.5' : '4.2'} fill="#f7eed8" opacity="0.68" className="sp-steam-puff" />
-                <circle cx="21" cy="11" r={rightBurst ? '4.5' : '3.2'} fill="#f7eed8" opacity="0.52" className="sp-steam-puff sp-steam-puff-2" />
-                {rightBurst && (
-                  <circle cx="12" cy="8" r="4" fill="#fffaf0" opacity="0.85" className="egg-puff-burst" />
+                {/* Continuous chimney steam puffs — generous top headroom & clean 0->opacity->0 fade */}
+                <circle cx="15" cy="20" r="4.2" fill="#f7eed8" className="sp-steam-puff" />
+                <circle cx="17" cy="17" r="3.2" fill="#f7eed8" className="sp-steam-puff sp-steam-puff-2" />
+                {rightEggKey > 0 && (
+                  <g key={`steam-${rightEggKey}`} className="egg-puff-burst">
+                    <circle cx="14" cy="16" r="5.2" fill="#fffaf0" />
+                    <circle cx="20" cy="10" r="4.2" fill="#fff3d6" />
+                    <circle cx="10" cy="9" r="3.4" fill="#fde047" />
+                  </g>
                 )}
 
                 <rect x="11" y="27" width="9" height="33" rx="2.5" fill={gearCopper} stroke={pipeStroke} strokeWidth="2" />
@@ -274,7 +276,9 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
                 <path d="M36 16 Q44 9 52 16" stroke={pipeStroke} strokeWidth="2.2" fill="none" strokeLinecap="round" />
                 <path d="M30 26 L44 16 L58 26 Z" fill={pipeMain} stroke={pipeStroke} strokeWidth="2.1" strokeLinejoin="round" />
                 <path d="M33 26 H55 L52 51 H36 Z" fill={bulbCore} stroke={pipeStroke} strokeWidth="2.2" strokeLinejoin="round" />
-                <path d={rightBurst ? 'M44 29 C49 36 49 44 44 47 C39 44 39 36 44 29 Z' : 'M44 33 C47.5 38 47.5 43.5 44 46 C40.5 43.5 40.5 38 44 33 Z'} fill="#f59e0b" />
+                <g key={`flame-${rightEggKey}`} className={rightEggKey > 0 ? 'egg-flame-surge' : undefined}>
+                  <path d="M44 33 C47.5 38 47.5 43.5 44 46 C40.5 43.5 40.5 38 44 33 Z" fill="#f59e0b" />
+                </g>
                 <line x1="44" y1="26" x2="44" y2="51" stroke={pipeStroke} strokeWidth="1.4" opacity="0.55" />
                 <rect x="32" y="51" width="24" height="8" rx="3" fill={pipeMain} stroke={pipeStroke} strokeWidth="2.1" />
                 <circle cx="37" cy="55" r="1.1" fill={pipeHighlight} />
@@ -306,7 +310,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           <div className="hx-glow hx-glow-bottom" />
         </div>
 
-        {/* Floating Hextech Arcane Blue & Gold Motes */}
         <div className="sp-foreground-embers" aria-hidden="true">
           {STEAMPUNK_EMBERS.map((em, idx) => (
             <span
@@ -330,11 +333,11 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           paused={hideCornerProps}
         />
 
-        {/* Top Piltover Gold Art-Déco Rail with Pulsing Blue Hextech Crystals */}
         <div className="sp-top-bar" aria-hidden="true">
           <svg
             viewBox="0 0 500 40"
             preserveAspectRatio="none"
+            overflow="visible"
             className="sp-top-bar-svg"
           >
             <defs>
@@ -350,7 +353,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
               </radialGradient>
             </defs>
 
-            {/* Sleek double Art-Déco gold rail */}
             <rect x="0" y="1" width="500" height="4.5" fill="url(#hxGoldRail)" />
             <path
               d="M 0 8 H 88 L 104 15 H 196 L 212 8 H 288 L 304 15 H 396 L 412 8 H 500"
@@ -359,7 +361,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
               strokeWidth="1.9"
             />
 
-            {/* Five Piltover Hextech Crystals */}
             {STEAMPUNK_LAMPS.map((c, idx) => (
               <g
                 key={idx}
@@ -367,14 +368,12 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
                 style={{ animationDelay: c.delay, animationDuration: c.dur }}
               >
                 <circle cx={c.cx} cy={c.cy + 5} r="14" fill="url(#hxCrystalHalo)" />
-                {/* Gold diamond filigree frame */}
                 <polygon
                   points={`${c.cx},${c.cy - 5} ${c.cx + 6.5},${c.cy + 5} ${c.cx},${c.cy + 15} ${c.cx - 6.5},${c.cy + 5}`}
                   fill="#fcfaf4"
                   stroke={goldMain}
                   strokeWidth="1.6"
                 />
-                {/* Glowing blue Hextech crystal core */}
                 <polygon
                   points={`${c.cx},${c.cy - 1.5} ${c.cx + 3.8},${c.cy + 5} ${c.cx},${c.cy + 11.5} ${c.cx - 3.8},${c.cy + 5}`}
                   fill={hexBlue}
@@ -390,59 +389,56 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
         {/* Clickable Bottom-Corner Hextech / Piltover Props */}
         {!hideCornerProps && (
           <div className="theme-corner-shelf">
-            {/* Bottom-Left: Piltover Hextech Armillary Sphere / Astrolabe */}
             <button
               type="button"
-              className={`theme-prop-btn theme-prop-left ${leftBurst ? 'egg-burst' : ''}`}
+              className="theme-prop-btn theme-prop-left"
               onClick={triggerLeftEasterEgg}
               aria-label="Hextech-Astrolabium aktivieren"
               title="Tippen für Arkan-Impuls!"
             >
-              <svg width="66" height="64" viewBox="0 0 70 68" fill="none">
-                {leftBurst && (
-                  <circle cx="34" cy="34" r="28" stroke="#38bdf8" strokeWidth="2.4" fill="none" className="egg-ping-ring" />
+              <svg width="72" height="72" viewBox="-8 -10 86 84" fill="none" overflow="visible">
+                {leftEggKey > 0 && (
+                  <circle key={`ping-${leftEggKey}`} cx="34" cy="31" r="24" stroke="#38bdf8" strokeWidth="2.4" fill="none" className="egg-ping-ring" />
                 )}
-                {/* Gold Base Pedestal */}
                 <path d="M22 58 H46 L42 52 H26 Z" fill={goldMain} stroke={goldStroke} strokeWidth="1.8" strokeLinejoin="round" />
                 <rect x="31.5" y="47" width="5" height="6" fill={goldBright} stroke={goldStroke} strokeWidth="1.4" />
-                {/* Outer Rotating Gold Rings */}
-                <g className={`hx-spin-cw ${leftBurst ? 'turbo' : ''}`}>
-                  <circle cx="34" cy="31" r="20" stroke={goldMain} strokeWidth="2.6" />
-                  <circle cx="34" cy="31" r="20" stroke={goldBright} strokeWidth="1.4" strokeDasharray="6 6" />
-                  <ellipse cx="34" cy="31" rx="20" ry="8" transform="rotate(-28 34 31)" stroke={goldMain} strokeWidth="1.8" />
+                {/* Nested constant spin + seamless 360-deg burst */}
+                <g className="hx-spin-cw">
+                  <g key={leftEggKey} className={leftEggKey > 0 ? 'hx-burst-cw' : undefined}>
+                    <circle cx="34" cy="31" r="20" stroke={goldMain} strokeWidth="2.6" />
+                    <circle cx="34" cy="31" r="20" stroke={goldBright} strokeWidth="1.4" strokeDasharray="6 6" />
+                    <ellipse cx="34" cy="31" rx="20" ry="8" transform="rotate(-28 34 31)" stroke={goldMain} strokeWidth="1.8" />
+                  </g>
                 </g>
-                <g className={`hx-spin-ccw ${leftBurst ? 'turbo' : ''}`}>
-                  <ellipse cx="34" cy="31" rx="16" ry="7" transform="rotate(32 34 31)" stroke={hexBlue} strokeWidth="1.6" opacity="0.85" />
+                <g className="hx-spin-ccw">
+                  <g key={leftEggKey} className={leftEggKey > 0 ? 'hx-burst-ccw' : undefined}>
+                    <ellipse cx="34" cy="31" rx="16" ry="7" transform="rotate(32 34 31)" stroke={hexBlue} strokeWidth="1.6" opacity="0.85" />
+                  </g>
                 </g>
-                {/* Floating Blue Hextech Crystal Core */}
-                <circle cx="34" cy="31" r={leftBurst ? '11' : '8.5'} fill="#38bdf8" opacity="0.35" />
+                <circle cx="34" cy="31" r="8.5" fill="#38bdf8" opacity="0.35" />
                 <polygon points="34,21 41,31 34,41 27,31" fill={hexBlue} stroke="#0369a1" strokeWidth="1.4" strokeLinejoin="round" />
                 <polygon points="34,24.5 37.5,31 34,37.5 30.5,31" fill={hexBright} />
               </svg>
             </button>
 
-            {/* Bottom-Right: Piltover Hextech Crystal Pylon */}
             <button
               type="button"
-              className={`theme-prop-btn theme-prop-right ${rightBurst ? 'egg-burst' : ''}`}
+              className="theme-prop-btn theme-prop-right"
               onClick={triggerRightEasterEgg}
               aria-label="Hextech-Kristallpylon laden"
               title="Tippen für Hextech-Entladung!"
             >
-              <svg width="64" height="64" viewBox="0 0 68 68" fill="none">
-                {rightBurst && (
-                  <g className="egg-puff-burst">
-                    <path d="M18 24 L26 28 L22 35" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                    <path d="M52 22 L44 27 L49 34" stroke="#0ea5e9" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                    <circle cx="34" cy="26" r="22" fill="#38bdf8" opacity="0.22" />
+              <svg width="70" height="72" viewBox="-8 -10 84 84" fill="none" overflow="visible">
+                {rightEggKey > 0 && (
+                  <g key={`arc-${rightEggKey}`} className="egg-puff-burst">
+                    <path d="M16 24 L25 28 L20 35" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                    <path d="M52 22 L43 27 L48 34" stroke="#0ea5e9" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                    <circle cx="34" cy="26" r="22" fill="#38bdf8" opacity="0.32" />
                   </g>
                 )}
-                {/* Arcane Aura */}
                 <circle cx="34" cy="30" r="19" fill="#38bdf8" opacity="0.2" className="sp-lantern-breathe" />
-                {/* Tall Floating Crystal */}
                 <polygon points="34,8 45,27 39,46 29,46 23,27" fill={hexBlue} stroke="#0369a1" strokeWidth="1.8" strokeLinejoin="round" />
                 <polygon points="34,12 40.5,27 36,42 32,42 27.5,27" fill={hexBright} opacity="0.88" />
-                {/* Art-Déco Gold Claws & Pedestal */}
                 <path d="M20 44 L26 28 M48 44 L42 28" stroke={goldMain} strokeWidth="2.4" strokeLinecap="round" />
                 <path d="M19 46 H49 L52 59 H16 Z" fill="#fcfaf4" stroke={goldMain} strokeWidth="2.2" strokeLinejoin="round" />
                 <path d="M23 52 H45" stroke={hexBlue} strokeWidth="2.4" strokeLinecap="round" />
@@ -507,10 +503,9 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           </div>
         )}
 
-        {/* Top Night-City Neon Circuit Bar + Travelling Data Packet */}
         <div className="cp-top-bar" aria-hidden="true">
           <span className="cp-data-packet" />
-          <svg viewBox="0 0 500 32" preserveAspectRatio="none" className="cp-top-bar-svg">
+          <svg viewBox="0 0 500 32" preserveAspectRatio="none" overflow="visible" className="cp-top-bar-svg">
             <defs>
               <linearGradient id="cpTopNeonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor={neonCyan} />
@@ -543,21 +538,25 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           <div className="theme-corner-shelf">
             <button
               type="button"
-              className={`theme-prop-btn theme-prop-left ${leftBurst ? 'egg-burst' : ''}`}
+              className="theme-prop-btn theme-prop-left"
               onClick={triggerLeftEasterEgg}
               aria-label="Radar-Ping auslösen"
               title="Tippen für Radar-Ping!"
             >
-              <svg width="66" height="62" viewBox="0 0 68 64" fill="none">
-                {leftBurst && (
-                  <circle cx="34" cy="30" r="26" stroke={neonCyan} strokeWidth="2.4" fill="none" className="egg-ping-ring" />
+              <svg width="72" height="68" viewBox="-8 -8 84 78" fill="none" overflow="visible">
+                {leftEggKey > 0 && (
+                  <circle key={`ping-${leftEggKey}`} cx="34" cy="30" r="24" stroke={neonCyan} strokeWidth="2.4" fill="none" className="egg-ping-ring" />
                 )}
-                <circle cx="34" cy="30" r="21" stroke={neonCyan} strokeWidth="1.6" strokeDasharray="7 4" opacity="0.65" className={`cp-holo-spin ${leftBurst ? 'turbo' : ''}`} />
+                <g className="cp-holo-spin">
+                  <g key={leftEggKey} className={leftEggKey > 0 ? 'cp-holo-burst' : undefined}>
+                    <circle cx="34" cy="30" r="21" stroke={neonCyan} strokeWidth="1.6" strokeDasharray="7 4" opacity="0.65" />
+                  </g>
+                </g>
                 <circle cx="34" cy="30" r="14" stroke={neonPink} strokeWidth="1.4" opacity="0.55" />
                 <rect x="8" y="28" width="14" height="32" rx="2" fill={hudBody} stroke={neonCyan} strokeWidth="1.9" />
                 <rect x="24" y="16" width="18" height="44" rx="2" fill={hudBody} stroke={neonPink} strokeWidth="2" />
                 <line x1="33" y1="8" x2="33" y2="16" stroke={neonCyan} strokeWidth="2" strokeLinecap="round" />
-                <circle cx="33" cy="7.5" r={leftBurst ? '3.5' : '2.2'} fill={leftBurst ? neonYellow : neonPink} className="cp-node-blink" />
+                <circle cx="33" cy="7.5" r="2.2" fill={neonPink} className="cp-node-blink" />
                 <rect x="44" y="34" width="15" height="26" rx="2" fill={hudBody} stroke={neonCyan} strokeWidth="1.9" />
                 <rect x="11.5" y="33" width="7" height="2.2" rx="1" fill={neonCyan} />
                 <rect x="11.5" y="39" width="7" height="2.2" rx="1" fill={neonYellow} />
@@ -573,45 +572,29 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
 
             <button
               type="button"
-              className={`theme-prop-btn theme-prop-right ${rightBurst ? 'egg-burst' : ''}`}
+              className="theme-prop-btn theme-prop-right"
               onClick={triggerRightEasterEgg}
               aria-label="Cyber-Katze zwinkern lassen"
               title="Tippen für Cyber-Zwinkern!"
             >
-              <svg width="66" height="62" viewBox="0 0 68 64" fill="none">
-                <path
-                  d="M12 16 L20 8 H58 V46 L50 54 H12 Z"
-                  fill={hudBody}
-                  stroke={rightBurst ? neonYellow : neonCyan}
-                  strokeWidth="2.1"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M16 20 L22 14 H53 V43 L47 49 H16 Z"
-                  fill="none"
-                  stroke={rightBurst ? neonCyan : neonPink}
-                  strokeWidth="1.2"
-                  opacity="0.8"
-                />
-                <path
-                  d="M24 30 L23 20 L31 25 H39 L47 20 L46 30 C46 38 41 43 35 43 C29 43 24 38 24 30 Z"
-                  fill={hudDark}
-                  stroke={rightBurst ? neonYellow : neonPink}
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                {rightBurst ? (
-                  <>
+              <svg width="70" height="66" viewBox="-4 -4 76 72" fill="none" overflow="visible">
+                {/* Base resting neon cat sign */}
+                <path d="M12 16 L20 8 H58 V46 L50 54 H12 Z" fill={hudBody} stroke={neonCyan} strokeWidth="2.1" strokeLinejoin="round" />
+                <path d="M16 20 L22 14 H53 V43 L47 49 H16 Z" fill="none" stroke={neonPink} strokeWidth="1.2" opacity="0.8" />
+                <path d="M24 30 L23 20 L31 25 H39 L47 20 L46 30 C46 38 41 43 35 43 C29 43 24 38 24 30 Z" fill={hudDark} stroke={neonPink} strokeWidth="2" strokeLinejoin="round" />
+                <rect x="26.5" y="29" width="17" height="4.8" rx="2" fill={neonCyan} className="cp-node-blink" />
+                <line x1="29" y1="31.4" x2="41" y2="31.4" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M32 37.5 Q35 40 38 37.5" stroke={neonYellow} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+                {/* Smooth fade-in / fade-out golden wink overlay (zero snap!) */}
+                {rightEggKey > 0 && (
+                  <g key={`wink-${rightEggKey}`} className="egg-cat-wink">
+                    <path d="M12 16 L20 8 H58 V46 L50 54 H12 Z" fill={hudBody} stroke={neonYellow} strokeWidth="2.3" strokeLinejoin="round" />
+                    <path d="M24 30 L23 20 L31 25 H39 L47 20 L46 30 C46 38 41 43 35 43 C29 43 24 38 24 30 Z" fill={hudDark} stroke={neonYellow} strokeWidth="2.1" strokeLinejoin="round" />
                     <rect x="26.5" y="29" width="7.5" height="4.8" rx="2" fill={neonYellow} />
-                    <path d="M37 31.5 Q40 29 43 31.5" stroke={neonCyan} strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                  </>
-                ) : (
-                  <>
-                    <rect x="26.5" y="29" width="17" height="4.8" rx="2" fill={neonCyan} className="cp-node-blink" />
-                    <line x1="29" y1="31.4" x2="41" y2="31.4" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-                  </>
+                    <path d="M37 31.5 Q40 28.8 43 31.5" stroke={neonCyan} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                    <path d="M32 37.5 Q35 40.4 38 37.5" stroke={neonPink} strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                  </g>
                 )}
-                <path d="M32 37.5 Q35 40 38 37.5" stroke={rightBurst ? neonPink : neonYellow} strokeWidth="1.6" strokeLinecap="round" fill="none" />
                 <circle cx="20" cy="49" r="2" fill={neonCyan} className="cp-node-blink" />
                 <circle cx="27" cy="49" r="2" fill={neonPink} className="cp-node-blink cp-blink-2" />
                 <circle cx="34" cy="49" r="2" fill={neonYellow} className="cp-node-blink cp-blink-3" />
@@ -672,13 +655,11 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
         </div>
       )}
 
-      {/* Top Clean-Corp Daylight Telemetry Rail + Sliding Cyan Scanner */}
       <div className="cp-top-bar daylight" aria-hidden="true">
         <span className="cp-data-packet daylight" />
-        <svg viewBox="0 0 500 28" preserveAspectRatio="none" className="cp-top-bar-svg">
+        <svg viewBox="0 0 500 28" preserveAspectRatio="none" overflow="visible" className="cp-top-bar-svg">
           <rect x="0" y="0" width="500" height="3.5" fill={corpCyan} />
           <rect x="350" y="0" width="90" height="3.5" fill={corpCoral} />
-          {/* Precision ruler tick marks */}
           {[30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 470].map((x, idx) => (
             <line
               key={x}
@@ -699,30 +680,26 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
       {/* Clickable Bottom-Corner Clean-Corp Daylight Props */}
       {!hideCornerProps && (
         <div className="theme-corner-shelf">
-          {/* Bottom-Left: Minimalist Glass Daylight Skyline + Floating Holo-Satellite */}
           <button
             type="button"
-            className={`theme-prop-btn theme-prop-left ${leftBurst ? 'egg-burst' : ''}`}
+            className="theme-prop-btn theme-prop-left"
             onClick={triggerLeftEasterEgg}
             aria-label="Holo-Satellit scannen lassen"
             title="Tippen für Holo-Scan!"
           >
-            <svg width="66" height="62" viewBox="0 0 68 64" fill="none">
-              {leftBurst && (
-                <circle cx="34" cy="24" r="24" stroke={corpCyan} strokeWidth="2.2" fill="none" className="egg-ping-ring" />
+            <svg width="72" height="68" viewBox="-8 -8 84 78" fill="none" overflow="visible">
+              {leftEggKey > 0 && (
+                <circle key={`ping-${leftEggKey}`} cx="34" cy="14" r="22" stroke={corpCyan} strokeWidth="2.2" fill="none" className="egg-ping-ring" />
               )}
-              {/* Floating White/Cyan Holo-Satellite */}
-              <g className={leftBurst ? 'cp-holo-spin turbo' : undefined}>
+              <g key={`sat-${leftEggKey}`} className={leftEggKey > 0 ? 'egg-sat-spin' : undefined}>
                 <rect x="27" y="10" width="14" height="8" rx="2" fill="#ffffff" stroke={corpCyan} strokeWidth="1.7" />
                 <line x1="16" y1="14" x2="27" y2="14" stroke={corpCoral} strokeWidth="2.2" strokeLinecap="round" />
                 <line x1="41" y1="14" x2="52" y2="14" stroke={corpCoral} strokeWidth="2.2" strokeLinecap="round" />
                 <circle cx="34" cy="14" r="2" fill={corpCyan} />
               </g>
-              {/* Clean White Glass Towers */}
               <polygon points="10,60 10,32 22,26 22,60" fill="#ffffff" stroke={corpCyan} strokeWidth="1.8" strokeLinejoin="round" />
               <polygon points="24,60 24,22 40,22 40,60" fill="#f0f9ff" stroke={corpSlate} strokeWidth="1.8" strokeLinejoin="round" />
               <polygon points="42,60 42,34 56,28 56,60" fill="#ffffff" stroke={corpCyan} strokeWidth="1.8" strokeLinejoin="round" />
-              {/* Coral & Cyan Accent Strips */}
               <rect x="28" y="27" width="8" height="2.4" rx="1" fill={corpCoral} />
               <rect x="28" y="34" width="8" height="2.4" rx="1" fill={corpCyan} />
               <rect x="28" y="41" width="8" height="2.4" rx="1" fill={corpCyan} />
@@ -730,19 +707,16 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
             </svg>
           </button>
 
-          {/* Bottom-Right: Clean-Corp Cyber-Origami Crane / Holo-Cube */}
           <button
             type="button"
-            className={`theme-prop-btn theme-prop-right ${rightBurst ? 'egg-burst' : ''}`}
+            className="theme-prop-btn theme-prop-right"
             onClick={triggerRightEasterEgg}
             aria-label="Holo-Origami drehen"
             title="Tippen für Glitch-Spin!"
           >
-            <svg width="64" height="62" viewBox="0 0 68 64" fill="none">
-              <g className={rightBurst ? 'egg-origami-spin' : undefined}>
-                {/* Pedestal base */}
+            <svg width="70" height="68" viewBox="-6 -8 80 78" fill="none" overflow="visible">
+              <g key={`ori-${rightEggKey}`} className={rightEggKey > 0 ? 'egg-origami-spin' : undefined}>
                 <polygon points="18,54 34,48 50,54 34,60" fill="#ffffff" stroke={corpCyan} strokeWidth="1.8" strokeLinejoin="round" />
-                {/* Hovering Geometric Origami Crane */}
                 <polygon points="34,12 52,28 34,34 16,28" fill="#ffffff" stroke={corpCyan} strokeWidth="1.9" strokeLinejoin="round" />
                 <polygon points="34,12 44,24 34,34" fill="#e0f2fe" stroke={corpCyan} strokeWidth="1.3" strokeLinejoin="round" />
                 <polygon points="16,28 8,18 26,24" fill={corpCoral} fillOpacity="0.85" stroke={corpSlate} strokeWidth="1.3" strokeLinejoin="round" />
