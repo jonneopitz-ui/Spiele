@@ -1727,3 +1727,67 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   4. GLOBAL TOFU-FLUGZEUG ("Nicht vegan ist nicht ok!") & ADMIN TESTER
+   ========================================================================== */
+.tofu-plane-layer {
+  z-index: 56;
+}
+
+.motion-plane {
+  animation: visitorPlaneLtr linear 1 both;
+}
+
+.tofu-banner-wave {
+  transform-box: view-box;
+  transform-origin: 226px 32px;
+  animation: tofuBannerFlutter 1.9s ease-in-out infinite alternate;
+}
+
+.tofu-propeller-front {
+  transform-box: view-box;
+  transform-origin: 332px 33px;
+  animation: visitorAxialSpin 0.18s linear infinite;
+}
+
+.tofu-scarf-wave {
+  transform-box: view-box;
+  transform-origin: 277px 27px;
+  animation: tofuScarfWave 0.65s ease-in-out infinite alternate;
+}
+
+.tofu-jet-flame {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: tofuJetPulse 0.28s ease-in-out infinite alternate;
+}
+
+.admin-visitor-btn-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@keyframes visitorPlaneLtr {
+  0% { transform: translate3d(-390px, 6px, 0); }
+  25% { transform: translate3d(20vw, -4px, 0); }
+  50% { transform: translate3d(48vw, 4px, 0); }
+  75% { transform: translate3d(76vw, -3px, 0); }
+  100% { transform: translate3d(calc(100vw + 90px), 2px, 0); }
+}
+
+@keyframes tofuBannerFlutter {
+  0% { transform: rotate(-1.3deg) translateY(-1px); }
+  100% { transform: rotate(1.3deg) translateY(1.2px); }
+}
+
+@keyframes tofuScarfWave {
+  0% { transform: rotate(-7deg); }
+  100% { transform: rotate(8deg); }
+}
+
+@keyframes tofuJetPulse {
+  0% { transform: scaleX(0.84); opacity: 0.72; }
+  100% { transform: scaleX(1.16); opacity: 1; }
+}

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { DesignStyle } from '../core/cozyTheme';
 import { CozyLightsOverlay } from './CozyLightsOverlay';
-import { ThemeVisitorsLayer } from './ThemeVisitorsLayer';
 
 interface ThemeAmbientOverlayProps {
   designStyle: DesignStyle;
@@ -109,12 +108,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
             />
           ))}
         </div>
-
-        <ThemeVisitorsLayer
-          designStyle="steampunk"
-          resolvedTheme="dark"
-          paused={hideCornerProps}
-        />
 
         {/* Top Brass Pipe, Rivets & Edison Gaslamps */}
         <div className="sp-top-bar" aria-hidden="true">
@@ -327,12 +320,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           ))}
         </div>
 
-        <ThemeVisitorsLayer
-          designStyle="steampunk"
-          resolvedTheme="light"
-          paused={hideCornerProps}
-        />
-
         <div className="sp-top-bar" aria-hidden="true">
           <svg
             viewBox="0 0 500 40"
@@ -488,12 +475,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           ))}
         </div>
 
-        <ThemeVisitorsLayer
-          designStyle="cyberpunk"
-          resolvedTheme="dark"
-          paused={hideCornerProps}
-        />
-
         {!hideCornerProps && (
           <div className="cp-hud-frame" aria-hidden="true">
             <span className="cp-hud-corner tl" />
@@ -639,12 +620,6 @@ export const ThemeAmbientOverlay: React.FC<ThemeAmbientOverlayProps> = ({
           />
         ))}
       </div>
-
-      <ThemeVisitorsLayer
-        designStyle="cyberpunk"
-        resolvedTheme="light"
-        paused={hideCornerProps}
-      />
 
       {!hideCornerProps && (
         <div className="cp-hud-frame daylight" aria-hidden="true">

@@ -9,7 +9,9 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Plane,
   RefreshCw,
+  Sparkles,
   Shield,
   ShieldCheck,
   Trash2,
@@ -18,7 +20,17 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useDesign } from '../core/designContext';
 import { LEGACY_GROUP_DOC_ID } from '../core/firebase';
+import {
+  COZY_PILOT_ANIMALS,
+  VISITOR_CATALOG,
+  clearActiveVisitorNow,
+  getTofuPlaneVariantLabel,
+  triggerTofuPlaneNow,
+  triggerVisitorNow,
+  type CozyPilotAnimal,
+} from './ThemeVisitorsLayer';
 import type { TofuDesignId } from '../core/tofuShop';
 import {
   adminAdoptLegacyMainGroup,
@@ -96,6 +108,9 @@ export const SuperAdminCard: React.FC<SuperAdminCardProps> = ({
   const [renameDraft, setRenameDraft] = useState('');
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
+  const { designStyle, resolvedTheme } = useDesign();
+  const [showVisitorTester, setShowVisitorTester] = useState(false);
+  const [showAllVisitors, setShowAllVisitors] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'ok' | 'err';
@@ -834,6 +849,149 @@ export const SuperAdminCard: React.FC<SuperAdminCardProps> = ({
           })}
         </div>
       )}
+
+      {/* Admin-Only Test Lab: Tofu-Flugzeug & All Visitors */}
+      <div className="admin-group-box stack-xs">
+        <button
+          type="button"
+          className="admin-collapse-trigger"
+          onClick={() => setShowVisitorTester((v) => !v)}
+        >
+          <div className="player-ident">
+            <Plane size={15} />
+            <strong>Besucher &amp; Tofu-Flugzeug testen</strong>
+          </div>
+          <ChevronDown
+            size={15}
+            style={{
+              transform: showVisitorTester ? 'rotate(180deg)' : 'none',
+              transition: 'transform 0.16s ease',
+            }}
+          />
+        </button>
+
+        {showVisitorTester && (() => {
+          const currentThemeVisitors = VISITOR_CATALOG.filter(
+            (v) => v.style === designStyle && v.theme === resolvedTheme
+          );
+          const allGroups = [
+            'Steampunk · Werkstatt',
+            'Steampunk · Hextech',
+            'Cyberpunk · Night-City',
+            'Cyberpunk · Daylight',
+          ] as const;
+
+          return (
+            <div className="stack-sm" style={{ paddingTop: 6 }}>
+              <div className="stack-xs">
+                <div className="section-row-head">
+                  <span className="muted-xs">
+                    Aktuell: <strong>{getTofuPlaneVariantLabel(designStyle, resolvedTheme)}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="text-btn"
+                    onClick={() => clearActiveVisitorNow()}
+                  >
+                    Abbrechen
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm btn-full"
+                  onClick={() => triggerTofuPlaneNow()}
+                >
+                  <Plane size={15} />
+                  <span>Tofu-Flugzeug jetzt starten</span>
+                </button>
+
+                {designStyle === 'cozy' && (
+                  <div className="admin-visitor-btn-grid">
+                    {COZY_PILOT_ANIMALS.map((animal) => (
+                      <button
+                        key={animal.id}
+                        type="button"
+                        className="cozy-avatar-cat-pill"
+                        onClick={() =>
+                          triggerTofuPlaneNow(animal.id as CozyPilotAnimal)
+                        }
+                      >
+                        Pilot: {animal.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="stack-xs">
+                <span className="muted-xs">
+                  <Sparkles size={12} style={{ verticalAlign: '-2px' }} />{' '}
+                  Besucher im aktuellen Design:
+                </span>
+                {currentThemeVisitors.length > 0 ? (
+                  <div className="admin-visitor-btn-grid">
+                    {currentThemeVisitors.map((v) => (
+                      <button
+                        key={v.kind}
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ minHeight: 30, padding: '4px 9px', fontSize: '0.75rem' }}
+                        onClick={() => triggerVisitorNow(v.kind)}
+                      >
+                        <span>
+                          {v.label} ({v.weight}%)
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="muted-xs">
+                    Im Minimalistisch-/Cozy-Design fliegen keine regulären Theme-Besucher (nur das Tofu-Flugzeug alle 5 Min.).
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="text-btn"
+                style={{ alignSelf: 'flex-start', padding: 0 }}
+                onClick={() => setShowAllVisitors((v) => !v)}
+              >
+                {showAllVisitors
+                  ? 'Alle 18 Besucher ausblenden ▲'
+                  : 'Alle 18 Theme-Besucher testen ▼'}
+              </button>
+
+              {showAllVisitors && (
+                <div className="stack-sm">
+                  {allGroups.map((grpLabel) => (
+                    <div key={grpLabel} className="stack-xs">
+                      <span className="muted-xs" style={{ fontWeight: 700 }}>
+                        {grpLabel}
+                      </span>
+                      <div className="admin-visitor-btn-grid">
+                        {VISITOR_CATALOG.filter((v) => v.groupLabel === grpLabel).map(
+                          (v) => (
+                            <button
+                              key={v.kind}
+                              type="button"
+                              className="cozy-avatar-cat-pill"
+                              onClick={() => triggerVisitorNow(v.kind)}
+                            >
+                              {v.label} ({v.weight}%)
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </div>
 
       {feedback && (
         <div

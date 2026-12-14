@@ -4,6 +4,7 @@ import './cozy.css';
 import './themes.css';
 import { DesignPreviewBanner } from './components/DesignPreviewBanner';
 import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
+import { ThemeVisitorsLayer } from './components/ThemeVisitorsLayer';
 import { HomeView } from './components/HomeView';
 import { Layout, type NavTab } from './components/Layout';
 import { MatchHostBar } from './components/MatchHostBar';
@@ -739,6 +740,12 @@ export const App: React.FC = () => {
       />
     ) : null;
 
+  const themeVisitorsEnabled =
+    cozyLights &&
+    !isFullScreenFlow &&
+    (effectiveDesignStyle === 'steampunk' ||
+      effectiveDesignStyle === 'cyberpunk');
+
   const previewBanner = activePreview ? (
     <DesignPreviewBanner
       preview={activePreview}
@@ -765,6 +772,12 @@ export const App: React.FC = () => {
       resolvedTheme={effectiveResolvedTheme}
     >
       {ambientOverlay}
+      <ThemeVisitorsLayer
+        designStyle={effectiveDesignStyle}
+        resolvedTheme={effectiveResolvedTheme}
+        themeVisitorsEnabled={themeVisitorsEnabled}
+        isFullScreenFlow={isFullScreenFlow}
+      />
       {node}
       {previewBanner}
     </DesignProvider>
