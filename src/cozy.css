@@ -2075,3 +2075,418 @@
 :root[data-style='cozy'] .match-host-icon {
   border: 2px solid var(--cozy-outline);
 }
+
+/* ==========================================================================
+   BLACK-FOREST-TOFU-SHOP, NAMENFARBEN & COSMETICS (v2.0.2 — Minimal & Cozy)
+   ========================================================================== */
+
+/* Styled Player Name Colors (works in Light, Dark, Minimal & Cozy) */
+.tofu-name {
+  font-weight: 800;
+}
+
+.tofu-name-amber {
+  color: #b45309;
+}
+:root[data-theme='dark'] .tofu-name-amber {
+  color: #fbbf24;
+}
+
+.tofu-name-emerald {
+  color: #047857;
+}
+:root[data-theme='dark'] .tofu-name-emerald {
+  color: #34d399;
+}
+
+.tofu-name-berry {
+  color: #be123c;
+}
+:root[data-theme='dark'] .tofu-name-berry {
+  color: #fb7185;
+}
+
+.tofu-name-lavender {
+  color: #6d28d9;
+}
+:root[data-theme='dark'] .tofu-name-lavender {
+  color: #c4b5fd;
+}
+
+.tofu-name-brass {
+  background: linear-gradient(90deg, #92400e, #d97706, #b45309);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme='dark'] .tofu-name-brass {
+  background: linear-gradient(90deg, #f59e0b, #fef08a, #d97706);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tofu-name-cyber_cyan {
+  background: linear-gradient(90deg, #0284c7, #0891b2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme='dark'] .tofu-name-cyber_cyan {
+  background: linear-gradient(90deg, #22d3ee, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tofu-name-cyber_pink {
+  background: linear-gradient(90deg, #db2777, #7c3aed);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme='dark'] .tofu-name-cyber_pink {
+  background: linear-gradient(90deg, #f472b6, #c084fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tofu-name-rainbow {
+  background: linear-gradient(90deg, #db2777, #d97706, #059669, #2563eb, #7c3aed);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme='dark'] .tofu-name-rainbow {
+  background: linear-gradient(90deg, #f472b6, #fde047, #4ade80, #60a5fa, #c084fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Ensure readability on solid active primary pills/chips */
+.player-chip.selected .tofu-name,
+.cozy-avatar-tile.active .tofu-name {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: inherit !important;
+}
+
+/* Black-Forest-Tofu-Shop Layout */
+.tofu-player-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tofu-player-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tofu-player-pill.active {
+  border-color: var(--gold, #f59e0b);
+  background: color-mix(in srgb, var(--gold, #f59e0b) 18%, var(--surface-2, transparent));
+}
+
+.tofu-mini-bal {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: color-mix(in srgb, var(--gold, #f59e0b) 24%, transparent);
+  color: var(--text);
+}
+
+.tofu-wallet-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2, rgba(148, 163, 184, 0.1));
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.3));
+}
+
+.tofu-wallet-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.tofu-balance-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold, #f59e0b) 22%, var(--surface, transparent));
+  border: 1.5px solid var(--gold, #f59e0b);
+  font-size: 0.92rem;
+}
+
+.tofu-inline-bal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--gold, #f59e0b) 60%, transparent);
+  background: color-mix(in srgb, var(--gold, #f59e0b) 16%, transparent);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tofu-admin-bar {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold, #f59e0b) 14%, var(--surface-2, transparent));
+  border: 1.5px dashed var(--gold, #f59e0b);
+}
+
+.tofu-admin-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tofu-tabs button {
+  font-size: 0.76rem;
+  padding: 6px 4px;
+}
+
+.tofu-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.tofu-item-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 7px 9px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.32));
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.tofu-item-tile:active {
+  transform: translateY(1.5px);
+}
+
+.tofu-item-tile.hero-item {
+  grid-column: span 2;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #f472b6 14%, var(--surface-2, transparent)),
+    color-mix(in srgb, #facc15 14%, var(--surface-2, transparent))
+  );
+  border-color: color-mix(in srgb, #f472b6 65%, var(--border-strong, #eab308));
+}
+
+.tofu-item-tile.equipped {
+  border-color: var(--success, #22c55e);
+  background: color-mix(in srgb, var(--success, #22c55e) 14%, var(--surface-2, transparent));
+}
+
+.tofu-item-tile.locked {
+  opacity: 0.94;
+}
+
+.tofu-item-corner-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--gold, #f59e0b) 25%, var(--surface, #1e293b));
+  color: var(--text);
+}
+
+.tofu-item-preview {
+  position: relative;
+  display: inline-flex;
+  margin-top: 4px;
+}
+
+.tofu-lock-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface, #1e293b);
+  color: var(--gold, #f59e0b);
+  border: 1.5px solid var(--gold, #f59e0b);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tofu-item-title {
+  font-size: 0.77rem;
+  line-height: 1.15;
+}
+
+.tofu-price-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  background: var(--surface, rgba(15, 23, 42, 0.35));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+}
+
+.tofu-color-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tofu-color-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.3));
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.tofu-color-row.equipped {
+  border-color: var(--success, #22c55e);
+  background: color-mix(in srgb, var(--success, #22c55e) 12%, var(--surface-2, transparent));
+}
+
+.tofu-color-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tofu-color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.45));
+}
+
+.tofu-color-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tofu-color-preview-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tofu-inline-badge {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #3b82f6) 18%, transparent);
+  color: var(--text);
+}
+
+.tofu-design-card {
+  border-radius: 15px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+}
+
+.tofu-design-card.owned {
+  border-color: var(--success, #22c55e);
+}
+
+.tofu-design-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.tofu-design-body {
+  padding: 11px 13px 13px;
+}
+
+.cozy-avatar-tile.locked {
+  opacity: 0.78;
+}
+
+.admin-member-card {
+  padding: 8px 9px;
+  border-radius: 12px;
+  background: var(--surface, rgba(15, 23, 42, 0.35));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+}
+
+.admin-member-card .admin-member-row {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.admin-design-toggles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.25));
+}
+
+/* Cozy Theme Polish for Tofu Shop */
+:root[data-style='cozy'] .tofu-player-pill,
+:root[data-style='cozy'] .tofu-wallet-banner,
+:root[data-style='cozy'] .tofu-item-tile,
+:root[data-style='cozy'] .tofu-color-row,
+:root[data-style='cozy'] .tofu-design-card,
+:root[data-style='cozy'] .admin-member-card {
+  border: 2px solid var(--cozy-outline);
+  box-shadow: 0 2px 0 var(--cozy-shadow-color);
+}
+
+:root[data-style='cozy'] .tofu-balance-badge {
+  border: 2px solid var(--cozy-outline);
+  box-shadow: 0 2px 0 var(--cozy-shadow-color);
+}

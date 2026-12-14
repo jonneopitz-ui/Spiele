@@ -5,7 +5,9 @@ import type { DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
 import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
+import { getPlayerActiveFrame } from '../core/tofuShop';
 import { CozyAvatar } from './CozyAvatar';
+import { StyledPlayerName } from './StyledPlayerName';
 import { GameIcon } from './GameIcon';
 
 interface HomeViewProps {
@@ -98,12 +100,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             <span key={pid} className="cozy-inline-player-pill">
                               <CozyAvatar
                                 avatarId={getPlayerCozyAvatarId(pObj)}
+                                frameId={getPlayerActiveFrame(pObj)}
                                 fallbackName={pName}
                                 fallbackColor={pObj?.color}
                                 resolvedTheme={resolvedTheme}
                                 size={18}
                               />
-                              <span>{pName}</span>
+                              <StyledPlayerName player={pObj} name={pName} />
                             </span>
                           );
                         })}
@@ -203,12 +206,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             <span key={entry.id} className="cozy-mini-roster-item">
                               <CozyAvatar
                                 avatarId={getPlayerCozyAvatarId(entry.player)}
+                                frameId={getPlayerActiveFrame(entry.player)}
                                 fallbackName={entry.name}
                                 fallbackColor={entry.player?.color}
                                 resolvedTheme={resolvedTheme}
                                 size={16}
                               />
-                              <span>{entry.name}</span>
+                              <StyledPlayerName player={entry.player} name={entry.name} />
                             </span>
                           ))}
                         </span>

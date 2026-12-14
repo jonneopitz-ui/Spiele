@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { PlayerTofuCosmetics } from './tofuShop';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 
@@ -7,7 +8,10 @@ export interface Player {
   name: string;
   color: string;
   createdAt: number;
+  updatedAt?: number;
   archived?: boolean;
+  cozyAvatar?: string;
+  tofu?: PlayerTofuCosmetics;
 }
 
 export type MatchStatus = 'active' | 'finished';

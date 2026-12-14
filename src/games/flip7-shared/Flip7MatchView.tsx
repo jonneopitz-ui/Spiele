@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { GameIcon } from '../../components/GameIcon';
 import { CozyOnlyAvatar, PlayerAvatarDot } from '../../components/PlayerAvatarDot';
+import { StyledPlayerName } from '../../components/StyledPlayerName';
 import { ScoreLineChart } from '../../components/ScoreLineChart';
 import { useDesign } from '../../core/designContext';
 import { createId } from '../../core/db';
@@ -244,7 +245,7 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
                     color={color}
                     size={28}
                   />
-                  <strong>{name}</strong>
+                  <StyledPlayerName playerId={pid} players={players} name={name} as="strong" />
                   {isWinner && <Trophy size={15} className="gold-icon" />}
                 </div>
                 <div className="score-row-right">

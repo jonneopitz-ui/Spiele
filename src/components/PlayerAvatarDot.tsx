@@ -1,6 +1,7 @@
 import React from 'react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import { useDesign } from '../core/designContext';
+import { AVATAR_FRAME_MAP, getPlayerActiveFrame } from '../core/tofuShop';
 import type { Player } from '../core/types';
 import { CozyAvatar } from './CozyAvatar';
 
@@ -26,13 +27,16 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
   className = '',
 }) => {
   const { designStyle, resolvedTheme } = useDesign();
+  const resolvedPlayer =
+    player ??
+    (playerId && players ? players.find((p) => p.id === playerId) : undefined);
+  const activeFrame = getPlayerActiveFrame(resolvedPlayer);
 
   if (designStyle === 'cozy') {
-    const resolvedPlayer =
-      player ?? (playerId && players ? players.find((p) => p.id === playerId) : undefined);
     return (
       <CozyAvatar
         avatarId={getPlayerCozyAvatarId(resolvedPlayer)}
+        frameId={activeFrame}
         fallbackName={name}
         fallbackColor={resolvedPlayer?.color ?? color}
         resolvedTheme={resolvedTheme}
@@ -42,12 +46,21 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
     );
   }
 
+  const frameAccent = activeFrame
+    ? AVATAR_FRAME_MAP.get(activeFrame)?.accent
+    : undefined;
+
   if (minimalVariant === 'avatar-dot') {
     const initial = name.trim().slice(0, 1).toUpperCase() || '?';
     return (
       <span
         className={`avatar-dot ${className}`.trim()}
-        style={{ backgroundColor: color }}
+        style={{
+          backgroundColor: color,
+          ...(frameAccent
+            ? { boxShadow: `0 0 0 2.5px ${frameAccent}` }
+            : {}),
+        }}
       >
         {initial}
       </span>
@@ -57,7 +70,10 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
   return (
     <span
       className={`dot ${className}`.trim()}
-      style={{ backgroundColor: color }}
+      style={{
+        backgroundColor: color,
+        ...(frameAccent ? { boxShadow: `0 0 0 2px ${frameAccent}` } : {}),
+      }}
     />
   );
 };
@@ -85,11 +101,13 @@ export const CozyOnlyAvatar: React.FC<CozyOnlyAvatarProps> = ({
   if (designStyle !== 'cozy') return null;
 
   const resolvedPlayer =
-    player ?? (playerId && players ? players.find((p) => p.id === playerId) : undefined);
+    player ??
+    (playerId && players ? players.find((p) => p.id === playerId) : undefined);
 
   return (
     <CozyAvatar
       avatarId={getPlayerCozyAvatarId(resolvedPlayer)}
+      frameId={getPlayerActiveFrame(resolvedPlayer)}
       fallbackName={name}
       fallbackColor={resolvedPlayer?.color ?? color}
       resolvedTheme={resolvedTheme}

@@ -35,6 +35,7 @@ import {
   firebaseAuth,
   firestoreDb,
 } from './firebase';
+import { isValidTofuDesignId, type TofuDesignId } from './tofuShop';
 import type { Match, Player } from './types';
 
 export type CloudConnectionState = 'local' | 'syncing' | 'connected' | 'error';
@@ -70,6 +71,7 @@ export interface GroupMemberInfo {
   inviteCode?: string;
   joinedAt: number;
   lastSeenAt?: number;
+  unlockedDesigns?: TofuDesignId[];
 }
 
 const SAVED_GROUPS_KEY = 'spieleblock_saved_groups_v2';
@@ -590,9 +592,41 @@ export async function adminListGroupMembers(
       inviteCode: data.inviteCode,
       joinedAt: data.joinedAt ?? 0,
       lastSeenAt: data.lastSeenAt,
+      unlockedDesigns: Array.isArray(data.unlockedDesigns)
+        ? data.unlockedDesigns.filter(isValidTofuDesignId)
+        : [],
     });
   });
   return list.sort((a, b) => (b.lastSeenAt ?? b.joinedAt) - (a.lastSeenAt ?? a.joinedAt));
+}
+
+export async function adminSetMemberUnlockedDesigns(
+  groupId: string,
+  memberUid: string,
+  designs: TofuDesignId[]
+): Promise<void> {
+  const unique = Array.from(new Set(designs.filter(isValidTofuDesignId)));
+  await updateDoc(memberDocRef(groupId, memberUid), {
+    unlockedDesigns: unique,
+  });
+}
+
+export async function syncOwnUnlockedDesignsToGroup(
+  groupId: string,
+  designs: TofuDesignId[]
+): Promise<void> {
+  const user = firebaseAuth.currentUser;
+  if (!user || !groupId || groupId === LOCAL_WORKSPACE_ID) return;
+  const unique = Array.from(new Set(designs.filter(isValidTofuDesignId)));
+  try {
+    await updateDoc(memberDocRef(groupId, user.uid), {
+      uid: user.uid,
+      unlockedDesigns: unique,
+      lastSeenAt: Date.now(),
+    });
+  } catch {
+    // Ignore if admin has no member doc in this group or offline
+  }
 }
 
 export async function adminRotateGroupInviteCode(
@@ -865,15 +899,8 @@ export async function reconcileGroupWithCloud(groupId: string): Promise<{
 
   for (const [id, remotePlayer] of remotePlayerMap.entries()) {
     const local = localPlayerMap.get(id);
-    const localExt = local as
-      | (Player & { cozyAvatar?: string; updatedAt?: number })
-      | undefined;
-    const remoteExt = remotePlayer as Player & {
-      cozyAvatar?: string;
-      updatedAt?: number;
-    };
-    const localTs = localExt?.updatedAt ?? 0;
-    const remoteTs = remoteExt.updatedAt ?? 0;
+    const localTs = local?.updatedAt ?? 0;
+    const remoteTs = remotePlayer.updatedAt ?? 0;
 
     if (local && localTs > remoteTs) {
       await setDoc(playerDocRef(groupId, id), stripUndefined(local));
@@ -884,7 +911,8 @@ export async function reconcileGroupWithCloud(groupId: string): Promise<{
       local.name !== remotePlayer.name ||
       local.color !== remotePlayer.color ||
       Boolean(local.archived) !== Boolean(remotePlayer.archived) ||
-      localExt?.cozyAvatar !== remoteExt.cozyAvatar
+      local.cozyAvatar !== remotePlayer.cozyAvatar ||
+      JSON.stringify(local.tofu ?? null) !== JSON.stringify(remotePlayer.tofu ?? null)
     ) {
       await saveLocalPlayer(remotePlayer, groupId);
       pulledPlayers++;
@@ -965,6 +993,7 @@ export function startGroupRealtimeSync(options: {
   onSynced: (timestamp: number) => void;
   onError: (message: string) => void;
   onAccessRevoked: () => void;
+  onMemberDesignsUpdated?: (designs: TofuDesignId[]) => void;
 }): Unsubscribe {
   const { groupId, isSuperAdmin } = options;
   let active = true;
@@ -1036,7 +1065,7 @@ export function startGroupRealtimeSync(options: {
       handleErr
     );
 
-    // Watch own membership doc so server-side kick takes effect immediately
+    // Watch own membership doc for instant kick detection & Admin-granted Design unlocks
     if (!isSuperAdmin) {
       unsubMember = onSnapshot(
         memberDocRef(groupId, user.uid),
@@ -1044,6 +1073,15 @@ export function startGroupRealtimeSync(options: {
           if (!active) return;
           if (!snap.metadata.fromCache && !snap.exists()) {
             triggerRevoked();
+            return;
+          }
+          if (snap.exists() && options.onMemberDesignsUpdated) {
+            const data = snap.data() as Partial<GroupMemberInfo>;
+            if (Array.isArray(data.unlockedDesigns)) {
+              options.onMemberDesignsUpdated(
+                data.unlockedDesigns.filter(isValidTofuDesignId)
+              );
+            }
           }
         },
         handleErr

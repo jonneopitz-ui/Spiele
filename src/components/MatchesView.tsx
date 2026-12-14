@@ -7,6 +7,7 @@ import { computeCumulativeTotals, formatDateShort, getPlayerColor, getPlayerName
 import type { Match, Player } from '../core/types';
 import { GameIcon } from './GameIcon';
 import { CozyOnlyAvatar } from './PlayerAvatarDot';
+import { StyledPlayerName } from './StyledPlayerName';
 
 interface MatchesViewProps {
   matches: Match[];
@@ -185,7 +186,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           color={pColor}
                           size={18}
                         />
-                        <span>{pName}</span>
+                        <StyledPlayerName playerId={pid} players={players} name={pName} />
                         <strong className="mono">{totals[pid] ?? 0}</strong>
                       </span>
                     );

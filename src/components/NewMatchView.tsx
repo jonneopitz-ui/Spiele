@@ -14,7 +14,9 @@ import type { DesignStyle } from '../core/cozyTheme';
 import { createId, pickNextColor } from '../core/db';
 import { getGameModule } from '../core/registry';
 import type { Match, Player } from '../core/types';
+import { getPlayerActiveFrame } from '../core/tofuShop';
 import { CozyAvatar } from './CozyAvatar';
+import { StyledPlayerName } from './StyledPlayerName';
 import { GameIcon } from './GameIcon';
 
 interface NewMatchViewProps {
@@ -225,6 +227,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                   {isCozy ? (
                     <CozyAvatar
                       avatarId={getPlayerCozyAvatarId(p)}
+                      frameId={getPlayerActiveFrame(p)}
                       fallbackName={p.name}
                       fallbackColor={p.color}
                       resolvedTheme={resolvedTheme}
@@ -233,7 +236,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                   ) : (
                     <span className="dot" style={{ backgroundColor: p.color }} />
                   )}
-                  <span>{p.name}</span>
+                  <StyledPlayerName player={p} name={p.name} />
                   {selected && <Check size={14} />}
                 </button>
               );
@@ -260,6 +263,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                       {isCozy ? (
                         <CozyAvatar
                           avatarId={getPlayerCozyAvatarId(p)}
+                          frameId={getPlayerActiveFrame(p)}
                           fallbackName={pName}
                           fallbackColor={p?.color ?? '#0ea5e9'}
                           resolvedTheme={resolvedTheme}
@@ -271,7 +275,7 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                           style={{ backgroundColor: p?.color ?? '#0ea5e9' }}
                         />
                       )}
-                      <strong>{pName}</strong>
+                      <StyledPlayerName player={p} name={pName} as="strong" />
                     </div>
                     <div className="order-actions">
                       <button

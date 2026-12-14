@@ -31,6 +31,12 @@ import {
 } from './core/db';
 import { DesignProvider } from './core/designContext';
 import { canDeleteMatch, isMatchReadOnly } from './core/hostLock';
+import {
+  loadUnlockedDesigns,
+  mergeUnlockedDesigns,
+  saveUnlockedDesigns,
+  type TofuDesignId,
+} from './core/tofuShop';
 import { getGameModule } from './core/registry';
 import {
   createFriendGroup,
@@ -50,6 +56,7 @@ import {
   removeSavedGroup,
   startGroupRealtimeSync,
   subscribeAuthState,
+  syncOwnUnlockedDesignsToGroup,
   upsertSavedGroup,
   verifySuperAdminStatus,
   type CloudSyncStatus,
@@ -101,6 +108,9 @@ export const App: React.FC = () => {
   const [adminModeActive, setAdminModeActive] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
+  const [unlockedDesigns, setUnlockedDesigns] = useState<TofuDesignId[]>(() =>
+    loadUnlockedDesigns()
+  );
   const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null);
   const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
 
@@ -288,6 +298,10 @@ export const App: React.FC = () => {
             state: 'error',
             errorMessage: msg,
           }));
+        },
+        onMemberDesignsUpdated: (remoteDesigns) => {
+          if (cancelled) return;
+          setUnlockedDesigns(mergeUnlockedDesigns(remoteDesigns));
         },
         onAccessRevoked: () => {
           if (cancelled) return;
@@ -567,6 +581,30 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleUnlockDeviceDesign = useCallback(
+    async (designId: TofuDesignId) => {
+      const next = saveUnlockedDesigns([...loadUnlockedDesigns(), designId]);
+      setUnlockedDesigns(next);
+      if (activeWorkspaceId !== LOCAL_WORKSPACE_ID) {
+        await syncOwnUnlockedDesignsToGroup(activeWorkspaceId, next);
+      }
+    },
+    [activeWorkspaceId]
+  );
+
+  const handleRevokeDeviceDesign = useCallback(
+    async (designId: TofuDesignId) => {
+      const next = saveUnlockedDesigns(
+        loadUnlockedDesigns().filter((d) => d !== designId)
+      );
+      setUnlockedDesigns(next);
+      if (activeWorkspaceId !== LOCAL_WORKSPACE_ID) {
+        await syncOwnUnlockedDesignsToGroup(activeWorkspaceId, next);
+      }
+    },
+    [activeWorkspaceId]
+  );
+
   const handleQuickToggleTheme = () => {
     setThemePref(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
@@ -753,6 +791,10 @@ export const App: React.FC = () => {
           onDeletePlayer={handleDeletePlayer}
           designStyle={designStyle}
           resolvedTheme={resolvedTheme}
+          adminModeActive={adminModeActive}
+          unlockedDesigns={unlockedDesigns}
+          onUnlockDeviceDesign={handleUnlockDeviceDesign}
+          onRevokeDeviceDesign={handleRevokeDeviceDesign}
         />
       )}
       {activeTab === 'stats' && (
@@ -770,6 +812,11 @@ export const App: React.FC = () => {
           onDataImported={handleDataImported}
           matchesCount={matches.length}
           playersCount={players.length}
+          players={players}
+          onSavePlayer={handleSavePlayer}
+          unlockedDesigns={unlockedDesigns}
+          onUnlockDeviceDesign={handleUnlockDeviceDesign}
+          onRevokeDeviceDesign={handleRevokeDeviceDesign}
           activeWorkspaceId={activeWorkspaceId}
           savedGroups={savedGroups}
           syncStatus={syncStatus}

@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   COZY_AVATAR_MAP,
   type CozyAvatarId,
 } from '../core/cozyAvatars';
+import type { AvatarFrameId } from '../core/tofuShop';
 
 interface CozyAvatarProps {
   avatarId?: CozyAvatarId;
+  frameId?: AvatarFrameId;
   fallbackName?: string;
   fallbackColor?: string;
   resolvedTheme?: 'dark' | 'light';
@@ -633,11 +635,398 @@ function renderAvatarArtwork(id: CozyAvatarId): React.ReactNode {
           <path d="M22.8 25.2 Q24 26.6 25.2 25.2" stroke={INK} strokeWidth="1.5" strokeLinecap="round" fill="none" />
         </g>
       );
+
+    // ==================== LEGENDARY EINHORN (3 Tofu) ====================
+    case 'einhorn':
+      return (
+        <g>
+          {/* Pastel rainbow mane waves behind head */}
+          <path d="M12.5 23 C9 20 9.5 14 14.5 13.5 C16.5 13.3 18.5 15 18 18 Z" fill="#f472b6" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M11 29.5 C8 27 8.8 22 13.5 21.5 C15.8 21.3 17 23.5 16.5 26 Z" fill="#60a5fa" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M12.5 35.5 C10 33.8 10.5 29.8 14.5 29 C16.8 28.6 18 31 17 34 Z" fill="#a78bfa" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          {/* Cute white horse ears */}
+          <path d="M15.5 19 L14 11.5 L20.5 15.5 Z" fill="#ffffff" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M32.5 19 L34 11.5 L27.5 15.5 Z" fill="#ffffff" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M16.2 17 L15.4 13.5 L19 15.8 Z" fill="#fbcfe8" />
+          <path d="M31.8 17 L32.6 13.5 L29 15.8 Z" fill="#fbcfe8" />
+          {/* Golden spiral unicorn horn */}
+          <path d="M21 16.5 L24 5.8 L27 16.5 Z" fill="#facc15" stroke={INK} strokeWidth="2.1" strokeLinejoin="round" />
+          <path d="M22.4 13.2 L26 11.8 M23 9.8 L25.2 9" stroke="#b45309" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Chubby unicorn head */}
+          <ellipse cx="24.5" cy="26.2" rx="11.8" ry="11.2" fill="#fffdf9" stroke={INK} strokeWidth="2.3" />
+          {/* Soft blush muzzle */}
+          <ellipse cx="24.5" cy="31.4" rx="7.6" ry="4.8" fill="#fce7f3" />
+          {/* Forelock rainbow bang */}
+          <path d="M18.5 17.5 C21 14 27 13.8 29.8 18 C27.2 19.6 22 19.5 18.5 17.5 Z" fill="#fb7185" stroke={INK} strokeWidth="1.9" strokeLinejoin="round" />
+          <path d="M24 15.8 C27.2 15.2 31.2 17.2 31.8 20.5 C28.8 20.6 26 18.8 24 15.8 Z" fill="#34d399" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+          {/* Sparkly happy eyes & smile */}
+          <circle cx="20.2" cy="24.8" r="1.7" fill={INK} />
+          <circle cx="28.8" cy="24.8" r="1.7" fill={INK} />
+          <circle cx="19.6" cy="24.2" r="0.6" fill="#ffffff" />
+          <circle cx="28.2" cy="24.2" r="0.6" fill="#ffffff" />
+          <path d="M22.5 31 Q24.5 32.8 26.5 31" stroke={INK} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+          {/* Tiny sparkles */}
+          <path d="M37 11 L37.8 13.2 L40 14 L37.8 14.8 L37 17 L36.2 14.8 L34 14 L36.2 13.2 Z" fill="#facc15" />
+          <circle cx="11" cy="11.5" r="1.3" fill="#f472b6" />
+        </g>
+      );
+
+    // ==================== STEAMPUNK AVATARS (5) ====================
+    case 'sp_eule':
+      return (
+        <g>
+          {/* Brass ear tufts */}
+          <path d="M13 18 L11 10.5 L19 14.5 Z" fill="#b46b32" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M35 18 L37 10.5 L29 14.5 Z" fill="#b46b32" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          {/* Clockwork owl body */}
+          <ellipse cx="24" cy="26.5" rx="13.5" ry="12.5" fill="#d99a4e" stroke={INK} strokeWidth="2.3" />
+          {/* Belly brass plate with rivets */}
+          <ellipse cx="24" cy="32.5" rx="7.8" ry="5.5" fill="#f3d49f" stroke={INK} strokeWidth="1.8" />
+          <circle cx="20.5" cy="32.5" r="0.9" fill="#8b4d22" />
+          <circle cx="27.5" cy="32.5" r="0.9" fill="#8b4d22" />
+          {/* Big brass aviator goggles */}
+          <circle cx="18.2" cy="22.8" r="5.4" fill="#c77d38" stroke={INK} strokeWidth="2.2" />
+          <circle cx="29.8" cy="22.8" r="5.4" fill="#c77d38" stroke={INK} strokeWidth="2.2" />
+          <circle cx="18.2" cy="22.8" r="3.4" fill="#9de3ea" stroke={INK} strokeWidth="1.5" />
+          <circle cx="29.8" cy="22.8" r="3.4" fill="#9de3ea" stroke={INK} strokeWidth="1.5" />
+          <circle cx="18.2" cy="22.8" r="1.4" fill={INK} />
+          <circle cx="29.8" cy="22.8" r="1.4" fill={INK} />
+          <line x1="23.5" y1="22.8" x2="24.5" y2="22.8" stroke={INK} strokeWidth="2.4" />
+          {/* Beak */}
+          <polygon points="24,29.5 21.8,26.2 26.2,26.2" fill="#e59a2e" stroke={INK} strokeWidth="1.7" strokeLinejoin="round" />
+        </g>
+      );
+
+    case 'sp_zylinder':
+      return (
+        <g>
+          {/* Decorative brass gear tucked into hatband */}
+          <circle cx="34.5" cy="23.5" r="5" fill="#eab354" stroke={INK} strokeWidth="2" />
+          <circle cx="34.5" cy="23.5" r="1.8" fill="#7c4a26" />
+          {/* Tall leather top hat crown */}
+          <path d="M14.5 31 L16 12.5 C16.2 10.8 31.8 10.8 32 12.5 L33.5 31 Z" fill="#6b442a" stroke={INK} strokeWidth="2.3" strokeLinejoin="round" />
+          {/* Copper hat band */}
+          <path d="M14.8 25.5 H33.2 L33.5 31 H14.5 Z" fill="#c97d3b" stroke={INK} strokeWidth="2" />
+          {/* Wide curved brim */}
+          <ellipse cx="24" cy="32.5" rx="16" ry="4.4" fill="#5a3822" stroke={INK} strokeWidth="2.3" />
+          {/* Steampunk goggles resting on hat */}
+          <circle cx="19.5" cy="25.5" r="4.3" fill="#e3a64b" stroke={INK} strokeWidth="2" />
+          <circle cx="28.5" cy="25.5" r="4.3" fill="#e3a64b" stroke={INK} strokeWidth="2" />
+          <circle cx="19.5" cy="25.5" r="2.4" fill="#8fd6df" stroke={INK} strokeWidth="1.4" />
+          <circle cx="28.5" cy="25.5" r="2.4" fill="#8fd6df" stroke={INK} strokeWidth="1.4" />
+          {/* Tiny reflection */}
+          <circle cx="18.6" cy="24.6" r="0.8" fill="#ffffff" />
+          <circle cx="27.6" cy="24.6" r="0.8" fill="#ffffff" />
+        </g>
+      );
+
+    case 'sp_zeppelin':
+      return (
+        <g>
+          {/* Tail fins */}
+          <path d="M11 19 L7.5 13 L15 16.5 Z" fill="#b45f32" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M11 26 L7.5 31 L15 27.5 Z" fill="#b45f32" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          {/* Airship hull */}
+          <ellipse cx="24.5" cy="22" rx="15" ry="9.2" fill="#e2b478" stroke={INK} strokeWidth="2.3" />
+          {/* Hull brass stripes */}
+          <path d="M11 22 H38.8" stroke="#9e5a2b" strokeWidth="2.2" />
+          <path d="M21 13.2 C19.5 18 19.5 26 21 30.8" stroke="#9e5a2b" strokeWidth="1.6" fill="none" />
+          <path d="M29 13.4 C30.5 18 30.5 26 29 30.6" stroke="#9e5a2b" strokeWidth="1.6" fill="none" />
+          {/* Suspension cables */}
+          <line x1="20" y1="30.5" x2="21" y2="34.5" stroke={INK} strokeWidth="1.7" />
+          <line x1="29" y1="30.5" x2="28" y2="34.5" stroke={INK} strokeWidth="1.7" />
+          {/* Gondola */}
+          <rect x="18.5" y="34" width="12" height="5.5" rx="2.5" fill="#7c4a26" stroke={INK} strokeWidth="2.1" />
+          <circle cx="22.5" cy="36.8" r="1.1" fill="#fde047" />
+          <circle cx="26.5" cy="36.8" r="1.1" fill="#fde047" />
+          {/* Nose cap */}
+          <circle cx="38.5" cy="22" r="2.2" fill="#d98a38" stroke={INK} strokeWidth="1.8" />
+        </g>
+      );
+
+    case 'sp_kompass':
+      return (
+        <g>
+          {/* Top pocket-watch ring */}
+          <circle cx="24" cy="8.5" r="3.2" fill="none" stroke="#c98532" strokeWidth="2.4" />
+          <rect x="21.6" y="10.2" width="4.8" height="3.2" rx="1" fill="#c98532" stroke={INK} strokeWidth="1.8" />
+          {/* Brass compass casing */}
+          <circle cx="24" cy="26" r="13.5" fill="#d99a44" stroke={INK} strokeWidth="2.4" />
+          <circle cx="24" cy="26" r="10.2" fill="#fdf3dc" stroke={INK} strokeWidth="1.8" />
+          {/* Cardinal ticks */}
+          <line x1="24" y1="17" x2="24" y2="19.5" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="24" y1="32.5" x2="24" y2="35" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="15" y1="26" x2="17.5" y2="26" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="30.5" y1="26" x2="33" y2="26" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+          {/* Compass needle (North red, South dark teal) */}
+          <polygon points="24,18.2 26.8,26 24,27.5 21.2,26" fill="#dc4c3e" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+          <polygon points="24,33.8 26.8,26 24,24.5 21.2,26" fill="#336b78" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+          <circle cx="24" cy="26" r="2" fill="#facc15" stroke={INK} strokeWidth="1.5" />
+        </g>
+      );
+
+    case 'sp_roboter':
+      return (
+        <g>
+          {/* Steam puffs from top chimney */}
+          <circle cx="29" cy="8.5" r="2.2" fill="#fffaf0" stroke={INK} strokeWidth="1.4" />
+          <circle cx="33" cy="6.8" r="1.5" fill="#fffaf0" stroke={INK} strokeWidth="1.2" />
+          <rect x="22" y="10" width="4" height="5" rx="1.2" fill="#b4632c" stroke={INK} strokeWidth="1.9" />
+          {/* Side brass gear ears */}
+          <circle cx="10.5" cy="25.5" r="3.5" fill="#e29e44" stroke={INK} strokeWidth="2" />
+          <circle cx="37.5" cy="25.5" r="3.5" fill="#e29e44" stroke={INK} strokeWidth="2" />
+          {/* Copper robot head */}
+          <rect x="12.5" y="14.5" width="23" height="22" rx="6" fill="#cf8646" stroke={INK} strokeWidth="2.4" />
+          {/* Rivets */}
+          <circle cx="15.5" cy="17.5" r="1" fill="#6b3a1b" />
+          <circle cx="32.5" cy="17.5" r="1" fill="#6b3a1b" />
+          {/* Glowing warm lantern eyes */}
+          <circle cx="19.5" cy="24.2" r="3.5" fill="#fef08a" stroke={INK} strokeWidth="1.9" />
+          <circle cx="28.5" cy="24.2" r="3.5" fill="#fef08a" stroke={INK} strokeWidth="1.9" />
+          <circle cx="19.5" cy="24.2" r="1.2" fill={INK} />
+          <circle cx="28.5" cy="24.2" r="1.2" fill={INK} />
+          {/* Speaker grille smile */}
+          <rect x="18" y="30.2" width="12" height="3.8" rx="1.8" fill="#5c331c" />
+          <line x1="21" y1="30.6" x2="21" y2="33.6" stroke="#f3c677" strokeWidth="1.3" />
+          <line x1="24" y1="30.6" x2="24" y2="33.6" stroke="#f3c677" strokeWidth="1.3" />
+          <line x1="27" y1="30.6" x2="27" y2="33.6" stroke="#f3c677" strokeWidth="1.3" />
+        </g>
+      );
+
+    // ==================== CYBERPUNK AVATARS (5) ====================
+    case 'cp_katze':
+      return (
+        <g>
+          {/* Cyber cat ears with neon inner glow */}
+          <path d="M12.5 21 L12 10.5 L20.5 16 Z" fill="#1e1b3a" stroke="#22d3ee" strokeWidth="2.1" strokeLinejoin="round" />
+          <path d="M35.5 21 L36 10.5 L27.5 16 Z" fill="#1e1b3a" stroke="#f43f8e" strokeWidth="2.1" strokeLinejoin="round" />
+          <path d="M14.2 18.2 L14 13.5 L18 16 Z" fill="#22d3ee" />
+          <path d="M33.8 18.2 L34 13.5 L30 16 Z" fill="#f43f8e" />
+          {/* Dark cyber cat face */}
+          <ellipse cx="24" cy="26.5" rx="13.5" ry="11.8" fill="#252147" stroke="#0f172a" strokeWidth="2.2" />
+          {/* Neon visor shades across eyes */}
+          <path d="M12.5 22.5 H35.5 L33.5 27.8 H14.5 Z" fill="#06b6d4" stroke="#0f172a" strokeWidth="1.9" strokeLinejoin="round" />
+          <path d="M15.5 25.1 H22 M26 25.1 H32.5" stroke="#ffffff" strokeWidth="1.7" strokeLinecap="round" />
+          {/* Cute glowing pink cat mouth */}
+          <path d="M21 31.5 Q22.5 33.2 24 31.4 Q25.5 33.2 27 31.5" stroke="#f472b6" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          {/* Neon whiskers */}
+          <line x1="8.5" y1="29" x2="13.5" y2="29.5" stroke="#22d3ee" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="39.5" y1="29" x2="34.5" y2="29.5" stroke="#f43f8e" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'cp_visor':
+      return (
+        <g>
+          {/* Futuristic helmet dome */}
+          <path d="M11 27 C11 16 16.5 11 24 11 C31.5 11 37 16 37 27 L35 36.5 H13 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="2.3" strokeLinejoin="round" />
+          {/* Magenta crest stripe */}
+          <path d="M22.2 11.2 H25.8 L25.2 19.5 H22.8 Z" fill="#ec4899" />
+          {/* Wide glowing cyan HUD visor */}
+          <path d="M12.5 21.5 C16.5 19.5 31.5 19.5 35.5 21.5 L34.2 29 C30 30.8 18 30.8 13.8 29 Z" fill="#22d3ee" stroke="#0f172a" strokeWidth="2" strokeLinejoin="round" />
+          {/* HUD scanlines inside visor */}
+          <line x1="16.5" y1="24.5" x2="24" y2="24.5" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="27" y1="24.5" x2="31.5" y2="24.5" stroke="#ec4899" strokeWidth="2" strokeLinecap="round" />
+          {/* Chin vent */}
+          <path d="M19 33.5 H29" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'cp_shiba':
+      return (
+        <g>
+          {/* Pointy Shiba ears */}
+          <path d="M12.5 21 L12 11 L20.5 16 Z" fill="#f59e0b" stroke="#0f172a" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M35.5 21 L36 11 L27.5 16 Z" fill="#f59e0b" stroke="#0f172a" strokeWidth="2.2" strokeLinejoin="round" />
+          {/* Head */}
+          <ellipse cx="24" cy="26.5" rx="13.5" ry="11.8" fill="#fbbf24" stroke="#0f172a" strokeWidth="2.3" />
+          {/* Cream Shiba cheeks */}
+          <path d="M12 28 C16 25 20.5 27 24 27 C27.5 27 32 25 36 28 C35 34.5 30 38 24 38 C18 38 13 34.5 12 28 Z" fill="#fef3c7" />
+          {/* Cyber neon magenta sunglasses */}
+          <rect x="13" y="21" width="9.5" height="5.8" rx="2" fill="#ec4899" stroke="#0f172a" strokeWidth="1.9" />
+          <rect x="25.5" y="21" width="9.5" height="5.8" rx="2" fill="#06b6d4" stroke="#0f172a" strokeWidth="1.9" />
+          <line x1="22.5" y1="23.5" x2="25.5" y2="23.5" stroke="#0f172a" strokeWidth="2" />
+          <line x1="15" y1="23.4" x2="18.5" y2="23.4" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="27.5" y1="23.4" x2="31" y2="23.4" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Nose & happy Shiba grin */}
+          <ellipse cx="24" cy="29.6" rx="2.1" ry="1.5" fill="#0f172a" />
+          <path d="M21.2 32.5 Q22.6 34 24 32.3 Q25.4 34 26.8 32.5" stroke="#0f172a" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+        </g>
+      );
+
+    case 'cp_ramen':
+      return (
+        <g>
+          {/* Neon chopsticks */}
+          <line x1="14" y1="12" x2="38" y2="17" stroke="#22d3ee" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="16" y1="9" x2="39" y2="14.5" stroke="#f43f8e" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Glowing steam */}
+          <path d="M18 19 C16.5 16.5 19.5 15 18 13" stroke="#a855f7" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <path d="M25 18.5 C23.5 16 26.5 14.5 25 12.5" stroke="#22d3ee" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          {/* Ramen noodles & toppings */}
+          <ellipse cx="24" cy="24" rx="13" ry="4.6" fill="#fde047" stroke="#0f172a" strokeWidth="2" />
+          <circle cx="19" cy="22.8" r="3" fill="#ffffff" stroke="#ec4899" strokeWidth="1.5" />
+          <circle cx="19" cy="22.8" r="1.1" fill="#ec4899" />
+          <ellipse cx="29" cy="22.5" rx="3.2" ry="2.2" fill="#f97316" stroke="#0f172a" strokeWidth="1.5" />
+          {/* Cyber ramen bowl */}
+          <path d="M10.5 24 H37.5 C37 33.5 31.8 38.5 24 38.5 C16.2 38.5 11 33.5 10.5 24 Z" fill="#1e1b4b" stroke="#0f172a" strokeWidth="2.3" strokeLinejoin="round" />
+          {/* Neon stripe & smile on bowl */}
+          <path d="M13 28.5 H35" stroke="#ec4899" strokeWidth="2.1" strokeLinecap="round" />
+          <circle cx="20.5" cy="32.8" r="1.3" fill="#22d3ee" />
+          <circle cx="27.5" cy="32.8" r="1.3" fill="#22d3ee" />
+          <path d="M22.5 34.8 Q24 36.2 25.5 34.8" stroke="#22d3ee" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+        </g>
+      );
+
+    case 'cp_drache':
+      return (
+        <g>
+          {/* Glowing cyber horns */}
+          <path d="M16 17 L10.5 9 L19.5 14 Z" fill="#ec4899" stroke="#0f172a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M32 17 L37.5 9 L28.5 14 Z" fill="#ec4899" stroke="#0f172a" strokeWidth="2" strokeLinejoin="round" />
+          {/* Holographic dragon head */}
+          <path d="M13 22 C13 15.5 17.8 13 24 13 C30.2 13 35 15.5 35 22 L33.5 32.5 C32 37 28.5 39 24 39 C19.5 39 16 37 14.5 32.5 Z" fill="#0e7490" stroke="#0f172a" strokeWidth="2.3" strokeLinejoin="round" />
+          {/* Neon cyan ridge markings */}
+          <path d="M24 13.5 V20" stroke="#67e8f9" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M16 28.5 L19 31.5 M32 28.5 L29 31.5" stroke="#22d3ee" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Sharp glowing amber/pink eyes */}
+          <polygon points="16.5,23 22,24.8 17.5,26.8" fill="#facc15" stroke="#0f172a" strokeWidth="1.4" strokeLinejoin="round" />
+          <polygon points="31.5,23 26,24.8 30.5,26.8" fill="#facc15" stroke="#0f172a" strokeWidth="1.4" strokeLinejoin="round" />
+          {/* Cute little dragon nostrils & fang smile */}
+          <circle cx="21.5" cy="31.2" r="1.1" fill="#67e8f9" />
+          <circle cx="26.5" cy="31.2" r="1.1" fill="#67e8f9" />
+          <path d="M19.5 34.8 Q24 36.8 28.5 34.8" stroke="#67e8f9" strokeWidth="1.7" strokeLinecap="round" fill="none" />
+        </g>
+      );
+  }
+}
+
+function renderAvatarFrameOverlay(
+  frameId: AvatarFrameId | undefined,
+  gradPrefix: string
+): React.ReactNode {
+  if (!frameId) return null;
+
+  switch (frameId) {
+    case 'gold':
+      return (
+        <g pointerEvents="none">
+          <defs>
+            <linearGradient id={`${gradPrefix}-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fef08a" />
+              <stop offset="50%" stopColor="#eab308" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="22.2" fill="none" stroke={`url(#${gradPrefix}-gold)`} strokeWidth="3.4" />
+          <circle cx="24" cy="24" r="19.6" fill="none" stroke="#fef9c3" strokeWidth="0.9" opacity="0.85" />
+          <path d="M39.5 6.5 L40.3 8.8 L42.6 9.6 L40.3 10.4 L39.5 12.7 L38.7 10.4 L36.4 9.6 L38.7 8.8 Z" fill="#fef08a" stroke="#a16207" strokeWidth="0.7" />
+        </g>
+      );
+
+    case 'moss':
+      return (
+        <g pointerEvents="none">
+          <circle cx="24" cy="24" r="22.2" fill="none" stroke="#3f8f4d" strokeWidth="3.2" />
+          <path d="M9 11 C11 7.5 15 8 15.5 11.2 C12.5 12.6 10 12.4 9 11 Z" fill="#86efac" stroke="#166534" strokeWidth="1.1" />
+          <path d="M39 11 C37 7.5 33 8 32.5 11.2 C35.5 12.6 38 12.4 39 11 Z" fill="#4ade80" stroke="#166534" strokeWidth="1.1" />
+          <path d="M9.5 37.5 C11.5 40.5 15 40 15.5 37 C12.8 35.8 10.5 36.2 9.5 37.5 Z" fill="#4ade80" stroke="#166534" strokeWidth="1.1" />
+          <circle cx="15.5" cy="9.5" r="1.5" fill="#ef4444" />
+          <circle cx="33.5" cy="39" r="1.5" fill="#ef4444" />
+        </g>
+      );
+
+    case 'rose':
+      return (
+        <g pointerEvents="none">
+          <circle cx="24" cy="24" r="22.2" fill="none" stroke="#f472b6" strokeWidth="3.1" />
+          <circle cx="24" cy="24" r="19.8" fill="none" stroke="#fbcfe8" strokeWidth="0.9" strokeDasharray="3 2.5" />
+          <g transform="translate(38 10)">
+            <circle cx="0" cy="-2.2" r="2" fill="#fbcfe8" stroke="#be185d" strokeWidth="0.8" />
+            <circle cx="2.1" cy="0.8" r="2" fill="#f9a8d4" stroke="#be185d" strokeWidth="0.8" />
+            <circle cx="-2.1" cy="0.8" r="2" fill="#f9a8d4" stroke="#be185d" strokeWidth="0.8" />
+            <circle cx="0" cy="0" r="1.1" fill="#fde047" />
+          </g>
+          <circle cx="10" cy="38" r="2.2" fill="#fbcfe8" stroke="#be185d" strokeWidth="0.8" />
+        </g>
+      );
+
+    case 'steampunk_gear':
+      return (
+        <g pointerEvents="none">
+          <circle cx="24" cy="24" r="22.3" fill="none" stroke="#b4692c" strokeWidth="3.4" />
+          <circle cx="24" cy="24" r="22.3" fill="none" stroke="#eab354" strokeWidth="3.6" strokeDasharray="3.4 4.8" />
+          <circle cx="24" cy="24" r="19.6" fill="none" stroke="#5c3317" strokeWidth="1.1" />
+          <circle cx="24" cy="2.6" r="1.3" fill="#fef08a" stroke="#5c3317" strokeWidth="0.7" />
+          <circle cx="24" cy="45.4" r="1.3" fill="#fef08a" stroke="#5c3317" strokeWidth="0.7" />
+          <circle cx="2.6" cy="24" r="1.3" fill="#fef08a" stroke="#5c3317" strokeWidth="0.7" />
+          <circle cx="45.4" cy="24" r="1.3" fill="#fef08a" stroke="#5c3317" strokeWidth="0.7" />
+        </g>
+      );
+
+    case 'cyber_neon':
+      return (
+        <g pointerEvents="none">
+          <defs>
+            <linearGradient id={`${gradPrefix}-cyber`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#22d3ee" />
+              <stop offset="50%" stopColor="#818cf8" />
+              <stop offset="100%" stopColor="#ec4899" />
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="22.2" fill="none" stroke={`url(#${gradPrefix}-cyber)`} strokeWidth="3.4" />
+          <circle cx="24" cy="24" r="19.7" fill="none" stroke="#67e8f9" strokeWidth="1" strokeDasharray="6 4" />
+          <path d="M5 13 L8 8 L13 5" fill="none" stroke="#22d3ee" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M43 35 L40 40 L35 43" fill="none" stroke="#ec4899" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'prism':
+      return (
+        <g pointerEvents="none">
+          <defs>
+            <linearGradient id={`${gradPrefix}-prism`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f472b6" />
+              <stop offset="28%" stopColor="#facc15" />
+              <stop offset="56%" stopColor="#34d399" />
+              <stop offset="80%" stopColor="#60a5fa" />
+              <stop offset="100%" stopColor="#a855f7" />
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="22.2" fill="none" stroke={`url(#${gradPrefix}-prism)`} strokeWidth="3.5" />
+          <path d="M9.5 7 L10.2 9 L12.2 9.7 L10.2 10.4 L9.5 12.4 L8.8 10.4 L6.8 9.7 L8.8 9 Z" fill="#fef08a" />
+          <path d="M39 36 L39.7 37.8 L41.5 38.5 L39.7 39.2 L39 41 L38.3 39.2 L36.5 38.5 L38.3 37.8 Z" fill="#f472b6" />
+        </g>
+      );
+
+    case 'tofu_crown':
+      return (
+        <g pointerEvents="none">
+          <defs>
+            <linearGradient id={`${gradPrefix}-crown`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fde047" />
+              <stop offset="50%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="22.2" fill="none" stroke={`url(#${gradPrefix}-crown)`} strokeWidth="3.6" />
+          {/* Little royal crown perched at the top */}
+          <path
+            d="M16.5 7.5 L18 2.2 L21.5 5.2 L24 1.2 L26.5 5.2 L30 2.2 L31.5 7.5 Z"
+            fill="#facc15"
+            stroke="#78350f"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <circle cx="24" cy="5.3" r="1.1" fill="#ec4899" />
+        </g>
+      );
   }
 }
 
 export const CozyAvatar: React.FC<CozyAvatarProps> = ({
   avatarId,
+  frameId,
   fallbackName = '?',
   fallbackColor = '#94a3b8',
   resolvedTheme = 'light',
@@ -645,26 +1034,46 @@ export const CozyAvatar: React.FC<CozyAvatarProps> = ({
   className = '',
   title,
 }) => {
+  const reactId = useId();
+  const gradPrefix = reactId.replace(/[^a-zA-Z0-9_-]/g, '');
   const def = avatarId ? COZY_AVATAR_MAP.get(avatarId) : undefined;
   const ringColor = resolvedTheme === 'dark' ? '#966b58' : '#582b27';
 
   if (!def) {
     const initial = fallbackName.trim().slice(0, 1).toUpperCase() || '?';
     return (
-      <span
-        className={`cozy-avatar-fallback ${className}`.trim()}
-        title={title ?? fallbackName}
-        style={{
-          width: size,
-          height: size,
-          fontSize: Math.max(11, Math.round(size * 0.44)),
-          backgroundColor: fallbackColor,
-          borderColor: ringColor,
-        }}
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`cozy-avatar-svg ${className}`.trim()}
+        role={title ? 'img' : undefined}
+        aria-label={title}
         aria-hidden={!title}
       >
-        {initial}
-      </span>
+        <circle
+          cx="24"
+          cy="24"
+          r="21.5"
+          fill={fallbackColor}
+          stroke={frameId ? 'none' : ringColor}
+          strokeWidth={frameId ? 0 : 2.8}
+        />
+        <text
+          x="24"
+          y="25.5"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#ffffff"
+          fontWeight="800"
+          fontSize="20"
+          fontFamily="inherit"
+        >
+          {initial}
+        </text>
+        {renderAvatarFrameOverlay(frameId, gradPrefix)}
+      </svg>
     );
   }
 
@@ -684,12 +1093,13 @@ export const CozyAvatar: React.FC<CozyAvatarProps> = ({
       <circle
         cx="24"
         cy="24"
-        r="22"
+        r="21.5"
         fill={bg}
-        stroke={ringColor}
-        strokeWidth="2.8"
+        stroke={frameId ? 'none' : ringColor}
+        strokeWidth={frameId ? 0 : 2.8}
       />
       {renderAvatarArtwork(def.id)}
+      {renderAvatarFrameOverlay(frameId, gradPrefix)}
     </svg>
   );
 };

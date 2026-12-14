@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import {
   Check,
   Edit3,
+  Lock,
   Shuffle,
   Sparkles,
+  Store,
   Trash2,
   UserPlus,
   X,
@@ -13,6 +15,7 @@ import {
   COZY_AVATAR_CATEGORIES,
   COZY_AVATAR_MAP,
   getPlayerCozyAvatarId,
+  isAvatarUnlockedForPlayer,
   pickRandomCozyAvatarId,
   withPlayerCozyAvatar,
   type CozyAvatarCategory,
@@ -20,8 +23,24 @@ import {
 } from '../core/cozyAvatars';
 import type { DesignStyle } from '../core/cozyTheme';
 import { PLAYER_COLORS, createId, pickNextColor } from '../core/db';
+import {
+  AVATAR_FRAMES,
+  NAME_COLORS,
+  equipPlayerFrame,
+  equipPlayerNameColor,
+  getPlayerActiveFrame,
+  getPlayerActiveNameColor,
+  getPlayerTofuBalance,
+  isFrameUnlockedForPlayer,
+  isNameColorUnlockedForPlayer,
+  type AvatarFrameId,
+  type NameColorId,
+  type TofuDesignId,
+} from '../core/tofuShop';
 import type { Match, Player } from '../core/types';
 import { CozyAvatar } from './CozyAvatar';
+import { StyledPlayerName } from './StyledPlayerName';
+import { BlackForestTofuIcon, TofuShopCard } from './TofuShopCard';
 
 interface PlayersViewProps {
   players: Player[];
@@ -30,7 +49,13 @@ interface PlayersViewProps {
   onDeletePlayer: (id: string) => Promise<void>;
   designStyle?: DesignStyle;
   resolvedTheme?: 'dark' | 'light';
+  adminModeActive?: boolean;
+  unlockedDesigns?: TofuDesignId[];
+  onUnlockDeviceDesign?: (designId: TofuDesignId) => Promise<void>;
+  onRevokeDeviceDesign?: (designId: TofuDesignId) => Promise<void>;
 }
+
+type CustomizeTab = 'avatar' | 'frame' | 'color';
 
 export const PlayersView: React.FC<PlayersViewProps> = ({
   players,
@@ -39,6 +64,10 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
   onDeletePlayer,
   designStyle = 'minimal',
   resolvedTheme = 'dark',
+  adminModeActive = false,
+  unlockedDesigns = [],
+  onUnlockDeviceDesign,
+  onRevokeDeviceDesign,
 }) => {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -48,11 +77,20 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
     undefined
   );
 
-  // Quick inline avatar picker state (Cozy mode only)
-  const [avatarPickerId, setAvatarPickerId] = useState<string | null>(null);
+  // Quick inline customizer (Avatar + Frame + Name Color)
+  const [customizerPlayerId, setCustomizerPlayerId] = useState<string | null>(
+    null
+  );
+  const [customizerTab, setCustomizerTab] = useState<CustomizeTab>('avatar');
   const [avatarCategory, setAvatarCategory] =
     useState<CozyAvatarCategory>('all');
-  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [savingCosmetic, setSavingCosmetic] = useState(false);
+
+  // Inline Black-Forest-Tofu-Shop drawer
+  const [showShop, setShowShop] = useState(false);
+  const [shopFocusPlayerId, setShopFocusPlayerId] = useState<string | null>(
+    null
+  );
 
   const isCozy = designStyle === 'cozy';
 
@@ -60,6 +98,12 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
     avatarCategory === 'all'
       ? COZY_AVATARS
       : COZY_AVATARS.filter((a) => a.category === avatarCategory);
+
+  const openShopFor = (playerId?: string) => {
+    setShopFocusPlayerId(playerId ?? null);
+    setShowShop(true);
+    setCustomizerPlayerId(null);
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +120,7 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
   };
 
   const startEdit = (p: Player) => {
-    setAvatarPickerId(null);
+    setCustomizerPlayerId(null);
     setEditingId(p.id);
     setEditName(p.name);
     setEditColor(p.color);
@@ -100,12 +144,50 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
     p: Player,
     avatarId: CozyAvatarId | undefined
   ) => {
-    if (savingAvatar) return;
-    setSavingAvatar(true);
+    if (savingCosmetic) return;
+    if (avatarId && !isAvatarUnlockedForPlayer(p, avatarId)) {
+      openShopFor(p.id);
+      return;
+    }
+    setSavingCosmetic(true);
     try {
       await onSavePlayer(withPlayerCozyAvatar(p, avatarId));
     } finally {
-      setSavingAvatar(false);
+      setSavingCosmetic(false);
+    }
+  };
+
+  const handleQuickAssignFrame = async (
+    p: Player,
+    frameId: AvatarFrameId | undefined
+  ) => {
+    if (savingCosmetic) return;
+    if (frameId && !isFrameUnlockedForPlayer(p, frameId)) {
+      openShopFor(p.id);
+      return;
+    }
+    setSavingCosmetic(true);
+    try {
+      await onSavePlayer(equipPlayerFrame(p, frameId));
+    } finally {
+      setSavingCosmetic(false);
+    }
+  };
+
+  const handleQuickAssignNameColor = async (
+    p: Player,
+    colorId: NameColorId | undefined
+  ) => {
+    if (savingCosmetic) return;
+    if (colorId && !isNameColorUnlockedForPlayer(p, colorId)) {
+      openShopFor(p.id);
+      return;
+    }
+    setSavingCosmetic(true);
+    try {
+      await onSavePlayer(equipPlayerNameColor(p, colorId));
+    } finally {
+      setSavingCosmetic(false);
     }
   };
 
@@ -117,12 +199,13 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
     ) {
       return;
     }
-    if (avatarPickerId === p.id) setAvatarPickerId(null);
+    if (customizerPlayerId === p.id) setCustomizerPlayerId(null);
     if (editingId === p.id) setEditingId(null);
     await onDeletePlayer(p.id);
   };
 
   const renderAvatarPickerGrid = (
+    targetPlayer: Player,
     currentAvatar: CozyAvatarId | undefined,
     onSelect: (avId: CozyAvatarId | undefined) => void,
     disabled = false
@@ -149,7 +232,9 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
           className="btn btn-secondary btn-sm"
           style={{ flex: 1 }}
           disabled={disabled}
-          onClick={() => onSelect(pickRandomCozyAvatarId(currentAvatar))}
+          onClick={() =>
+            onSelect(pickRandomCozyAvatarId(currentAvatar, targetPlayer))
+          }
         >
           <Shuffle size={15} />
           <span>Zufälliges Bild</span>
@@ -169,14 +254,28 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
 
       <div className="cozy-avatar-grid">
         {visibleAvatars.map((av) => {
+          const unlocked = isAvatarUnlockedForPlayer(targetPlayer, av.id);
           const isSelected = currentAvatar === av.id;
           return (
             <button
               key={av.id}
               type="button"
               disabled={disabled}
-              className={`cozy-avatar-tile ${isSelected ? 'active' : ''}`}
-              onClick={() => onSelect(av.id)}
+              className={`cozy-avatar-tile ${isSelected ? 'active' : ''} ${
+                !unlocked ? 'locked' : ''
+              }`}
+              onClick={() => {
+                if (!unlocked) {
+                  openShopFor(targetPlayer.id);
+                  return;
+                }
+                onSelect(av.id);
+              }}
+              title={
+                unlocked
+                  ? av.label
+                  : `${av.label} – im Black-Forest-Tofu-Shop für ${av.tofuCost} Tofu`
+              }
             >
               <span className="cozy-avatar-tile-pic">
                 <CozyAvatar
@@ -184,13 +283,20 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                   resolvedTheme={resolvedTheme}
                   size={44}
                 />
+                {!unlocked && (
+                  <span className="tofu-lock-dot" aria-hidden="true">
+                    <Lock size={10} />
+                  </span>
+                )}
                 {isSelected && (
                   <span className="cozy-avatar-check" aria-hidden="true">
                     <Check size={11} />
                   </span>
                 )}
               </span>
-              <span className="cozy-avatar-tile-label">{av.label}</span>
+              <span className="cozy-avatar-tile-label">
+                {unlocked ? av.label : `${av.tofuCost} Tofu`}
+              </span>
             </button>
           );
         })}
@@ -200,7 +306,32 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
 
   return (
     <div className="page-stack">
-      <h1 className="page-title">Spieler:innen-Pool</h1>
+      <div className="section-row-head">
+        <h1 className="page-title" style={{ margin: 0 }}>
+          Spieler:innen-Pool
+        </h1>
+        <button
+          type="button"
+          className={`btn btn-sm ${showShop ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setShowShop((v) => !v)}
+        >
+          <BlackForestTofuIcon size={16} />
+          <span>{showShop ? 'Shop schließen' : 'Tofu-Shop'}</span>
+        </button>
+      </div>
+
+      {showShop && onUnlockDeviceDesign && (
+        <TofuShopCard
+          players={players}
+          resolvedTheme={resolvedTheme}
+          adminModeActive={adminModeActive}
+          unlockedDesigns={unlockedDesigns}
+          initialPlayerId={shopFocusPlayerId}
+          onSavePlayer={onSavePlayer}
+          onUnlockDeviceDesign={onUnlockDeviceDesign}
+          onRevokeDeviceDesign={onRevokeDeviceDesign}
+        />
+      )}
 
       <form className="surface-card inline-form" onSubmit={handleAdd}>
         <input
@@ -217,11 +348,13 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
         </button>
       </form>
 
-      {isCozy && players.length > 0 && (
+      {players.length > 0 && (
         <div className="cozy-pool-tip">
           <Sparkles size={15} />
           <span>
-            Tippe auf ein Profilbild, um aus 24 Cozy-Bildchen (Fliegenpilz, Mango, Kiwi, Birne, Stein, Otter &amp; mehr) zu wählen.
+            {isCozy
+              ? 'Tippe auf ein Profilbild für 24 Cozy-Avatare, Rahmen & Namenfarben – oder hol dir im Tofu-Shop Einhorn, Steampunk & Cyberpunk!'
+              : 'Tippe auf ein Profilbild für Namenfarben & Rahmen aus dem Black-Forest-Tofu-Shop.'}
           </span>
         </div>
       )}
@@ -241,6 +374,9 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
             const currentAvatarDef = currentAvatarId
               ? COZY_AVATAR_MAP.get(currentAvatarId)
               : undefined;
+            const activeFrame = getPlayerActiveFrame(p);
+            const activeNameColor = getPlayerActiveNameColor(p);
+            const tofuBalance = getPlayerTofuBalance(p);
 
             if (editingId === p.id) {
               return (
@@ -249,6 +385,7 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                     {isCozy && (
                       <CozyAvatar
                         avatarId={editAvatar}
+                        frameId={activeFrame}
                         fallbackName={editName || p.name}
                         fallbackColor={editColor}
                         resolvedTheme={resolvedTheme}
@@ -295,8 +432,8 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
 
                   {isCozy && (
                     <div className="cozy-avatar-picker-panel stack-sm">
-                      <span className="field-label">Cozy-Profilbild</span>
-                      {renderAvatarPickerGrid(editAvatar, (avId) =>
+                      <span className="field-label">Profilbild</span>
+                      {renderAvatarPickerGrid(p, editAvatar, (avId) =>
                         setEditAvatar(avId)
                       )}
                     </div>
@@ -305,56 +442,67 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
               );
             }
 
-            const isPickerOpen = isCozy && avatarPickerId === p.id;
+            const isCustomizerOpen = customizerPlayerId === p.id;
 
             return (
               <div key={p.id} className="stack-xs">
                 <div className="player-list-card">
                   <div className="player-ident">
-                    {isCozy ? (
-                      <button
-                        type="button"
-                        className={`cozy-avatar-trigger ${
-                          isPickerOpen ? 'open' : ''
-                        }`}
-                        onClick={() => {
-                          setEditingId(null);
-                          setAvatarCategory('all');
-                          setAvatarPickerId((prev) =>
-                            prev === p.id ? null : p.id
-                          );
-                        }}
-                        aria-label={`Cozy-Profilbild für ${p.name} wählen`}
-                        title={
-                          currentAvatarDef
-                            ? `${currentAvatarDef.label} – tippen zum Ändern`
-                            : 'Tippen, um ein Cozy-Profilbild zu wählen'
-                        }
-                      >
+                    <button
+                      type="button"
+                      className={`cozy-avatar-trigger ${
+                        isCustomizerOpen ? 'open' : ''
+                      }`}
+                      onClick={() => {
+                        setEditingId(null);
+                        setAvatarCategory('all');
+                        setCustomizerTab(isCozy ? 'avatar' : 'color');
+                        setCustomizerPlayerId((prev) =>
+                          prev === p.id ? null : p.id
+                        );
+                      }}
+                      aria-label={`Look für ${p.name} anpassen`}
+                      title="Tippen zum Anpassen (Profilbild, Rahmen & Namenfarbe)"
+                    >
+                      {isCozy ? (
                         <CozyAvatar
                           avatarId={currentAvatarId}
+                          frameId={activeFrame}
                           fallbackName={p.name}
                           fallbackColor={p.color}
                           resolvedTheme={resolvedTheme}
                           size={44}
                         />
+                      ) : (
                         <span
-                          className="cozy-avatar-edit-badge"
-                          aria-hidden="true"
+                          className="avatar-dot"
+                          style={{ backgroundColor: p.color }}
                         >
-                          <Sparkles size={10} />
+                          {p.name.slice(0, 1).toUpperCase()}
                         </span>
-                      </button>
-                    ) : (
+                      )}
                       <span
-                        className="avatar-dot"
-                        style={{ backgroundColor: p.color }}
+                        className="cozy-avatar-edit-badge"
+                        aria-hidden="true"
                       >
-                        {p.name.slice(0, 1).toUpperCase()}
+                        <Sparkles size={10} />
                       </span>
-                    )}
+                    </button>
                     <div>
-                      <strong>{p.name}</strong>
+                      <div className="player-ident" style={{ gap: 6 }}>
+                        <StyledPlayerName player={p} name={p.name} as="strong" />
+                        {(tofuBalance > 0 || adminModeActive) && (
+                          <button
+                            type="button"
+                            className="tofu-inline-bal-btn"
+                            onClick={() => openShopFor(p.id)}
+                            title="Black-Forest-Tofu-Shop öffnen"
+                          >
+                            <BlackForestTofuIcon size={13} />
+                            <span className="mono">{tofuBalance}</span>
+                          </button>
+                        )}
+                      </div>
                       <span className="muted-xs block">
                         {count} {count === 1 ? 'Partie' : 'Partien'} · {wins}{' '}
                         {wins === 1 ? 'Sieg' : 'Siege'}
@@ -384,23 +532,28 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                   </div>
                 </div>
 
-                {isPickerOpen && (
+                {isCustomizerOpen && (
                   <div className="surface-card cozy-avatar-picker-panel stack-sm">
                     <div className="section-row-head">
                       <div className="player-ident">
-                        <CozyAvatar
-                          avatarId={currentAvatarId}
-                          fallbackName={p.name}
-                          fallbackColor={p.color}
-                          resolvedTheme={resolvedTheme}
-                          size={28}
-                        />
-                        <strong>Profilbild für {p.name}</strong>
+                        {isCozy && (
+                          <CozyAvatar
+                            avatarId={currentAvatarId}
+                            frameId={activeFrame}
+                            fallbackName={p.name}
+                            fallbackColor={p.color}
+                            resolvedTheme={resolvedTheme}
+                            size={28}
+                          />
+                        )}
+                        <strong>
+                          Look für <StyledPlayerName player={p} name={p.name} />
+                        </strong>
                       </div>
                       <button
                         type="button"
                         className="icon-btn"
-                        onClick={() => setAvatarPickerId(null)}
+                        onClick={() => setCustomizerPlayerId(null)}
                         aria-label="Auswahl schließen"
                         title="Schließen"
                       >
@@ -408,10 +561,188 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                       </button>
                     </div>
 
-                    {renderAvatarPickerGrid(
-                      currentAvatarId,
-                      (avId) => void handleQuickAssignAvatar(p, avId),
-                      savingAvatar
+                    <div className="segmented-control">
+                      {isCozy && (
+                        <button
+                          type="button"
+                          className={customizerTab === 'avatar' ? 'active' : ''}
+                          onClick={() => setCustomizerTab('avatar')}
+                        >
+                          Bild
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={customizerTab === 'frame' ? 'active' : ''}
+                        onClick={() => setCustomizerTab('frame')}
+                      >
+                        Rahmen
+                      </button>
+                      <button
+                        type="button"
+                        className={customizerTab === 'color' ? 'active' : ''}
+                        onClick={() => setCustomizerTab('color')}
+                      >
+                        Namenfarbe
+                      </button>
+                    </div>
+
+                    {customizerTab === 'avatar' &&
+                      isCozy &&
+                      renderAvatarPickerGrid(
+                        p,
+                        currentAvatarId,
+                        (avId) => void handleQuickAssignAvatar(p, avId),
+                        savingCosmetic
+                      )}
+
+                    {customizerTab === 'frame' && (
+                      <div className="stack-xs">
+                        <div className="cozy-avatar-grid">
+                          <button
+                            type="button"
+                            disabled={savingCosmetic}
+                            className={`cozy-avatar-tile ${!activeFrame ? 'active' : ''}`}
+                            onClick={() => void handleQuickAssignFrame(p, undefined)}
+                          >
+                            <CozyAvatar
+                              avatarId={currentAvatarId}
+                              fallbackName={p.name}
+                              fallbackColor={p.color}
+                              resolvedTheme={resolvedTheme}
+                              size={44}
+                            />
+                            <span className="cozy-avatar-tile-label">Kein Rahmen</span>
+                          </button>
+                          {AVATAR_FRAMES.map((frame) => {
+                            const unlocked = isFrameUnlockedForPlayer(p, frame.id);
+                            const isSelected = activeFrame === frame.id;
+                            return (
+                              <button
+                                key={frame.id}
+                                type="button"
+                                disabled={savingCosmetic}
+                                className={`cozy-avatar-tile ${isSelected ? 'active' : ''} ${
+                                  !unlocked ? 'locked' : ''
+                                }`}
+                                onClick={() =>
+                                  void handleQuickAssignFrame(p, frame.id)
+                                }
+                              >
+                                <span className="cozy-avatar-tile-pic">
+                                  <CozyAvatar
+                                    avatarId={currentAvatarId ?? 'fliegenpilz'}
+                                    frameId={frame.id}
+                                    fallbackName={p.name}
+                                    fallbackColor={p.color}
+                                    resolvedTheme={resolvedTheme}
+                                    size={44}
+                                  />
+                                  {!unlocked && (
+                                    <span className="tofu-lock-dot" aria-hidden="true">
+                                      <Lock size={10} />
+                                    </span>
+                                  )}
+                                  {isSelected && (
+                                    <span className="cozy-avatar-check" aria-hidden="true">
+                                      <Check size={11} />
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="cozy-avatar-tile-label">
+                                  {unlocked ? frame.label : `${frame.cost} Tofu`}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm btn-full"
+                          onClick={() => openShopFor(p.id)}
+                        >
+                          <Store size={14} />
+                          <span>Im Black-Forest-Tofu-Shop freischalten</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {customizerTab === 'color' && (
+                      <div className="stack-xs">
+                        <div className="tofu-color-list">
+                          <button
+                            type="button"
+                            disabled={savingCosmetic}
+                            className={`tofu-color-row owned ${
+                              !activeNameColor ? 'equipped' : ''
+                            }`}
+                            onClick={() =>
+                              void handleQuickAssignNameColor(p, undefined)
+                            }
+                          >
+                            <div className="tofu-color-left">
+                              <span
+                                className="tofu-color-swatch"
+                                style={{ background: 'var(--text)' }}
+                              />
+                              <strong>{p.name} (Standard)</strong>
+                            </div>
+                            {!activeNameColor && <Check size={15} />}
+                          </button>
+
+                          {NAME_COLORS.map((cDef) => {
+                            const unlocked = isNameColorUnlockedForPlayer(
+                              p,
+                              cDef.id
+                            );
+                            const isSelected = activeNameColor === cDef.id;
+                            return (
+                              <button
+                                key={cDef.id}
+                                type="button"
+                                disabled={savingCosmetic}
+                                className={`tofu-color-row ${
+                                  unlocked ? 'owned' : 'locked'
+                                } ${isSelected ? 'equipped' : ''}`}
+                                onClick={() =>
+                                  void handleQuickAssignNameColor(p, cDef.id)
+                                }
+                              >
+                                <div className="tofu-color-left">
+                                  <span
+                                    className="tofu-color-swatch"
+                                    style={{ background: cDef.swatch }}
+                                  />
+                                  <StyledPlayerName
+                                    name={p.name}
+                                    overrideColorId={cDef.id}
+                                    as="strong"
+                                  />
+                                </div>
+                                <span className="tofu-price-pill">
+                                  {isSelected ? (
+                                    <Check size={12} />
+                                  ) : unlocked ? (
+                                    'Wählen'
+                                  ) : (
+                                    <>
+                                      <Lock size={10} /> {cDef.cost} Tofu
+                                    </>
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm btn-full"
+                          onClick={() => openShopFor(p.id)}
+                        >
+                          <Store size={14} />
+                          <span>Im Black-Forest-Tofu-Shop freischalten</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}

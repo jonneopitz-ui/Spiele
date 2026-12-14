@@ -16,12 +16,14 @@ import {
   validateBackupPayload,
 } from '../core/db';
 import type { CloudSyncStatus, SavedGroupEntry } from '../core/sync';
-import type { ThemePreference } from '../core/types';
+import type { TofuDesignId } from '../core/tofuShop';
+import type { Player, ThemePreference } from '../core/types';
 import { CloudSyncCard } from './CloudSyncCard';
 import { CozyAvatar } from './CozyAvatar';
 import { GAME_ICON_SHOWCASE, GameIcon } from './GameIcon';
 import { ShareAppCard } from './ShareAppCard';
 import { SuperAdminCard } from './SuperAdminCard';
+import { TofuShopCard } from './TofuShopCard';
 
 interface SettingsViewProps {
   themePreference: ThemePreference;
@@ -34,6 +36,11 @@ interface SettingsViewProps {
   onDataImported: () => Promise<void>;
   matchesCount: number;
   playersCount: number;
+  players: Player[];
+  onSavePlayer: (player: Player) => Promise<void>;
+  unlockedDesigns: TofuDesignId[];
+  onUnlockDeviceDesign: (designId: TofuDesignId) => Promise<void>;
+  onRevokeDeviceDesign: (designId: TofuDesignId) => Promise<void>;
   activeWorkspaceId: string;
   savedGroups: SavedGroupEntry[];
   syncStatus: CloudSyncStatus;
@@ -115,6 +122,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDataImported,
   matchesCount,
   playersCount,
+  players,
+  onSavePlayer,
+  unlockedDesigns,
+  onUnlockDeviceDesign,
+  onRevokeDeviceDesign,
   activeWorkspaceId,
   savedGroups,
   syncStatus,
@@ -337,7 +349,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {designStyle === 'cozy' && (
           <div className="cozy-settings-avatar-teaser stack-xs">
             <div className="section-row-head">
-              <span className="field-label">Cozy-Profilbilder (24 Stück)</span>
+              <span className="field-label">Cozy- & Tofu-Shop-Profilbilder (35 Stück)</span>
               {onOpenPlayers && (
                 <button
                   type="button"
@@ -391,6 +403,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           Tipp: Mit dem Mond-/Sonne-Symbol oben rechts wechselst du jederzeit schnell zwischen Hell und Dunkel innerhalb deines gewählten Stils.
         </p>
       </div>
+
+      {/* Black-Forest-Tofu-Shop */}
+      <TofuShopCard
+        players={players}
+        resolvedTheme={resolvedTheme}
+        adminModeActive={adminModeActive}
+        unlockedDesigns={unlockedDesigns}
+        onSavePlayer={onSavePlayer}
+        onUnlockDeviceDesign={onUnlockDeviceDesign}
+        onRevokeDeviceDesign={onRevokeDeviceDesign}
+      />
 
       {/* JSON Backup & Restore (scoped to active workspace) */}
       <div className="surface-card stack-md">
@@ -494,7 +517,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.0.1 · Multi-Freundesgruppen, Host-Schreibschutz, Admin-Modus &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
+          Spieleblock v2.0.2 · Black-Forest-Tofu-Shop, Rahmen, Namenfarben & Premium-Avatare &amp; Cozy-Design (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat &amp; Doppelkopf).
         </p>
       </div>
     </div>

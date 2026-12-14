@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { LEGACY_GROUP_DOC_ID } from '../core/firebase';
+import type { TofuDesignId } from '../core/tofuShop';
 import {
   adminAdoptLegacyMainGroup,
   adminDeleteGroup,
@@ -27,6 +28,7 @@ import {
   adminListGroupMembers,
   adminRenameGroup,
   adminRotateGroupInviteCode,
+  adminSetMemberUnlockedDesigns,
   loginAsSuperAdmin,
   logoutSuperAdmin,
   verifyAdminPasswordForMode,
@@ -358,6 +360,41 @@ export const SuperAdminCard: React.FC<SuperAdminCardProps> = ({
       setFeedback({
         type: 'err',
         text: err instanceof Error ? err.message : 'Löschen fehlgeschlagen.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleMemberDesign = async (
+    group: CloudGroupInfo,
+    member: GroupMemberInfo,
+    designId: TofuDesignId
+  ) => {
+    if (busy) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const current = new Set<TofuDesignId>(member.unlockedDesigns ?? []);
+      const willUnlock = !current.has(designId);
+      if (willUnlock) {
+        current.add(designId);
+      } else {
+        current.delete(designId);
+      }
+      await adminSetMemberUnlockedDesigns(group.id, member.uid, Array.from(current));
+      await loadMembers(group.id);
+      const label = designId === 'steampunk' ? 'Steampunk' : 'Cyberpunk';
+      setFeedback({
+        type: 'ok',
+        text: willUnlock
+          ? `${label}-Design für „${member.displayName}“ freigeschaltet!`
+          : `${label}-Design für „${member.displayName}“ wieder gesperrt.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Design-Freischaltung fehlgeschlagen.',
       });
     } finally {
       setBusy(false);
@@ -743,27 +780,52 @@ export const SuperAdminCard: React.FC<SuperAdminCardProps> = ({
                         Noch keine Geräte in dieser Gruppe registriert.
                       </span>
                     ) : (
-                      members.map((m) => (
-                        <div key={m.uid} className="admin-member-row">
-                          <div className="admin-member-info">
-                            <strong>{m.displayName}</strong>
-                            <span className="muted-xs">
-                              Beitritt: {formatShortDate(m.joinedAt)} · Aktiv:{' '}
-                              {formatShortDate(m.lastSeenAt ?? m.joinedAt)} · ID:{' '}
-                              <span className="mono">{m.uid.slice(0, 6)}</span>
-                            </span>
+                      members.map((m) => {
+                        const hasSteampunk = (m.unlockedDesigns ?? []).includes('steampunk');
+                        const hasCyberpunk = (m.unlockedDesigns ?? []).includes('cyberpunk');
+                        return (
+                          <div key={m.uid} className="admin-member-card stack-xs">
+                            <div className="admin-member-row">
+                              <div className="admin-member-info">
+                                <strong>{m.displayName}</strong>
+                                <span className="muted-xs">
+                                  Beitritt: {formatShortDate(m.joinedAt)} · Aktiv:{' '}
+                                  {formatShortDate(m.lastSeenAt ?? m.joinedAt)} · ID:{' '}
+                                  <span className="mono">{m.uid.slice(0, 6)}</span>
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                disabled={busy}
+                                onClick={() => void handleKick(g, m)}
+                              >
+                                <UserMinus size={14} />
+                                <span>Rauswerfen</span>
+                              </button>
+                            </div>
+                            <div className="admin-design-toggles">
+                              <span className="muted-xs">Geräte-Designs:</span>
+                              <button
+                                type="button"
+                                className={`cozy-avatar-cat-pill ${hasSteampunk ? 'active' : ''}`}
+                                disabled={busy}
+                                onClick={() => void handleToggleMemberDesign(g, m, 'steampunk')}
+                              >
+                                {hasSteampunk ? '✓ Steampunk' : '+ Steampunk'}
+                              </button>
+                              <button
+                                type="button"
+                                className={`cozy-avatar-cat-pill ${hasCyberpunk ? 'active' : ''}`}
+                                disabled={busy}
+                                onClick={() => void handleToggleMemberDesign(g, m, 'cyberpunk')}
+                              >
+                                {hasCyberpunk ? '✓ Cyberpunk' : '+ Cyberpunk'}
+                              </button>
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            disabled={busy}
-                            onClick={() => void handleKick(g, m)}
-                          >
-                            <UserMinus size={14} />
-                            <span>Rauswerfen</span>
-                          </button>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 )}
