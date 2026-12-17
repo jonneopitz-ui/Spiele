@@ -1,0 +1,514 @@
+/* ==========================================================================
+   CODENAMES MODULE STYLES (Responsive 5x5 & 4x4 + All 4 Designs!)
+   ========================================================================== */
+
+.cn-seed-input {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 800;
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+.cn-custom-words-box {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-strong, rgba(148, 163, 184, 0.4));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.cn-custom-word-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+}
+
+.cn-word-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.cn-seed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong, rgba(148, 163, 184, 0.4));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.14));
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cn-veil-active {
+  border-color: var(--gold, #f59e0b) !important;
+  color: var(--gold, #f59e0b) !important;
+}
+
+/* Role / View Picker Grid */
+.cn-role-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cn-role-entry-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 11px;
+  border-radius: 14px;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cn-role-entry-btn.red {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.cn-role-entry-btn.blue {
+  border-color: rgba(59, 130, 246, 0.65);
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.cn-role-entry-btn.duet-a {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: rgba(16, 185, 129, 0.13);
+}
+
+.cn-role-entry-btn.duet-b {
+  border-color: rgba(14, 165, 233, 0.65);
+  background: rgba(14, 165, 233, 0.13);
+}
+
+/* Score & Turn HUD */
+.cn-hud-card {
+  padding: 10px 12px !important;
+}
+
+.cn-score-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cn-team-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  border: 1.5px solid transparent;
+  opacity: 0.72;
+}
+
+.cn-team-pill.active {
+  opacity: 1;
+  transform: scale(1.03);
+}
+
+.cn-team-pill.red {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.75);
+  color: #f87171;
+}
+
+.cn-team-pill.blue {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.75);
+  color: #60a5fa;
+}
+
+.cn-team-pill.green {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.75);
+  color: #34d399;
+}
+
+:root[data-theme='light'] .cn-team-pill.red {
+  color: #b91c1c;
+}
+:root[data-theme='light'] .cn-team-pill.blue {
+  color: #1d4ed8;
+}
+:root[data-theme='light'] .cn-team-pill.green {
+  color: #047857;
+}
+
+.cn-turn-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.15;
+  font-size: 0.85rem;
+}
+
+.cn-hud-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+}
+
+.cn-active-clue-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.cn-clue-num-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--primary, #0ea5e9);
+  color: var(--primary-fg, #ffffff);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.cn-clue-form {
+  padding-top: 6px;
+  border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.25));
+}
+
+.cn-count-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cn-count-btn {
+  min-width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cn-count-btn.active {
+  background: var(--primary, #0ea5e9);
+  color: var(--primary-fg, #ffffff);
+  border-color: var(--primary, #0ea5e9);
+}
+
+.cn-assign-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+/* ==========================================================================
+   THE 5×5 & 4×4 RESPONSIVE CODENAMES BOARD
+   ========================================================================== */
+.cn-board-grid {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+
+.cn-board-grid.size-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.cn-board-grid.size-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cn-card {
+  position: relative;
+  min-height: 60px;
+  padding: 6px 3px;
+  border-radius: 10px;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface, #1e293b);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.cn-board-grid.size-4 .cn-card {
+  min-height: 72px;
+  padding: 8px 5px;
+}
+
+.cn-card:active {
+  transform: scale(0.96);
+}
+
+.cn-card.is-selected {
+  border-color: var(--gold, #f59e0b) !important;
+  box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.55);
+  transform: translateY(-1px);
+  z-index: 2;
+}
+
+.cn-card-word {
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  word-break: break-word;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.cn-board-grid.size-4 .cn-card-word {
+  font-size: 0.88rem;
+}
+
+.cn-card-word.word-sm {
+  font-size: 0.64rem;
+}
+
+.cn-card-word.word-xs {
+  font-size: 0.56rem;
+}
+
+.cn-board-grid.size-4 .cn-card-word.word-sm {
+  font-size: 0.78rem;
+}
+
+.cn-board-grid.size-4 .cn-card-word.word-xs {
+  font-size: 0.68rem;
+}
+
+/* Landscape optimization for comfortable side-by-side play on phones/tablets */
+@media (min-width: 520px) {
+  .cn-card {
+    min-height: 68px;
+    padding: 8px 5px;
+  }
+  .cn-card-word {
+    font-size: 0.86rem;
+  }
+  .cn-card-word.word-sm {
+    font-size: 0.78rem;
+  }
+  .cn-card-word.word-xs {
+    font-size: 0.7rem;
+  }
+}
+
+/* ---- Spymaster / Duet Keycard Hints (Unrevealed Cards) ---- */
+.cn-card.keycard-hint.hint-red {
+  border-color: #ef4444 !important;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.24), rgba(239, 68, 68, 0.1)) !important;
+}
+
+.cn-card.keycard-hint.hint-blue {
+  border-color: #3b82f6 !important;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.24), rgba(59, 130, 246, 0.1)) !important;
+}
+
+.cn-card.keycard-hint.hint-green {
+  border-color: #10b981 !important;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.25), rgba(16, 185, 129, 0.1)) !important;
+}
+
+.cn-card.keycard-hint.hint-neutral {
+  border-color: rgba(214, 195, 158, 0.65) !important;
+  background: rgba(214, 195, 158, 0.11) !important;
+}
+
+.cn-card.keycard-hint.hint-assassin {
+  border-color: #f43f5e !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(15, 23, 42, 0.9),
+    rgba(15, 23, 42, 0.9) 6px,
+    rgba(30, 41, 59, 0.92) 6px,
+    rgba(30, 41, 59, 0.92) 12px
+  ) !important;
+  color: #f8fafc !important;
+}
+
+/* ---- Revealed Cards (Flipped for Everyone) ---- */
+.cn-card.revealed {
+  cursor: default;
+  opacity: 0.94;
+}
+
+.cn-card.revealed.color-red {
+  background: linear-gradient(145deg, #dc2626, #b91c1c) !important;
+  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+}
+
+.cn-card.revealed.color-blue {
+  background: linear-gradient(145deg, #2563eb, #1d4ed8) !important;
+  border-color: #93c5fd !important;
+  color: #ffffff !important;
+}
+
+.cn-card.revealed.color-green {
+  background: linear-gradient(145deg, #059669, #047857) !important;
+  border-color: #6ee7b7 !important;
+  color: #ffffff !important;
+}
+
+.cn-card.revealed.color-neutral {
+  background: linear-gradient(145deg, #b8a586, #968265) !important;
+  border-color: #e5d8c0 !important;
+  color: #1f1710 !important;
+  opacity: 0.72;
+}
+
+.cn-card.revealed.color-assassin {
+  background: linear-gradient(145deg, #090d16, #1e293b) !important;
+  border-color: #ef4444 !important;
+  color: #fca5a5 !important;
+  box-shadow: inset 0 0 12px rgba(239, 68, 68, 0.5);
+}
+
+.cn-card-skull {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  color: #fca5a5;
+  line-height: 1;
+}
+
+.cn-duet-neutral-chip {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 0.54rem;
+  font-weight: 800;
+  background: #d6c39e;
+  color: #2c2112;
+}
+
+.cn-card-marks {
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.cn-mark-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #ffffff;
+}
+
+/* 2-Step Confirmation Bar */
+.cn-confirm-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: 20;
+  border: 2px solid var(--gold, #f59e0b) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Clue History */
+.cn-history-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  font-size: 0.83rem;
+}
+
+.cn-actor-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.cn-actor-dot.actor-red { background: #ef4444; }
+.cn-actor-dot.actor-blue { background: #3b82f6; }
+.cn-actor-dot.actor-A { background: #10b981; }
+.cn-actor-dot.actor-B { background: #0ea5e9; }
+
+.cn-guess-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cn-guess-pill.outcome-hit {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+.cn-guess-pill.outcome-opponent {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+.cn-guess-pill.outcome-neutral {
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--text-muted);
+}
+.cn-guess-pill.outcome-assassin {
+  background: rgba(239, 68, 68, 0.25);
+  color: #ef4444;
+}
+
+/* ---- Theme Flair Adjustments for Codenames Cards ---- */
+:root[data-style='cozy'] .cn-card:not(.revealed) {
+  border-radius: 13px;
+  box-shadow: 0 2px 0 rgba(88, 43, 39, 0.22);
+}
+
+:root[data-style='steampunk'] .cn-card:not(.revealed) {
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 160, 0.22), 0 2px 0 rgba(14, 8, 5, 0.45);
+}
+
+:root[data-style='cyberpunk'] .cn-card:not(.revealed) {
+  border-radius: 6px;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.14);
+}

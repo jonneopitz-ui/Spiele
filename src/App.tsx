@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import './cozy.css';
 import './themes.css';
 import './games/werwolf/werwolf.css';
+import './games/codenames/codenames.css';
 import { DesignPreviewBanner } from './components/DesignPreviewBanner';
 import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
 import { ThemeVisitorsLayer } from './components/ThemeVisitorsLayer';
