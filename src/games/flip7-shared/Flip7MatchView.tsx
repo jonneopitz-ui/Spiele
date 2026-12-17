@@ -350,7 +350,7 @@ export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData
                             color={getPlayerColor(pid, players, idx)}
                             size={18}
                           />
-                          <span>{pName}</span>
+                          <StyledPlayerName playerId={pid} players={players} name={pName} />
                         </span>
                       </th>
                     );

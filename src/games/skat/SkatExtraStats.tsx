@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
+import { StyledPlayerName } from '../../components/StyledPlayerName';
 import type { ExtraStatsViewProps } from '../../core/types';
 import { SKAT_GAME_TYPES } from './scoring';
 import { computeSkatTypeBreakdown } from './stats';
@@ -26,8 +28,20 @@ export const SkatExtraStats: React.FC<
           <div key={row.playerId} className="role-stat-card stack-xs">
             <div className="section-row-head">
               <div className="player-ident">
-                <span className="dot" style={{ backgroundColor: row.playerColor }} />
-                <strong>{row.playerName}</strong>
+                <PlayerAvatarDot
+                  playerId={row.playerId}
+                  players={players}
+                  name={row.playerName}
+                  color={row.playerColor}
+                  size={22}
+                />
+                <StyledPlayerName
+                  playerId={row.playerId}
+                  players={players}
+                  name={row.playerName}
+                  fallbackColor={row.playerColor}
+                  as="strong"
+                />
               </div>
               <span className="muted-xs">{row.soloTotal} Alleinspiele</span>
             </div>

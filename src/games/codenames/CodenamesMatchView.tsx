@@ -448,7 +448,8 @@ export const CodenamesMatchView: React.FC<
                             size={18}
                           />
                           <span>
-                            {nameOf(pid)} ({team === 'red' ? 'Rot' : 'Blau'}
+                            <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} /> (
+                            {team === 'red' ? 'Rot' : 'Blau'}
                             {role === 'spymaster' ? ' · Erkl.' : ''})
                           </span>
                         </button>
@@ -1124,7 +1125,7 @@ export const CodenamesMatchView: React.FC<
                     return (
                       <div key={pid} className="cn-assign-row">
                         <span style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                          {nameOf(pid)}
+                          <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                         </span>
                         <div className="row-actions" style={{ gap: 4 }}>
                           <button
@@ -1271,7 +1272,7 @@ export const CodenamesMatchView: React.FC<
       <div
         className={`cn-board-grid size-${state.boardSize}`}
         role="grid"
-        aria-label="Codenames Spielfeld"
+        aria-label="Codenames-Spielfeld"
       >
         {state.cards.map((card) => {
           const marks = card.markedByPlayerIds ?? [];

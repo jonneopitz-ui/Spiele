@@ -5,7 +5,7 @@ import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
 import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
-import { getPlayerActiveFrame } from '../core/tofuShop';
+import { getPlayerActiveFrame, getPlayerEffectiveColor } from '../core/tofuShop';
 import { CozyAvatar } from './CozyAvatar';
 import { StyledPlayerName } from './StyledPlayerName';
 import { GameIcon } from './GameIcon';
@@ -174,7 +174,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                 avatarId={getPlayerCozyAvatarId(pObj)}
                                 frameId={getPlayerActiveFrame(pObj)}
                                 fallbackName={pName}
-                                fallbackColor={pObj?.color}
+                                fallbackColor={getPlayerEffectiveColor(pObj, pObj?.color, resolvedTheme)}
                                 resolvedTheme={resolvedTheme}
                                 size={18}
                               />
@@ -185,7 +185,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </div>
                     ) : (
                       <div className="muted-xs">
-                        {m.playerIds.map((pid) => getPlayerName(pid, players, m)).join(', ')}
+                        {m.playerIds.map((pid, pIdx) => {
+                          const pObj = playerById.get(pid);
+                          const pName = getPlayerName(pid, players, m);
+                          return (
+                            <React.Fragment key={pid}>
+                              {pIdx > 0 ? ', ' : ''}
+                              <StyledPlayerName player={pObj} name={pName} />
+                            </React.Fragment>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -205,7 +214,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         </>
                       ) : (
                         <>
-                          Führt: <strong>{leaderName}</strong> ({leaderScore} Pkt.) ·{' '}
+                          Führt:{' '}
+                          <StyledPlayerName
+                            player={sorted[0] ? playerById.get(sorted[0]) : undefined}
+                            name={leaderName}
+                            as="strong"
+                          />{' '}
+                          ({leaderScore} Pkt.) ·{' '}
                           {formatDateShort(m.updatedAt)}
                         </>
                       )}
@@ -297,7 +312,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                 avatarId={getPlayerCozyAvatarId(entry.player)}
                                 frameId={getPlayerActiveFrame(entry.player)}
                                 fallbackName={entry.name}
-                                fallbackColor={entry.player?.color}
+                                fallbackColor={getPlayerEffectiveColor(entry.player, entry.player?.color, resolvedTheme)}
                                 resolvedTheme={resolvedTheme}
                                 size={16}
                               />
@@ -307,7 +322,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         </span>
                       ) : (
                         <span className="game-live-names">
-                          {activeParticipantEntries.map((e) => e.name).join(', ')}
+                          {activeParticipantEntries.map((e, eIdx) => (
+                            <React.Fragment key={e.id}>
+                              {eIdx > 0 ? ', ' : ''}
+                              <StyledPlayerName player={e.player} name={e.name} />
+                            </React.Fragment>
+                          ))}
                         </span>
                       )}
                     </div>

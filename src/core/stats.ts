@@ -1,4 +1,13 @@
+import { getPlayerEffectiveColor } from './tofuShop';
 import type { Match, Player } from './types';
+
+function readCurrentTheme(): 'dark' | 'light' {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'light' || attr === 'dark') return attr;
+  }
+  return 'dark';
+}
 
 export function getPlayerName(
   playerId: string,
@@ -13,11 +22,18 @@ export function getPlayerName(
   return 'Unbekannt';
 }
 
-export function getPlayerColor(playerId: string, players: Player[], indexFallback = 0): string {
-  const found = players.find((p) => p.id === playerId);
-  if (found) return found.color;
+export function getPlayerColor(
+  playerId: string,
+  players: Player[],
+  indexFallback = 0
+): string {
   const palette = ['#0ea5e9', '#10b981', '#f59e0b', '#e11d48', '#8b5cf6', '#ec4899'];
-  return palette[indexFallback % palette.length];
+  const fallback = palette[indexFallback % palette.length];
+  const found = players.find((p) => p.id === playerId);
+  if (found) {
+    return getPlayerEffectiveColor(found, fallback, readCurrentTheme());
+  }
+  return fallback;
 }
 
 export function computeCumulativeTotals(match: Match): Record<string, number> {

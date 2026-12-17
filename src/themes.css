@@ -1752,8 +1752,8 @@
 }
 
 .tofu-scarf-wave {
-  transform-box: view-box;
-  transform-origin: 277px 27px;
+  transform-box: fill-box;
+  transform-origin: right center;
   animation: tofuScarfWave 0.65s ease-in-out infinite alternate;
 }
 

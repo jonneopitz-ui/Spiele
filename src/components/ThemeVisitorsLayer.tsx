@@ -128,7 +128,7 @@ export function getTofuPlaneVariantLabel(
   designStyle: DesignStyle,
   resolvedTheme: 'dark' | 'light'
 ): string {
-  if (designStyle === 'cozy') return 'Cozy-Doppeldecker (Tierpilot)';
+  if (designStyle === 'cozy') return 'Cozy-Doppeldecker (Tierpilot:in)';
   if (designStyle === 'steampunk') {
     return resolvedTheme === 'dark'
       ? 'Steampunk-Doppeldecker'
@@ -366,15 +366,17 @@ function renderTofuPlaneSvg(
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          {/* Cute animal pilot inside open cockpit */}
-          {renderCozyAnimalPilot(cozyPilot)}
+          {/* Cute animal pilot centered cleanly between both wing struts */}
+          <g transform="translate(11.5 0.6)">
+            {renderCozyAnimalPilot(cozyPilot)}
+          </g>
           {/* Lower wing */}
-          <rect x="275" y="38" width="38" height="7" rx="3.5" fill="#c7de7d" stroke={ink} strokeWidth="2" />
-          {/* Wing struts */}
-          <line x1="283" y1="16" x2="281" y2="38" stroke={ink} strokeWidth="2" />
-          <line x1="305" y1="16" x2="303" y2="38" stroke={ink} strokeWidth="2" />
-          {/* Upper biplane wing */}
-          <rect x="272" y="10" width="44" height="7.5" rx="3.8" fill="#f7da7c" stroke={ink} strokeWidth="2.1" />
+          <rect x="274" y="38" width="40" height="7" rx="3.5" fill="#c7de7d" stroke={ink} strokeWidth="2" />
+          {/* Wing struts (x=280 and x=308 -> exact midpoint x=293.5!) */}
+          <line x1="280" y1="14" x2="278" y2="38" stroke={ink} strokeWidth="2" />
+          <line x1="308" y1="14" x2="306" y2="38" stroke={ink} strokeWidth="2" />
+          {/* Upper biplane wing (slightly lifted so pilot ears & goggles breathe cleanly) */}
+          <rect x="270" y="7" width="48" height="7.5" rx="3.8" fill="#f7da7c" stroke={ink} strokeWidth="2.1" />
           {/* Cute landing wheel */}
           <line x1="304" y1="42" x2="306" y2="49" stroke={ink} strokeWidth="2" />
           <circle cx="306" cy="51" r="4.2" fill="#582b27" />

@@ -56,11 +56,11 @@ export function getDeathCauseLabel(cause: WerwolfDeathCause): string {
     case 'hexe_gift':
       return 'Vom Gifttrank der Hexe vergiftet';
     case 'bettmatratze_mitgestorben':
-      return 'Mit dem Schlaf-Gast gestorben';
+      return 'Bei der Übernachtung mitgestorben';
     case 'lynch':
       return 'Vom Dorf gelyncht';
     case 'jaeger':
-      return 'Vom Jäger-Schuss getroffen';
+      return 'Vom letzten Schuss (Jäger:in) getroffen';
     case 'liebeskummer':
       return 'An Liebeskummer gestorben';
   }
@@ -107,7 +107,7 @@ export function buildNightSteps(
       kind: 'beschuetzer',
       title: 'Beschützer:in',
       subtitle: 'Schützt eine Person vor Werwolf-Angriffen (nicht 2× in Folge dieselbe).',
-      speechWake: 'Beschützerin oder Beschützer wacht auf und wählt eine Person zum Schützen.',
+      speechWake: 'Beschützerin oder Beschützer wacht auf und wählt eine Person, die geschützt wird.',
       speechSleep: 'Beschützerin oder Beschützer schläft wieder ein.',
       actorIds: actors,
       isDecoy: actors.length === 0,
@@ -402,7 +402,7 @@ export function evaluateWerwolfWinner(
     return {
       faction: 'weisser_werwolf',
       title: 'Der Weiße Werwolf gewinnt!',
-      subtitle: 'Alleiniger Überlebender im Dorf – weder Mensch noch Rudel blieb übrig.',
+      subtitle: 'Allein im Dorf überlebt – weder Mensch noch Rudel blieb übrig.',
       winnerIds: [alive[0]],
     };
   }
@@ -952,7 +952,7 @@ export function resolveHunterShot(
     cleared,
     config,
     [{ playerId: targetId, cause: 'jaeger' }],
-    `Jäger-Schuss`,
+    `Letzter Schuss (Jäger:in)`,
     Math.max(1, state.nightNumber),
     state.returnPhaseAfterReaction
   );

@@ -278,7 +278,7 @@ export const DalmutiMatchView: React.FC<
                   onClick={() => setSelectedPoolId(p.id)}
                 >
                   <PlayerAvatarDot player={p} name={p.name} color={p.color} size={22} />
-                  <span>{p.name}</span>
+                  <StyledPlayerName player={p} name={p.name} />
                   {selectedPoolId === p.id && <Check size={14} />}
                 </button>
               ))}
@@ -700,7 +700,7 @@ export const DalmutiMatchView: React.FC<
                             color={getPlayerColor(pid, players, idx)}
                             size={18}
                           />
-                          <span>{pName}</span>
+                          <StyledPlayerName playerId={pid} players={players} name={pName} />
                         </span>
                       </th>
                     );

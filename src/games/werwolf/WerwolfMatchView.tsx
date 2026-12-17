@@ -654,7 +654,7 @@ export const WerwolfMatchView: React.FC<
                   onClick={() => toggleLover(pid)}
                 >
                   <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                  <span>{nameOf(pid)}</span>
+                  <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                   {picked && <Heart size={14} color="#ec4899" />}
                 </button>
               );
@@ -919,7 +919,7 @@ export const WerwolfMatchView: React.FC<
                   }
                 >
                   <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                  <span>{nameOf(pid)}</span>
+                  <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                 </button>
               ))}
           </div>
@@ -990,7 +990,7 @@ export const WerwolfMatchView: React.FC<
         return (
           <div className="stack-sm">
             <div className="ww-reveal-result-card">
-              <span className="muted-xs">Vision der Seher:in</span>
+              <span className="muted-xs">Vision (Seher:in)</span>
               <strong style={{ fontSize: '1.1rem' }}>
                 {nameOf(inspectedId)} ist:
               </strong>
@@ -1043,7 +1043,7 @@ export const WerwolfMatchView: React.FC<
                   }
                 >
                   <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                  <span>{nameOf(pid)}</span>
+                  <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                 </button>
               ))}
           </div>
@@ -1127,7 +1127,7 @@ export const WerwolfMatchView: React.FC<
                       }
                     >
                       <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                      <span>{nameOf(pid)}</span>
+                      <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                     </button>
                   );
                 })}
@@ -1187,7 +1187,7 @@ export const WerwolfMatchView: React.FC<
                   onClick={() => toggleGoethe(pid)}
                 >
                   <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                  <span>{nameOf(pid)}</span>
+                  <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                   {picked && <Sparkles size={14} color="#a855f7" />}
                 </button>
               );
@@ -1237,7 +1237,7 @@ export const WerwolfMatchView: React.FC<
                 }
               >
                 <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                <span>{nameOf(pid)}</span>
+                <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
               </button>
             ))}
           </div>
@@ -1306,7 +1306,7 @@ export const WerwolfMatchView: React.FC<
                     onClick={() => setPendingHunterTargetId(pid)}
                   >
                     <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                    <span>{nameOf(pid)}</span>
+                    <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                   </button>
                 ))}
               </div>
@@ -1369,7 +1369,7 @@ export const WerwolfMatchView: React.FC<
                     onClick={() => setPendingMayorId(pid)}
                   >
                     <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                    <span>{nameOf(pid)}</span>
+                    <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                   </button>
                 ))}
               </div>
@@ -1414,7 +1414,7 @@ export const WerwolfMatchView: React.FC<
             </>
           ) : (
             <p className="muted-sm">
-              Warte auf die Bestimmung der neuen Bürgermeister:in…
+              Warte auf die Bürgermeister:innen-Nachfolge…
             </p>
           )}
         </div>
@@ -1521,7 +1521,7 @@ export const WerwolfMatchView: React.FC<
                     onClick={() => setPendingMayorId(pid)}
                   >
                     <PlayerAvatarDot playerId={pid} players={players} name={nameOf(pid)} color={colorOf(pid, idx)} size={22} />
-                    <span>{nameOf(pid)}</span>
+                    <StyledPlayerName playerId={pid} players={players} name={nameOf(pid)} />
                   </button>
                 ))}
               </div>
@@ -1545,7 +1545,7 @@ export const WerwolfMatchView: React.FC<
                           id: createId(),
                           phaseLabel: `Tag ${state.dayNumber}`,
                           timestamp: Date.now(),
-                          summary: `${nameOf(chosen)} wird zum/zur Bürgermeister:in gewählt.`,
+                          summary: `${nameOf(chosen)} wurde in das Bürgermeister:innen-Amt gewählt.`,
                         },
                       ],
                     });
@@ -1568,7 +1568,7 @@ export const WerwolfMatchView: React.FC<
             </>
           ) : (
             <p className="muted-sm">
-              Das Dorf wählt gerade die neue Bürgermeister:in…
+              Das Dorf wählt gerade das Bürgermeister:innen-Amt…
             </p>
           )}
         </div>
@@ -1647,7 +1647,7 @@ export const WerwolfMatchView: React.FC<
           {canControlDay ? (
             <div className="stack-sm">
               <span className="field-label" style={{ marginBottom: 0 }}>
-                Abstimmungs-Ergebnis (Name antippen):
+                Abstimmungsergebnis (Name antippen):
               </span>
               <div className="ww-target-grid">
                 {state.aliveIds.map((pid, idx) => (
@@ -1752,7 +1752,7 @@ export const WerwolfMatchView: React.FC<
             </div>
           ) : (
             <p className="muted-xs" style={{ margin: 0 }}>
-              Diskutiert am Tisch – die Spielleitung trägt das Abstimmungs-Ergebnis ein.
+              Diskutiert am Tisch – die Spielleitung trägt das Abstimmungsergebnis ein.
             </p>
           )}
         </div>
@@ -1808,7 +1808,7 @@ export const WerwolfMatchView: React.FC<
               onClick={() => setHostPrivacyVeil(false)}
             >
               <Eye size={16} />
-              <span>Erzähler:in-Ansicht wieder anzeigen</span>
+              <span>Erzähler:innen-Ansicht wieder anzeigen</span>
             </button>
           </div>
         ) : (

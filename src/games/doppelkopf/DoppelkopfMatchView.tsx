@@ -592,7 +592,7 @@ export const DoppelkopfMatchView: React.FC<
                           size={18}
                         />
                         {isPaused && <Coffee size={13} />}
-                        <span>{getPlayerName(pid, players, match)}</span>
+                        <StyledPlayerName playerId={pid} players={players} name={getPlayerName(pid, players, match)} />
                         <span style={{ fontSize: '0.7rem', opacity: 0.85 }}>
                           {isPaused ? '(Pausiert)' : '(Aktiv)'}
                         </span>
@@ -768,7 +768,7 @@ export const DoppelkopfMatchView: React.FC<
                             color={getPlayerColor(pid, players, idx)}
                             size={18}
                           />
-                          <span>{pName}</span>
+                          <StyledPlayerName playerId={pid} players={players} name={pName} />
                         </span>
                       </th>
                     );
@@ -990,7 +990,7 @@ export const DoppelkopfMatchView: React.FC<
                       onClick={() => setSelectedPoolId(p.id)}
                     >
                       <PlayerAvatarDot player={p} name={p.name} color={p.color} size={22} />
-                      <span>{p.name}</span>
+                      <StyledPlayerName player={p} name={p.name} />
                       {selectedPoolId === p.id && <Check size={14} />}
                     </button>
                   ))}

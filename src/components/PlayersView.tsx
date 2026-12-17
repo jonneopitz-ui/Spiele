@@ -30,6 +30,8 @@ import {
   equipPlayerNameColor,
   getPlayerActiveFrame,
   getPlayerActiveNameColor,
+  getPlayerColorSwatch,
+  getPlayerEffectiveColor,
   getPlayerTofuBalance,
   isFrameUnlockedForPlayer,
   isNameColorUnlockedForPlayer,
@@ -484,14 +486,14 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                           avatarId={currentAvatarId}
                           frameId={activeFrame}
                           fallbackName={p.name}
-                          fallbackColor={p.color}
+                          fallbackColor={getPlayerEffectiveColor(p, p.color, resolvedTheme)}
                           resolvedTheme={resolvedTheme}
                           size={44}
                         />
                       ) : (
                         <span
                           className="avatar-dot"
-                          style={{ backgroundColor: p.color }}
+                          style={{ background: getPlayerColorSwatch(p, p.color, resolvedTheme) }}
                         >
                           {p.name.slice(0, 1).toUpperCase()}
                         </span>
@@ -698,9 +700,11 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
                             <div className="tofu-color-left">
                               <span
                                 className="tofu-color-swatch"
-                                style={{ background: 'var(--text)' }}
+                                style={{ background: p.color }}
                               />
-                              <strong>{p.name} (Standard)</strong>
+                              <strong style={{ color: p.color }}>
+                                {p.name} (Basis-Farbe)
+                              </strong>
                             </div>
                             {!activeNameColor && <Check size={15} />}
                           </button>

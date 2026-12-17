@@ -2167,7 +2167,10 @@
 
 /* Ensure readability on solid active primary pills/chips */
 .player-chip.selected .tofu-name,
-.cozy-avatar-tile.active .tofu-name {
+.cozy-avatar-tile.active .tofu-name,
+.btn-primary .tofu-name,
+.pill-btn.active .tofu-name,
+.skat-player-btn.selected .tofu-name {
   background: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;

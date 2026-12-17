@@ -137,7 +137,7 @@ export const CodenamesSetupForm: React.FC<SetupFormProps<CodenamesConfig>> = ({
             className={config.boardSize === 4 ? 'active' : ''}
             onClick={() => handleBoardSizeChange(4)}
           >
-            4×4 (16 · Extra-Groß)
+            4×4 (16 · extra groß)
           </button>
         </div>
       </div>

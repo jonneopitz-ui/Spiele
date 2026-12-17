@@ -294,6 +294,101 @@ export function getPlayerActiveNameColor(
     : undefined;
 }
 
+export function getNameColorSolidHex(
+  colorId: NameColorId,
+  resolvedTheme: 'dark' | 'light' = 'dark'
+): string {
+  const dark = resolvedTheme === 'dark';
+  switch (colorId) {
+    case 'amber':
+      return dark ? '#fbbf24' : '#b45309';
+    case 'emerald':
+      return dark ? '#34d399' : '#047857';
+    case 'berry':
+      return dark ? '#fb7185' : '#be123c';
+    case 'lavender':
+      return dark ? '#c4b5fd' : '#6d28d9';
+    case 'brass':
+      return dark ? '#f59e0b' : '#b45309';
+    case 'cyber_cyan':
+      return dark ? '#22d3ee' : '#0284c7';
+    case 'cyber_pink':
+      return dark ? '#f472b6' : '#db2777';
+    case 'rainbow':
+      return dark ? '#f472b6' : '#db2777';
+  }
+}
+
+export function getNameColorGradientStops(
+  colorId: NameColorId,
+  resolvedTheme: 'dark' | 'light' = 'dark'
+): string[] | null {
+  const dark = resolvedTheme === 'dark';
+  switch (colorId) {
+    case 'brass':
+      return dark
+        ? ['#f59e0b', '#fef08a', '#d97706']
+        : ['#92400e', '#d97706', '#b45309'];
+    case 'cyber_cyan':
+      return dark ? ['#22d3ee', '#60a5fa'] : ['#0284c7', '#0891b2'];
+    case 'cyber_pink':
+      return dark ? ['#f472b6', '#c084fc'] : ['#db2777', '#7c3aed'];
+    case 'rainbow':
+      return dark
+        ? ['#f472b6', '#fde047', '#4ade80', '#60a5fa', '#c084fc']
+        : ['#db2777', '#d97706', '#059669', '#2563eb', '#7c3aed'];
+    default:
+      return null;
+  }
+}
+
+/**
+ * Returns the effective display color for a player across ALL screens & charts:
+ * uses their equipped Black-Forest-Tofu name color if active, otherwise their assigned base color.
+ */
+export function getPlayerEffectiveColor(
+  player: Player | undefined,
+  fallbackColor = '#0ea5e9',
+  resolvedTheme: 'dark' | 'light' = 'dark'
+): string {
+  const activeColorId = getPlayerActiveNameColor(player);
+  if (activeColorId) {
+    return getNameColorSolidHex(activeColorId, resolvedTheme);
+  }
+  return player?.color || fallbackColor;
+}
+
+/**
+ * Returns a CSS background value (solid hex or gradient swatch) for player dots & swatches.
+ */
+export function getPlayerColorSwatch(
+  player: Player | undefined,
+  fallbackColor = '#0ea5e9',
+  resolvedTheme: 'dark' | 'light' = 'dark'
+): string {
+  const activeColorId = getPlayerActiveNameColor(player);
+  if (activeColorId) {
+    const def = NAME_COLOR_MAP.get(activeColorId);
+    if (def?.swatch.startsWith('linear-gradient')) {
+      return def.swatch;
+    }
+    return getNameColorSolidHex(activeColorId, resolvedTheme);
+  }
+  return player?.color || fallbackColor;
+}
+
+/**
+ * Normalized identity key for duplicate-color detection in charts.
+ */
+export function getPlayerColorKey(
+  player: Player | undefined,
+  fallbackColor = '#0ea5e9'
+): string {
+  const activeColorId = getPlayerActiveNameColor(player);
+  if (activeColorId) return `tofu:${activeColorId}`;
+  return `base:${(player?.color || fallbackColor).trim().toLowerCase()}`;
+}
+
 function withUpdatedTofu(
   player: Player,
   nextTofu: PlayerTofuCosmetics,

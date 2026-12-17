@@ -506,7 +506,7 @@ export const SuperAdminCard: React.FC<SuperAdminCardProps> = ({
           ) : (
             <form className="stack-sm" onSubmit={handleFullLoginSubmit}>
               <p className="muted-xs">
-                Nur für den App-Admin (Gruppen verwalten, Geräte rauswerfen &amp; Schreibschutz überstimmen).
+                Nur für App-Admins (Gruppen verwalten, Geräte rauswerfen &amp; Schreibschutz überstimmen).
               </p>
               <input
                 type="email"
@@ -917,7 +917,7 @@ export const SuperAdminCard: React.FC<SuperAdminCardProps> = ({
                           triggerTofuPlaneNow(animal.id as CozyPilotAnimal)
                         }
                       >
-                        Pilot: {animal.label}
+                        Pilot:in: {animal.label}
                       </button>
                     ))}
                   </div>

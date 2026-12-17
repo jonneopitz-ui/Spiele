@@ -2,7 +2,12 @@ import React from 'react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import { isIllustratedDesignStyle } from '../core/cozyTheme';
 import { useDesign } from '../core/designContext';
-import { AVATAR_FRAME_MAP, getPlayerActiveFrame } from '../core/tofuShop';
+import {
+  AVATAR_FRAME_MAP,
+  getPlayerActiveFrame,
+  getPlayerColorSwatch,
+  getPlayerEffectiveColor,
+} from '../core/tofuShop';
 import type { Player } from '../core/types';
 import { CozyAvatar } from './CozyAvatar';
 
@@ -32,6 +37,8 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
     player ??
     (playerId && players ? players.find((p) => p.id === playerId) : undefined);
   const activeFrame = getPlayerActiveFrame(resolvedPlayer);
+  const effectiveHex = getPlayerEffectiveColor(resolvedPlayer, color, resolvedTheme);
+  const swatch = getPlayerColorSwatch(resolvedPlayer, color, resolvedTheme);
 
   if (isIllustratedDesignStyle(designStyle)) {
     return (
@@ -39,7 +46,7 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
         avatarId={getPlayerCozyAvatarId(resolvedPlayer)}
         frameId={activeFrame}
         fallbackName={name}
-        fallbackColor={resolvedPlayer?.color ?? color}
+        fallbackColor={effectiveHex}
         resolvedTheme={resolvedTheme}
         size={size}
         className={className}
@@ -57,7 +64,7 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
       <span
         className={`avatar-dot ${className}`.trim()}
         style={{
-          backgroundColor: color,
+          background: swatch,
           ...(frameAccent
             ? { boxShadow: `0 0 0 2.5px ${frameAccent}` }
             : {}),
@@ -72,7 +79,7 @@ export const PlayerAvatarDot: React.FC<PlayerAvatarDotProps> = ({
     <span
       className={`dot ${className}`.trim()}
       style={{
-        backgroundColor: color,
+        background: swatch,
         ...(frameAccent ? { boxShadow: `0 0 0 2px ${frameAccent}` } : {}),
       }}
     />
@@ -104,13 +111,14 @@ export const CozyOnlyAvatar: React.FC<CozyOnlyAvatarProps> = ({
   const resolvedPlayer =
     player ??
     (playerId && players ? players.find((p) => p.id === playerId) : undefined);
+  const effectiveHex = getPlayerEffectiveColor(resolvedPlayer, color, resolvedTheme);
 
   return (
     <CozyAvatar
       avatarId={getPlayerCozyAvatarId(resolvedPlayer)}
       frameId={getPlayerActiveFrame(resolvedPlayer)}
       fallbackName={name}
-      fallbackColor={resolvedPlayer?.color ?? color}
+      fallbackColor={effectiveHex}
       resolvedTheme={resolvedTheme}
       size={size}
       className={className}

@@ -352,7 +352,7 @@ export const WerwolfSetupForm: React.FC<SetupFormProps<WerwolfConfig>> = ({
           <div className="player-ident">
             <Crown size={16} />
             <div>
-              <div className="theme-preset-title">Bürgermeister:in-Wahl an Tag 1</div>
+              <div className="theme-preset-title">Bürgermeister:innen-Wahl an Tag 1</div>
               <div className="theme-preset-sub">
                 Wählt direkt nach Nacht 1 eine:n Bürgermeister:in (Doppelstimme)
               </div>
@@ -487,7 +487,7 @@ export const WerwolfSetupForm: React.FC<SetupFormProps<WerwolfConfig>> = ({
           <input
             type="text"
             className="input-field"
-            placeholder="Rollenname (z. B. Bärenführer:in, Ritter…)"
+            placeholder="Rollenname (z. B. Bärenführer:in, Ritter:in…)"
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
             maxLength={32}
@@ -520,7 +520,7 @@ export const WerwolfSetupForm: React.FC<SetupFormProps<WerwolfConfig>> = ({
           <input
             type="text"
             className="input-field"
-            placeholder="Kurzbeschreibung für das Spieler:innen-Handy…"
+            placeholder="Kurzbeschreibung der Rolle (auf dem Handy sichtbar)…"
             value={customDesc}
             onChange={(e) => setCustomDesc(e.target.value)}
             maxLength={160}

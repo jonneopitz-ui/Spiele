@@ -3,7 +3,11 @@ import { Trophy } from 'lucide-react';
 import { GAME_MODULES, getGameModule } from '../core/registry';
 import { formatDateShort } from '../core/stats';
 import type { Match, Player } from '../core/types';
+import { PlayerAvatarDot } from './PlayerAvatarDot';
 import { ScoreLineChart } from './ScoreLineChart';
+import { StyledPlayerName } from './StyledPlayerName';
+
+const STATS_GAME_STORAGE_KEY = 'spieleblock_stats_selected_game_v1';
 
 interface StatsViewProps {
   matches: Match[];
@@ -11,8 +15,24 @@ interface StatsViewProps {
 }
 
 export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
-  const [selectedGameId, setSelectedGameId] = useState<string>(GAME_MODULES[0].id);
+  const [selectedGameId, setSelectedGameId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STATS_GAME_STORAGE_KEY);
+      if (saved && GAME_MODULES.some((g) => g.id === saved)) {
+        return saved;
+      }
+    }
+    return GAME_MODULES[0].id;
+  });
   const [selectedMatchId, setSelectedMatchId] = useState<string>('');
+
+  const handleSelectGame = (gameId: string) => {
+    setSelectedGameId(gameId);
+    setSelectedMatchId('');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(STATS_GAME_STORAGE_KEY, gameId);
+    }
+  };
 
   const mod = getGameModule(selectedGameId) ?? GAME_MODULES[0];
 
@@ -30,6 +50,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
     () =>
       gameMatches.filter((m) => {
         if (m.rounds.length === 0) return false;
+        if (m.gameId === 'werwolf' || m.gameId === 'codenames') return false;
         const cfg = m.config as { scoringMode?: string } | undefined;
         if (cfg?.scoringMode === 'ranks') return false;
         return true;
@@ -64,10 +85,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
             key={g.id}
             type="button"
             className={`pill-btn ${selectedGameId === g.id ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedGameId(g.id);
-              setSelectedMatchId('');
-            }}
+            onClick={() => handleSelectGame(g.id)}
           >
             {g.name}
           </button>
@@ -122,11 +140,20 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
                   <tr key={row.playerId}>
                     <td>
                       <div className="player-ident compact-ident">
-                        <span
-                          className="dot"
-                          style={{ backgroundColor: row.playerColor }}
+                        <PlayerAvatarDot
+                          playerId={row.playerId}
+                          players={players}
+                          name={row.playerName}
+                          color={row.playerColor}
+                          size={20}
                         />
-                        <span>{row.playerName}</span>
+                        <StyledPlayerName
+                          playerId={row.playerId}
+                          players={players}
+                          name={row.playerName}
+                          fallbackColor={row.playerColor}
+                          as="strong"
+                        />
                       </div>
                     </td>
                     <td className="num mono">
@@ -152,7 +179,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
         )}
       </div>
 
-      {/* Optional Game-Specific Extra Stats (e.g. Dalmuti Role Distribution) */}
+      {/* Optional Game-Specific Extra Stats (e.g. Dalmuti, Skat, Doko, Werwolf, Codenames) */}
       {ExtraStatsView && gameMatches.length > 0 && (
         <ExtraStatsView matches={gameMatches} players={players} />
       )}

@@ -8,6 +8,7 @@ interface StyledPlayerNameProps {
   players?: Player[];
   name: string;
   overrideColorId?: NameColorId;
+  fallbackColor?: string;
   className?: string;
   as?: 'span' | 'strong';
 }
@@ -18,6 +19,7 @@ export const StyledPlayerName: React.FC<StyledPlayerNameProps> = ({
   players,
   name,
   overrideColorId,
+  fallbackColor,
   className = '',
   as = 'span',
 }) => {
@@ -25,10 +27,27 @@ export const StyledPlayerName: React.FC<StyledPlayerNameProps> = ({
     player ??
     (playerId && players ? players.find((p) => p.id === playerId) : undefined);
   const colorId = overrideColorId ?? getPlayerActiveNameColor(resolvedPlayer);
-  const fullClass = `${colorId ? `tofu-name tofu-name-${colorId}` : ''} ${className}`.trim();
+  const baseHex = !colorId ? resolvedPlayer?.color ?? fallbackColor : undefined;
+
+  const fullClass = [
+    colorId ? `tofu-name tofu-name-${colorId}` : baseHex ? 'tofu-name tofu-name-base' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const inlineStyle = baseHex ? { color: baseHex } : undefined;
 
   if (as === 'strong') {
-    return <strong className={fullClass || undefined}>{name}</strong>;
+    return (
+      <strong className={fullClass || undefined} style={inlineStyle}>
+        {name}
+      </strong>
+    );
   }
-  return <span className={fullClass || undefined}>{name}</span>;
+  return (
+    <span className={fullClass || undefined} style={inlineStyle}>
+      {name}
+    </span>
+  );
 };

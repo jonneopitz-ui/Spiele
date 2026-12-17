@@ -14,7 +14,7 @@ import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { createId, pickNextColor } from '../core/db';
 import { getGameModule } from '../core/registry';
 import type { Match, Player } from '../core/types';
-import { getPlayerActiveFrame } from '../core/tofuShop';
+import { getPlayerActiveFrame, getPlayerColorSwatch, getPlayerEffectiveColor } from '../core/tofuShop';
 import { CozyAvatar } from './CozyAvatar';
 import { StyledPlayerName } from './StyledPlayerName';
 import { GameIcon } from './GameIcon';
@@ -234,12 +234,12 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                       avatarId={getPlayerCozyAvatarId(p)}
                       frameId={getPlayerActiveFrame(p)}
                       fallbackName={p.name}
-                      fallbackColor={p.color}
+                      fallbackColor={getPlayerEffectiveColor(p, p.color, resolvedTheme)}
                       resolvedTheme={resolvedTheme}
                       size={24}
                     />
                   ) : (
-                    <span className="dot" style={{ backgroundColor: p.color }} />
+                    <span className="dot" style={{ background: getPlayerColorSwatch(p, p.color, resolvedTheme) }} />
                   )}
                   <StyledPlayerName player={p} name={p.name} />
                   {selected && <Check size={14} />}
@@ -270,14 +270,14 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
                           avatarId={getPlayerCozyAvatarId(p)}
                           frameId={getPlayerActiveFrame(p)}
                           fallbackName={pName}
-                          fallbackColor={p?.color ?? '#0ea5e9'}
+                          fallbackColor={getPlayerEffectiveColor(p, p?.color ?? '#0ea5e9', resolvedTheme)}
                           resolvedTheme={resolvedTheme}
                           size={26}
                         />
                       ) : (
                         <span
                           className="dot"
-                          style={{ backgroundColor: p?.color ?? '#0ea5e9' }}
+                          style={{ background: getPlayerColorSwatch(p, p?.color ?? '#0ea5e9', resolvedTheme) }}
                         />
                       )}
                       <StyledPlayerName player={p} name={pName} as="strong" />

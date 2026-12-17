@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { Crown } from 'lucide-react';
+import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
+import { StyledPlayerName } from '../../components/StyledPlayerName';
 import type { ExtraStatsViewProps } from '../../core/types';
 import { DALMUTI_ROLES } from './scoring';
 import { computeDalmutiRoleBreakdown } from './stats';
@@ -38,8 +40,20 @@ export const DalmutiRoleStats: React.FC<
           <div key={row.playerId} className="role-stat-card stack-xs">
             <div className="section-row-head">
               <div className="player-ident">
-                <span className="dot" style={{ backgroundColor: row.playerColor }} />
-                <strong>{row.playerName}</strong>
+                <PlayerAvatarDot
+                  playerId={row.playerId}
+                  players={players}
+                  name={row.playerName}
+                  color={row.playerColor}
+                  size={22}
+                />
+                <StyledPlayerName
+                  playerId={row.playerId}
+                  players={players}
+                  name={row.playerName}
+                  fallbackColor={row.playerColor}
+                  as="strong"
+                />
                 <span className="muted-xs">({row.roundsPlayed} Rd.)</span>
               </div>
               {row.maxStreak > 0 && (

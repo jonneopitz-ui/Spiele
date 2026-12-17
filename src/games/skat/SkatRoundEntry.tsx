@@ -753,7 +753,7 @@ export const SkatRoundEntry: React.FC<SkatRoundEntryProps> = ({
               <>
                 <div className="stack-xs">
                   <label className="field-label" htmlFor="ramsch-eyes-input">
-                    Augen der Verlierer:in (werden als Minuspunkte verbucht)
+                    Augen der verlierenden Partei (werden als Minuspunkte verbucht)
                   </label>
                   <input
                     id="ramsch-eyes-input"

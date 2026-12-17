@@ -96,9 +96,9 @@ export const BUILTIN_WERWOLF_ROLES: readonly WerwolfRoleDef[] = [
     faction: 'dorf',
     unique: true,
     description:
-      'Schläft jede Nacht bei jemand anderem. Werwolf-Angriffe & Gifttrank auf sie direkt gehen ins Leere – stirbt aber ihr Gast, stirbt sie mit!',
+      'Schläft jede Nacht bei jemand anderem. Werwolf-Angriffe & Gifttrank auf sie direkt gehen ins Leere – stirbt aber die gastgebende Person, stirbt sie mit!',
     nightHint:
-      'Wählt jede Nacht einen neuen Schlafplatz. Sicher vor direkten Angriffen, aber teilt das Schicksal des Gasts.',
+      'Wählt jede Nacht einen neuen Schlafplatz. Sicher vor direkten Angriffen, teilt aber das Schicksal der gastgebenden Person.',
   },
 
   // ---- WERWÖLFE ----

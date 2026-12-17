@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import './cozy.css';
 import './themes.css';
@@ -88,6 +88,77 @@ type ScreenState =
   | { type: 'match'; matchId: string };
 
 const THEME_STORAGE_KEY = 'spieleblock_theme';
+const SCREEN_STORAGE_KEY = 'spieleblock_last_screen_v1';
+const VALID_TABS: readonly NavTab[] = ['home', 'matches', 'players', 'stats', 'settings'];
+
+function isSameScreen(a: ScreenState, b: ScreenState): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === 'tab' && b.type === 'tab') return a.tab === b.tab;
+  if (a.type === 'match' && b.type === 'match') return a.matchId === b.matchId;
+  if (a.type === 'new-match' && b.type === 'new-match') return a.gameId === b.gameId;
+  return false;
+}
+
+function loadPersistedScreen(): ScreenState {
+  if (typeof window === 'undefined') return { type: 'tab', tab: 'home' };
+  try {
+    const raw = localStorage.getItem(SCREEN_STORAGE_KEY);
+    if (!raw) return { type: 'tab', tab: 'home' };
+    const parsed = JSON.parse(raw) as Partial<ScreenState>;
+    if (
+      parsed.type === 'tab' &&
+      typeof (parsed as { tab?: unknown }).tab === 'string' &&
+      VALID_TABS.includes((parsed as { tab: NavTab }).tab)
+    ) {
+      return { type: 'tab', tab: (parsed as { tab: NavTab }).tab };
+    }
+    if (
+      parsed.type === 'match' &&
+      typeof (parsed as { matchId?: unknown }).matchId === 'string' &&
+      (parsed as { matchId: string }).matchId.length > 0
+    ) {
+      return { type: 'match', matchId: (parsed as { matchId: string }).matchId };
+    }
+    if (
+      parsed.type === 'new-match' &&
+      typeof (parsed as { gameId?: unknown }).gameId === 'string' &&
+      (parsed as { gameId: string }).gameId.length > 0
+    ) {
+      const nm = parsed as { gameId: string; initialPlayerIds?: unknown };
+      return {
+        type: 'new-match',
+        gameId: nm.gameId,
+        ...(Array.isArray(nm.initialPlayerIds)
+          ? {
+              initialPlayerIds: nm.initialPlayerIds.filter(
+                (x): x is string => typeof x === 'string'
+              ),
+            }
+          : {}),
+      };
+    }
+  } catch {
+    // Ignore malformed persisted screen
+  }
+  return { type: 'tab', tab: 'home' };
+}
+
+function persistScreen(next: ScreenState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const storable =
+      next.type === 'new-match'
+        ? {
+            type: 'new-match' as const,
+            gameId: next.gameId,
+            ...(next.initialPlayerIds ? { initialPlayerIds: next.initialPlayerIds } : {}),
+          }
+        : next;
+    localStorage.setItem(SCREEN_STORAGE_KEY, JSON.stringify(storable));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function resolveTheme(pref: ThemePreference): 'dark' | 'light' {
   if (pref === 'system') {
@@ -111,7 +182,101 @@ export const App: React.FC = () => {
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
-  const [screen, setScreen] = useState<ScreenState>({ type: 'tab', tab: 'home' });
+  const [screen, setScreenState] = useState<ScreenState>(() => loadPersistedScreen());
+  const screenStackRef = useRef<ScreenState[]>([screen]);
+  const currentScreenRef = useRef<ScreenState>(screen);
+  currentScreenRef.current = screen;
+
+  const navigateTo = useCallback(
+    (next: ScreenState, options?: { replace?: boolean }) => {
+      const prev = currentScreenRef.current;
+      if (isSameScreen(prev, next)) {
+        // Still update if new-match carries fresh rematch config
+        if (next.type === 'new-match') {
+          screenStackRef.current[screenStackRef.current.length - 1] = next;
+          setScreenState(next);
+          persistScreen(next);
+        }
+        return;
+      }
+
+      if (options?.replace) {
+        if (screenStackRef.current.length === 0) {
+          screenStackRef.current = [next];
+        } else {
+          screenStackRef.current[screenStackRef.current.length - 1] = next;
+        }
+      } else {
+        const nextStack = [...screenStackRef.current, next];
+        screenStackRef.current = nextStack.slice(-40);
+        try {
+          window.history.pushState(
+            { sbNav: 'entry', depth: screenStackRef.current.length - 1 },
+            ''
+          );
+        } catch {
+          // Ignore History API restrictions
+        }
+      }
+      setScreenState(next);
+      persistScreen(next);
+    },
+    []
+  );
+
+  const navigateBack = useCallback(() => {
+    const stack = screenStackRef.current;
+    if (stack.length > 1) {
+      stack.pop();
+      const target = stack[stack.length - 1];
+      setScreenState(target);
+      persistScreen(target);
+      return;
+    }
+
+    const cur = currentScreenRef.current;
+    // If user reloaded directly into a match, new-match, or non-home tab, Back goes to Start!
+    if (cur.type !== 'tab' || cur.tab !== 'home') {
+      const home: ScreenState = { type: 'tab', tab: 'home' };
+      screenStackRef.current = [home];
+      setScreenState(home);
+      persistScreen(home);
+    }
+    // Already at home -> do nothing (never close the app!)
+  }, []);
+
+  // Arm Android / Pixel swipe-back guard so Back ALWAYS navigates in-app & NEVER closes the PWA!
+  useEffect(() => {
+    try {
+      const state = window.history.state as { sbNav?: string } | null;
+      if (state?.sbNav !== 'entry') {
+        window.history.replaceState({ sbNav: 'guard' }, '');
+        window.history.pushState({ sbNav: 'entry', depth: 0 }, '');
+      }
+    } catch {
+      // Ignore History API restrictions
+    }
+
+    const onPopState = (ev: PopStateEvent) => {
+      navigateBack();
+      const st = ev.state as { sbNav?: string } | null;
+      if (st?.sbNav === 'guard' || !st?.sbNav || screenStackRef.current.length <= 1) {
+        try {
+          window.history.pushState({ sbNav: 'entry', depth: 0 }, '');
+        } catch {
+          // Ignore History API restrictions
+        }
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [navigateBack]);
+
+  // Persist screen automatically whenever it changes
+  useEffect(() => {
+    persistScreen(screen);
+  }, [screen]);
 
   const [authReady, setAuthReady] = useState(false);
   const [authUid, setAuthUid] = useState<string | null>(null);
@@ -231,9 +396,9 @@ export const App: React.FC = () => {
     const code = extractInviteCodeFromLocation();
     if (code) {
       setPendingJoinCode(code);
-      setScreen({ type: 'tab', tab: 'settings' });
+      navigateTo({ type: 'tab', tab: 'settings' }, { replace: true });
     }
-  }, []);
+  }, [navigateTo]);
 
   // Track Firebase Auth state & verify Super-Admin if signed in with Email/Password
   useEffect(() => {
@@ -381,7 +546,7 @@ export const App: React.FC = () => {
           setSavedGroups(nextGroups);
           void clearWorkspaceData(activeWorkspaceId);
           setActiveWorkspaceState(LOCAL_WORKSPACE_ID);
-          setScreen({ type: 'tab', tab: 'home' });
+          navigateTo({ type: 'tab', tab: 'home' }, { replace: true });
           setNoticeBanner(
             `Du wurdest aus der Spielgruppe „${revokedName}“ entfernt. Die App wurde auf „Privat (nur lokal)“ umgestellt.`
           );
@@ -397,12 +562,15 @@ export const App: React.FC = () => {
     };
   }, [activeWorkspaceId, authReady, authUid, isAdminAccount, reloadDataForWorkspace]);
 
-  const handleSelectWorkspace = useCallback(async (workspaceId: string) => {
-    setActiveWorkspaceState(workspaceId);
-    setScreen((prev) =>
-      prev.type === 'tab' ? prev : { type: 'tab', tab: 'home' }
-    );
-  }, []);
+  const handleSelectWorkspace = useCallback(
+    async (workspaceId: string) => {
+      setActiveWorkspaceState(workspaceId);
+      if (currentScreenRef.current.type !== 'tab') {
+        navigateTo({ type: 'tab', tab: 'home' }, { replace: true });
+      }
+    },
+    [navigateTo]
+  );
 
   const handleCreateGroup = useCallback(
     async (groupName: string, displayName: string) => {
@@ -758,7 +926,7 @@ export const App: React.FC = () => {
       onOpenShop={() => {
         setActivePreview(null);
         setShopHighlightDesigns(true);
-        setScreen({ type: 'tab', tab: 'settings' });
+        navigateTo({ type: 'tab', tab: 'settings' });
         window.setTimeout(() => {
           document
             .getElementById('spieleblock-tofu-shop')
@@ -793,7 +961,7 @@ export const App: React.FC = () => {
     syncStatus,
     adminModeActive,
     onSelectWorkspace: (wsId: string) => void handleSelectWorkspace(wsId),
-    onOpenGroupSettings: () => setScreen({ type: 'tab', tab: 'settings' }),
+    onOpenGroupSettings: () => navigateTo({ type: 'tab', tab: 'settings' }),
     onDeactivateAdminMode: handleAdminModeDeactivated,
   };
 
@@ -814,10 +982,19 @@ export const App: React.FC = () => {
       return wrapWithDesign(
         <Layout
           activeTab="matches"
-          onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+          onSelectTab={(tab) => navigateTo({ type: 'tab', tab })}
           {...sharedLayoutProps}
         >
-          <div className="empty-box">Partie nicht gefunden.</div>
+          <div className="surface-card empty-box stack-sm">
+            <div>Partie nicht gefunden oder wurde gelöscht.</div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => navigateTo({ type: 'tab', tab: 'home' }, { replace: true })}
+            >
+              Zur Startseite
+            </button>
+          </div>
         </Layout>
       );
     }
@@ -831,7 +1008,7 @@ export const App: React.FC = () => {
     return wrapWithDesign(
       <Layout
         activeTab="matches"
-        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        onSelectTab={(tab) => navigateTo({ type: 'tab', tab })}
         {...sharedLayoutProps}
         hideNav
       >
@@ -850,9 +1027,9 @@ export const App: React.FC = () => {
           players={players}
           onSaveMatch={handleSaveMatch}
           onAddPlayer={matchReadOnly ? undefined : handleSavePlayer}
-          onBack={() => setScreen({ type: 'tab', tab: 'home' })}
+          onBack={navigateBack}
           onRematch={(prevMatch) =>
-            setScreen({
+            navigateTo({
               type: 'new-match',
               gameId: prevMatch.gameId,
               initialConfig: prevMatch.config,
@@ -871,7 +1048,7 @@ export const App: React.FC = () => {
     return wrapWithDesign(
       <Layout
         activeTab="home"
-        onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+        onSelectTab={(tab) => navigateTo({ type: 'tab', tab })}
         {...sharedLayoutProps}
         hideNav
       >
@@ -883,9 +1060,9 @@ export const App: React.FC = () => {
           onAddPlayer={handleSavePlayer}
           onCreateMatch={async (match) => {
             await handleSaveMatch(match);
-            setScreen({ type: 'match', matchId: match.id });
+            navigateTo({ type: 'match', matchId: match.id }, { replace: true });
           }}
-          onCancel={() => setScreen({ type: 'tab', tab: 'home' })}
+          onCancel={navigateBack}
           designStyle={effectiveDesignStyle}
           resolvedTheme={effectiveResolvedTheme}
           isCloudWorkspace={isCloudWorkspace}
@@ -901,7 +1078,7 @@ export const App: React.FC = () => {
   return wrapWithDesign(
     <Layout
       activeTab={activeTab}
-      onSelectTab={(tab) => setScreen({ type: 'tab', tab })}
+      onSelectTab={(tab) => navigateTo({ type: 'tab', tab })}
       {...sharedLayoutProps}
     >
       {noticeBanner && (
@@ -924,9 +1101,9 @@ export const App: React.FC = () => {
         <HomeView
           matches={matches}
           players={players}
-          onStartNewMatch={(gameId) => setScreen({ type: 'new-match', gameId })}
-          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
-          onViewAllMatches={() => setScreen({ type: 'tab', tab: 'matches' })}
+          onStartNewMatch={(gameId) => navigateTo({ type: 'new-match', gameId })}
+          onOpenMatch={(matchId) => navigateTo({ type: 'match', matchId })}
+          onViewAllMatches={() => navigateTo({ type: 'tab', tab: 'matches' })}
           designStyle={effectiveDesignStyle}
           resolvedTheme={effectiveResolvedTheme}
         />
@@ -935,7 +1112,7 @@ export const App: React.FC = () => {
         <MatchesView
           matches={matches}
           players={players}
-          onOpenMatch={(matchId) => setScreen({ type: 'match', matchId })}
+          onOpenMatch={(matchId) => navigateTo({ type: 'match', matchId })}
           onDeleteMatch={handleDeleteMatch}
           currentUid={authUid}
           adminModeActive={adminModeActive}
@@ -1010,7 +1187,7 @@ export const App: React.FC = () => {
           onAdminOpenGroup={handleAdminOpenGroup}
           onAdminGroupDeleted={handleAdminGroupDeleted}
           onAdminGroupUpdated={handleAdminGroupUpdated}
-          onOpenPlayers={() => setScreen({ type: 'tab', tab: 'players' })}
+          onOpenPlayers={() => navigateTo({ type: 'tab', tab: 'players' })}
         />
       )}
     </Layout>
