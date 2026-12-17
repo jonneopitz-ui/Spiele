@@ -733,7 +733,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.0.5 · Werwolf (Multi-Handy, Erzähler:in &amp; Ohne-Host), Steampunk/Hextech, Cyberpunk/Daylight &amp; Black-Forest-Tofu-Shop (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat, Doppelkopf &amp; Werwolf).
+          Spieleblock v2.0.6 · Codenames (Klassisch &amp; Duett + Offline-Code), Werwolf (Multi-Handy), Steampunk/Hextech, Cyberpunk/Daylight &amp; Black-Forest-Tofu-Shop (Flip 7, Flip 7 echt fies, Der/Die Große Dalmuti, Skat, Doppelkopf, Werwolf &amp; Codenames).
         </p>
       </div>
     </div>

@@ -8,6 +8,7 @@ export type KnownGameIconKey =
   | 'skat'
   | 'doppelkopf'
   | 'werwolf'
+  | 'codenames'
   | 'generic';
 
 interface GameIconProps {
@@ -39,6 +40,9 @@ export function resolveGameIconKey(gameId: string, gameName?: string): KnownGame
   if (norm.includes('werwolf') || norm.includes('wolf')) {
     return 'werwolf';
   }
+  if (norm.includes('codename')) {
+    return 'codenames';
+  }
   return 'generic';
 }
 
@@ -52,6 +56,7 @@ export const GAME_ICON_SHOWCASE: readonly {
   { id: 'skat', label: 'Skat' },
   { id: 'doppelkopf', label: 'Doko' },
   { id: 'werwolf', label: 'Werwolf' },
+  { id: 'codenames', label: 'Codenames' },
 ];
 
 export const GameIcon: React.FC<GameIconProps> = ({
@@ -681,6 +686,151 @@ export const GameIcon: React.FC<GameIconProps> = ({
         <polygon points="28.2,24.2 24.4,25.4 27.2,27" fill={eyeGlow} />
         {/* Snout highlight */}
         <circle cx="31.5" cy="27.2" r="1.3" fill={isCyberpunk ? '#ec4899' : '#f8fafc'} />
+      </svg>
+    );
+  }
+
+  if (key === 'codenames') {
+    const frameBg = isCozy
+      ? isDark
+        ? '#30232b'
+        : '#fff8ea'
+      : isSteampunk
+      ? isDark
+        ? '#261a12'
+        : '#fcf8ec'
+      : isCyberpunk
+      ? isDark
+        ? '#0c1329'
+        : '#f0f9ff'
+      : isDark
+      ? '#131d33'
+      : '#f8fafc';
+    const frameStroke = isCyberpunk
+      ? isDark
+        ? '#22d3ee'
+        : '#0891b2'
+      : isSteampunk
+      ? isDark
+        ? '#d99b43'
+        : '#c59b3e'
+      : isCozy
+      ? outlineStroke
+      : isDark
+      ? '#64748b'
+      : '#334155';
+    const redTile = isCozy
+      ? '#f0746c'
+      : isCyberpunk
+      ? '#ec4899'
+      : isSteampunk
+      ? '#c84b31'
+      : '#ef4444';
+    const blueTile = isCozy
+      ? '#6fb7db'
+      : isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#4585a3'
+        : '#0ea5e9'
+      : '#3b82f6';
+    const neutralTile = isCozy
+      ? '#f5dc93'
+      : isSteampunk
+      ? '#e2c286'
+      : isCyberpunk
+      ? isDark
+        ? '#334155'
+        : '#cbd5e1'
+      : '#d6c39e';
+    const assassinTile = isCyberpunk
+      ? '#090d1a'
+      : isSteampunk
+      ? '#1d120b'
+      : '#111827';
+    const lensRing = isCyberpunk
+      ? '#facc15'
+      : isSteampunk
+      ? '#e6ad4e'
+      : isCozy
+      ? '#582b27'
+      : isDark
+      ? '#f8fafc'
+      : '#0f172a';
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`game-icon-svg ${className}`.trim()}
+        aria-hidden="true"
+      >
+        {isIllustrated && (
+          <rect
+            x="9"
+            y="10"
+            width="32"
+            height="32"
+            rx="8"
+            fill={shadowFill}
+            opacity={isCyberpunk ? 0.3 : isDark ? 0.55 : 0.7}
+          />
+        )}
+        {/* Keycard Dossier Frame */}
+        <rect
+          x="7"
+          y="7"
+          width="32"
+          height="32"
+          rx="7.5"
+          fill={frameBg}
+          stroke={frameStroke}
+          strokeWidth={strokeW}
+        />
+        {/* 2x2 Secret Keycard Grid (Red, Blue, Neutral, Assassin) */}
+        <rect x="11.5" y="11.5" width="10" height="10" rx="2.4" fill={redTile} />
+        <rect x="24.5" y="11.5" width="10" height="10" rx="2.4" fill={blueTile} />
+        <rect x="11.5" y="24.5" width="10" height="10" rx="2.4" fill={neutralTile} />
+        <rect
+          x="24.5"
+          y="24.5"
+          width="10"
+          height="10"
+          rx="2.4"
+          fill={assassinTile}
+          stroke="#ef4444"
+          strokeWidth="1.1"
+        />
+        {/* Tiny Assassin X inside black tile */}
+        <path
+          d="M27.6 27.6 L31.4 31.4 M31.4 27.6 L27.6 31.4"
+          stroke="#fca5a5"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        {/* Secret Agent Magnifying Glass Overlay */}
+        <circle
+          cx="32.5"
+          cy="32.5"
+          r="7.2"
+          fill={isDark ? '#0f172a' : '#ffffff'}
+          fillOpacity="0.72"
+          stroke={lensRing}
+          strokeWidth="2.3"
+        />
+        <line
+          x1="37.8"
+          y1="37.8"
+          x2="42.5"
+          y2="42.5"
+          stroke={lensRing}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <circle cx="30.5" cy="30.3" r="1.4" fill={isCyberpunk ? '#22d3ee' : '#ffffff'} opacity="0.85" />
       </svg>
     );
   }

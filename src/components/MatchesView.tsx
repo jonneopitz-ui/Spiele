@@ -129,6 +129,27 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                   )?.liveState
                 : undefined;
 
+            const cnState =
+              m.gameId === 'codenames'
+                ? (
+                    m.config as {
+                      liveState?: {
+                        variant?: 'classic' | 'duet';
+                        turnNumber?: number;
+                        assignments?: {
+                          redSpymasterIds?: string[];
+                          redOperativeIds?: string[];
+                          blueSpymasterIds?: string[];
+                          blueOperativeIds?: string[];
+                          sideAIds?: string[];
+                          sideBIds?: string[];
+                        };
+                        winner?: { outcome?: string; title?: string };
+                      };
+                    }
+                  )?.liveState
+                : undefined;
+
             return (
               <div
                 key={m.id}
@@ -158,6 +179,10 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           ? `${wwState.nightNumber ?? 0} ${
                               (wwState.nightNumber ?? 0) === 1 ? 'Nacht' : 'Nächte'
                             }`
+                          : cnState
+                          ? `${cnState.turnNumber ?? 1} ${
+                              (cnState.turnNumber ?? 1) === 1 ? 'Zug' : 'Züge'
+                            }`
                           : `${m.rounds.length} Rd.`}
                       </span>
                     </div>
@@ -176,9 +201,17 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                         <Play size={11} /> Läuft
                       </span>
                     ) : (
-                      <span className="tag tag-gold">
+                      <span
+                        className={`tag ${
+                          cnState?.winner?.outcome === 'duet_loss'
+                            ? 'tag-danger'
+                            : 'tag-gold'
+                        }`}
+                      >
                         <Trophy size={11} />{' '}
-                        {wwState?.winner?.title ?? winnerNames.join(' & ')}
+                        {wwState?.winner?.title ??
+                          cnState?.winner?.title ??
+                          winnerNames.join(' & ')}
                       </span>
                     )}
                     {canDeleteMatch(m, currentUid, adminModeActive, isCloudWorkspace) && (
@@ -219,6 +252,19 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                               : wwState.aliveIds?.includes(pid)
                               ? 'Lebt'
                               : '💀'}
+                          </strong>
+                        ) : cnState ? (
+                          <strong className="mono">
+                            {m.status === 'finished' && m.winnerIds.includes(pid)
+                              ? '🏆'
+                              : cnState.variant === 'duet'
+                              ? cnState.assignments?.sideAIds?.includes(pid)
+                                ? 'A'
+                                : 'B'
+                              : cnState.assignments?.redSpymasterIds?.includes(pid) ||
+                                cnState.assignments?.redOperativeIds?.includes(pid)
+                              ? 'Rot'
+                              : 'Blau'}
                           </strong>
                         ) : (
                           <strong className="mono">{totals[pid] ?? 0}</strong>

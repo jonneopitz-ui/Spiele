@@ -77,6 +77,55 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   : `Tag ${wwState.dayNumber ?? 1}`
                 : null;
 
+              const cnState =
+                m.gameId === 'codenames'
+                  ? (
+                      m.config as {
+                        liveState?: {
+                          variant?: 'classic' | 'duet';
+                          turnNumber?: number;
+                          duetTurnsLeft?: number;
+                          seedCode?: string;
+                          cards?: {
+                            revealed?: boolean;
+                            classicColor?: string;
+                            duetColorA?: string;
+                            duetColorB?: string;
+                          }[];
+                        };
+                      }
+                    )?.liveState
+                  : undefined;
+              const cnTag = cnState
+                ? `${cnState.variant === 'duet' ? 'Duett · ' : ''}Zug ${
+                    cnState.turnNumber ?? 1
+                  }`
+                : null;
+              const cnStatusText = (() => {
+                if (!cnState) return null;
+                const cards = cnState.cards ?? [];
+                if (cnState.variant === 'duet') {
+                  const total = cards.filter(
+                    (c) => c.duetColorA === 'green' || c.duetColorB === 'green'
+                  ).length;
+                  const found = cards.filter(
+                    (c) =>
+                      c.revealed &&
+                      (c.duetColorA === 'green' || c.duetColorB === 'green')
+                  ).length;
+                  return `Duett: ${found}/${total} · ${cnState.duetTurnsLeft ?? 0} Züge`;
+                }
+                const redRem = cards.filter(
+                  (c) => !c.revealed && c.classicColor === 'red'
+                ).length;
+                const blueRem = cards.filter(
+                  (c) => !c.revealed && c.classicColor === 'blue'
+                ).length;
+                return `Rot: ${redRem} · Blau: ${blueRem}${
+                  cnState.seedCode ? ` · #${cnState.seedCode}` : ''
+                }`;
+              })();
+
               return (
                 <button
                   key={m.id}
@@ -109,7 +158,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           </span>
                         )}
                         <span className="tag tag-live">
-                          {wwTag ?? `Runde ${m.rounds.length}`}
+                          {wwTag ?? cnTag ?? `Runde ${m.rounds.length}`}
                         </span>
                       </span>
                     </div>
@@ -147,6 +196,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             {wwState.aliveIds?.length ?? m.playerIds.length}
                           </strong>{' '}
                           von {wwState.activePlayerIds?.length ?? m.playerIds.length} lebend ·{' '}
+                          {formatDateShort(m.updatedAt)}
+                        </>
+                      ) : cnStatusText ? (
+                        <>
+                          <strong>{cnStatusText}</strong> ·{' '}
                           {formatDateShort(m.updatedAt)}
                         </>
                       ) : (
