@@ -7,6 +7,7 @@ export type KnownGameIconKey =
   | 'dalmuti'
   | 'skat'
   | 'doppelkopf'
+  | 'werwolf'
   | 'generic';
 
 interface GameIconProps {
@@ -35,6 +36,9 @@ export function resolveGameIconKey(gameId: string, gameName?: string): KnownGame
   if (norm.includes('doppel') || norm.includes('doko')) {
     return 'doppelkopf';
   }
+  if (norm.includes('werwolf') || norm.includes('wolf')) {
+    return 'werwolf';
+  }
   return 'generic';
 }
 
@@ -47,6 +51,7 @@ export const GAME_ICON_SHOWCASE: readonly {
   { id: 'dalmuti', label: 'Dalmuti' },
   { id: 'skat', label: 'Skat' },
   { id: 'doppelkopf', label: 'Doko' },
+  { id: 'werwolf', label: 'Werwolf' },
 ];
 
 export const GameIcon: React.FC<GameIconProps> = ({
@@ -559,6 +564,123 @@ export const GameIcon: React.FC<GameIconProps> = ({
         <circle cx="20.6" cy="28.8" r="3.3" fill={clubDark} />
         <circle cx="27.4" cy="28.8" r="3.3" fill={clubDark} />
         <path d="M23.1 29.2 L21.4 34.5 H26.6 L24.9 29.2 Z" fill={clubDark} />
+      </svg>
+    );
+  }
+
+  if (key === 'werwolf') {
+    const moonFill = isCozy
+      ? '#fde68a'
+      : isSteampunk
+      ? isDark
+        ? '#f2be5c'
+        : '#38bdf8'
+      : isCyberpunk
+      ? isDark
+        ? '#ec4899'
+        : '#0891b2'
+      : isDark
+      ? '#fde68a'
+      : '#c4b5fd';
+    const skyBg = isCozy
+      ? isDark
+        ? '#31233c'
+        : '#4c3a69'
+      : isSteampunk
+      ? isDark
+        ? '#2a1b13'
+        : '#f4eedf'
+      : isCyberpunk
+      ? isDark
+        ? '#0d142c'
+        : '#e6f5ff'
+      : isDark
+      ? '#1e1b4b'
+      : '#ede9fe';
+    const wolfFill = isCozy
+      ? '#5b4363'
+      : isSteampunk
+      ? isDark
+        ? '#704426'
+        : '#2b3245'
+      : isCyberpunk
+      ? isDark
+        ? '#18244a'
+        : '#0f172a'
+      : isDark
+      ? '#0f172a'
+      : '#312e81';
+    const eyeGlow = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#fde047'
+        : '#38bdf8'
+      : isCozy
+      ? '#fef08a'
+      : '#facc15';
+    const badgeStroke = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#d99b43'
+        : '#c59b3e'
+      : isCozy
+      ? outlineStroke
+      : '#7c3aed';
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`game-icon-svg ${className}`.trim()}
+        aria-hidden="true"
+      >
+        {isIllustrated && (
+          <circle
+            cx="25"
+            cy="26"
+            r="19"
+            fill={shadowFill}
+            opacity={isCyberpunk ? 0.3 : isDark ? 0.55 : 0.7}
+          />
+        )}
+        {/* Night Medallion */}
+        <circle
+          cx="24"
+          cy="24"
+          r="19"
+          fill={skyBg}
+          stroke={badgeStroke}
+          strokeWidth={strokeW}
+        />
+        {/* Full Moon behind wolf */}
+        <circle
+          cx="28.5"
+          cy="17.5"
+          r="9.2"
+          fill={moonFill}
+          stroke={isSteampunk && !isDark ? '#c59b3e' : 'none'}
+          strokeWidth={isSteampunk && !isDark ? 1.4 : 0}
+        />
+        {/* Tiny night star / sparkle */}
+        <circle cx="13.5" cy="14" r="1.5" fill={eyeGlow} />
+        <circle cx="36" cy="28" r="1.2" fill={moonFill} opacity="0.8" />
+        {/* Stylized Wolf Head & Howling Silhouette */}
+        <path
+          d="M11 36.5 L15.5 23 L14.5 15 L20.5 19.5 H25.5 L30.5 14.5 L30 22.5 L36.5 26.5 L32 30.5 L34.5 36.5 C31.5 39.2 27.8 41 24 41 C19 41 14.4 39.2 11 36.5 Z"
+          fill={wolfFill}
+          stroke={isCyberpunk ? '#22d3ee' : isSteampunk ? badgeStroke : isCozy ? '#fff9eb' : '#a78bfa'}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        {/* Glowing wolf eyes */}
+        <polygon points="18.5,24.2 22.5,25.4 19.5,27" fill={eyeGlow} />
+        <polygon points="28.2,24.2 24.4,25.4 27.2,27" fill={eyeGlow} />
+        {/* Snout highlight */}
+        <circle cx="31.5" cy="27.2" r="1.3" fill={isCyberpunk ? '#ec4899' : '#f8fafc'} />
       </svg>
     );
   }

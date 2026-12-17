@@ -114,6 +114,21 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
               getPlayerName(pid, players, m)
             );
 
+            const wwState =
+              m.gameId === 'werwolf'
+                ? (
+                    m.config as {
+                      liveState?: {
+                        phase?: string;
+                        nightNumber?: number;
+                        dayNumber?: number;
+                        aliveIds?: string[];
+                        winner?: { title?: string };
+                      };
+                    }
+                  )?.liveState
+                : undefined;
+
             return (
               <div
                 key={m.id}
@@ -138,7 +153,12 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                     <div>
                       <strong>{mod?.name ?? m.gameId}</strong>
                       <span className="muted-xs block">
-                        {mod ? mod.getMatchSubtitle(m.config) : ''} · {m.rounds.length} Rd.
+                        {mod ? mod.getMatchSubtitle(m.config) : ''} ·{' '}
+                        {wwState
+                          ? `${wwState.nightNumber ?? 0} ${
+                              (wwState.nightNumber ?? 0) === 1 ? 'Nacht' : 'Nächte'
+                            }`
+                          : `${m.rounds.length} Rd.`}
                       </span>
                     </div>
                   </div>
@@ -157,7 +177,8 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                       </span>
                     ) : (
                       <span className="tag tag-gold">
-                        <Trophy size={11} /> {winnerNames.join(' & ')}
+                        <Trophy size={11} />{' '}
+                        {wwState?.winner?.title ?? winnerNames.join(' & ')}
                       </span>
                     )}
                     {canDeleteMatch(m, currentUid, adminModeActive, isCloudWorkspace) && (
@@ -187,7 +208,21 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           size={18}
                         />
                         <StyledPlayerName playerId={pid} players={players} name={pName} />
-                        <strong className="mono">{totals[pid] ?? 0}</strong>
+                        {wwState ? (
+                          <strong className="mono">
+                            {m.status === 'finished'
+                              ? m.winnerIds.includes(pid)
+                                ? '🏆'
+                                : wwState.aliveIds?.includes(pid)
+                                ? '✓'
+                                : '💀'
+                              : wwState.aliveIds?.includes(pid)
+                              ? 'Lebt'
+                              : '💀'}
+                          </strong>
+                        ) : (
+                          <strong className="mono">{totals[pid] ?? 0}</strong>
+                        )}
                       </span>
                     );
                   })}

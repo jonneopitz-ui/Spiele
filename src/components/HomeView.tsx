@@ -55,6 +55,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 ? getPlayerName(sorted[0], players, m)
                 : '';
               const leaderScore = sorted[0] ? totals[sorted[0]] : 0;
+              const wwState =
+                m.gameId === 'werwolf'
+                  ? (
+                      m.config as {
+                        liveState?: {
+                          phase?: string;
+                          nightNumber?: number;
+                          dayNumber?: number;
+                          aliveIds?: string[];
+                          activePlayerIds?: string[];
+                        };
+                      }
+                    )?.liveState
+                  : undefined;
+              const wwTag = wwState
+                ? wwState.phase === 'lobby'
+                  ? 'Lobby'
+                  : wwState.phase === 'night'
+                  ? `Nacht ${wwState.nightNumber ?? 1}`
+                  : `Tag ${wwState.dayNumber ?? 1}`
+                : null;
 
               return (
                 <button
@@ -87,7 +108,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             <Lock size={10} />
                           </span>
                         )}
-                        <span className="tag tag-live">Runde {m.rounds.length}</span>
+                        <span className="tag tag-live">
+                          {wwTag ?? `Runde ${m.rounds.length}`}
+                        </span>
                       </span>
                     </div>
 
@@ -118,8 +141,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     )}
 
                     <div className="muted-xs">
-                      Führt: <strong>{leaderName}</strong> ({leaderScore} Pkt.) ·{' '}
-                      {formatDateShort(m.updatedAt)}
+                      {wwState ? (
+                        <>
+                          <strong>
+                            {wwState.aliveIds?.length ?? m.playerIds.length}
+                          </strong>{' '}
+                          von {wwState.activePlayerIds?.length ?? m.playerIds.length} lebend ·{' '}
+                          {formatDateShort(m.updatedAt)}
+                        </>
+                      ) : (
+                        <>
+                          Führt: <strong>{leaderName}</strong> ({leaderScore} Pkt.) ·{' '}
+                          {formatDateShort(m.updatedAt)}
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="resume-cta">

@@ -306,3 +306,83 @@
 .ww-chronicle-head {
   margin-bottom: 4px;
 }
+
+/* ---- Werwolf Extra Stats (Faction Balance, Hall of Fame, Chronicle Archive) ---- */
+.ww-faction-bar {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.14));
+}
+
+.ww-faction-bar-seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.ww-faction-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+  font-size: 0.78rem;
+}
+
+.ww-awards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.ww-award-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border, rgba(148, 163, 184, 0.22));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.ww-award-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ww-award-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.ww-award-val {
+  font-size: 0.82rem;
+  color: var(--gold, #f59e0b);
+}
+
+.ww-archive-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ww-archive-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 5px;
+  border-radius: 999px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+  font-size: 0.78rem;
+}
+
+.ww-archive-role-chip.dead {
+  opacity: 0.68;
+}
