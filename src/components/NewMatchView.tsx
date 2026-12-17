@@ -178,7 +178,12 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
 
       {/* Game-specific setup options */}
       <div className="surface-card">
-        <SetupForm config={config} onChange={setConfig} />
+        <SetupForm
+          config={config}
+          onChange={setConfig}
+          players={players}
+          selectedPlayerIds={selectedIds}
+        />
       </div>
 
       {/* Player Selection */}

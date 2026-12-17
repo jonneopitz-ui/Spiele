@@ -1,0 +1,308 @@
+/* ==========================================================================
+   WERWOLF MODULE STYLES (Works seamlessly across Minimal, Cozy, Steampunk & Cyberpunk)
+   ========================================================================== */
+
+.ww-role-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ww-role-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border, rgba(148, 163, 184, 0.2));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.06));
+}
+
+.ww-role-picker-row.active {
+  border-color: var(--primary, #7c3aed);
+  background: color-mix(in srgb, var(--primary, #7c3aed) 10%, var(--surface-elevated, transparent));
+}
+
+.ww-role-picker-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ww-role-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ww-role-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ww-role-count {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.ww-faction-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ww-faction-dorf {
+  background: rgba(16, 185, 129, 0.18);
+  color: #10b981;
+}
+
+.ww-faction-wolf {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.ww-faction-solo {
+  background: rgba(168, 85, 247, 0.2);
+  color: #a855f7;
+}
+
+.ww-balance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold, #f59e0b) 16%, transparent);
+  border: 1px solid var(--gold, #f59e0b);
+}
+
+.ww-custom-role-box {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--primary, #7c3aed);
+  background: color-mix(in srgb, var(--primary, #7c3aed) 8%, var(--surface-elevated, transparent));
+}
+
+/* Identity Picker & Target Grids */
+.ww-identity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+
+.ww-identity-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ww-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 7px;
+}
+
+.ww-target-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.32));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ww-target-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ww-target-btn.selected {
+  border-color: var(--primary, #0ea5e9);
+  background: color-mix(in srgb, var(--primary, #0ea5e9) 20%, var(--surface-elevated, transparent));
+}
+
+.ww-target-btn.selected.danger {
+  border-color: var(--danger, #ef4444);
+  background: color-mix(in srgb, var(--danger, #ef4444) 22%, var(--surface-elevated, transparent));
+}
+
+/* Secret Role Card */
+.ww-secret-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+}
+
+.ww-secret-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px;
+}
+
+.ww-lover-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.14);
+  font-size: 0.8rem;
+  width: fit-content;
+}
+
+/* Permanent Goethe Rhyme Banner */
+.ww-rhyme-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(236, 72, 153, 0.2));
+  border: 2px solid #a855f7;
+  color: var(--text);
+}
+
+/* Night & Moon Decoy Cards */
+.ww-night-card {
+  border-color: rgba(129, 140, 248, 0.55) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(30, 27, 75, 0.22),
+    var(--surface, #131c31)
+  ) !important;
+}
+
+.ww-active-turn {
+  border-color: var(--gold, #f59e0b) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold, #f59e0b) 25%, transparent);
+}
+
+.ww-moon-decoy-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 20px 14px;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(147, 197, 253, 0.5);
+  background: rgba(15, 23, 42, 0.28);
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.ww-moon-decoy-btn:active {
+  transform: scale(0.98);
+}
+
+.ww-blinzel-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1.5px solid var(--gold, #f59e0b);
+}
+
+.ww-info-box {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+  font-size: 0.85rem;
+}
+
+.ww-reveal-result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.12));
+  text-align: center;
+}
+
+.ww-death-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1.5px solid rgba(239, 68, 68, 0.5);
+}
+
+.ww-timer-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+}
+
+.ww-player-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.ww-player-status-row.dead {
+  opacity: 0.58;
+}
+
+.ww-veil-card {
+  align-items: center;
+  text-align: center;
+  padding: 28px 16px;
+}
+
+.ww-veil-active,
+.ww-speech-on {
+  border-color: var(--primary, #0ea5e9) !important;
+  color: var(--primary, #0ea5e9) !important;
+}
+
+.ww-chronicle-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  font-size: 0.85rem;
+}
+
+.ww-chronicle-head {
+  margin-bottom: 4px;
+}

@@ -78,6 +78,9 @@ export interface GameStatRow {
 export interface SetupFormProps<TConfig> {
   config: TConfig;
   onChange: (next: TConfig) => void;
+  /** Optional player pool & current selection (used e.g. by Werwolf Setup for Narrator & balance) */
+  players?: Player[];
+  selectedPlayerIds?: string[];
 }
 
 export interface MatchViewProps<TConfig, TRoundData> {
@@ -89,6 +92,8 @@ export interface MatchViewProps<TConfig, TRoundData> {
   onRematch: (match: Match<TConfig, TRoundData>) => void;
   /** True when another user enabled host write-protection on this match */
   readOnly?: boolean;
+  /** Current Firebase Auth UID of this device (used e.g. by Werwolf multi-device view) */
+  currentUid?: string | null;
 }
 
 export interface ExtraStatsViewProps<TConfig, TRoundData> {
