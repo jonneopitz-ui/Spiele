@@ -126,6 +126,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 }`;
               })();
 
+              const actState =
+                m.gameId === 'activity'
+                  ? (
+                      m.config as {
+                        liveState?: {
+                          mode?: 'teams' | 'ffa';
+                          targetScore?: number;
+                          turnNumber?: number;
+                          teams?: { name: string; score: number }[];
+                          ffaScores?: Record<string, number>;
+                        };
+                      }
+                    )?.liveState
+                  : undefined;
+              const actTag = actState ? `Zug ${actState.turnNumber ?? 1}` : null;
+              const actStatusText = (() => {
+                if (!actState) return null;
+                const goal = actState.targetScore ?? 40;
+                if (actState.mode === 'teams' && actState.teams && actState.teams.length > 0) {
+                  return actState.teams
+                    .map((t) => `${t.name.replace('Team ', '')}: ${t.score}/${goal}`)
+                    .join(' · ');
+                }
+                return `Ziel: ${goal} Pkt. · Führt: ${leaderName} (${leaderScore})`;
+              })();
+
               return (
                 <button
                   key={m.id}
@@ -158,7 +184,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           </span>
                         )}
                         <span className="tag tag-live">
-                          {wwTag ?? cnTag ?? `Runde ${m.rounds.length}`}
+                          {wwTag ?? cnTag ?? actTag ?? `Runde ${m.rounds.length}`}
                         </span>
                       </span>
                     </div>
@@ -210,6 +236,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       ) : cnStatusText ? (
                         <>
                           <strong>{cnStatusText}</strong> ·{' '}
+                          {formatDateShort(m.updatedAt)}
+                        </>
+                      ) : actStatusText ? (
+                        <>
+                          <strong>{actStatusText}</strong> ·{' '}
                           {formatDateShort(m.updatedAt)}
                         </>
                       ) : (

@@ -348,3 +348,61 @@
   background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
   font-size: 0.83rem;
 }
+
+/* ---- Activity Extra Stats (Disciplines, Risk Levels, Hall of Fame) ---- */
+.act-stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.act-diff-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.act-diff-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  text-align: center;
+}
+
+.act-awards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.act-award-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border, rgba(148, 163, 184, 0.22));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.act-award-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.act-award-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.act-award-val {
+  font-size: 0.82rem;
+  color: var(--gold, #f59e0b);
+}

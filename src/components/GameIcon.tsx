@@ -9,6 +9,7 @@ export type KnownGameIconKey =
   | 'doppelkopf'
   | 'werwolf'
   | 'codenames'
+  | 'activity'
   | 'generic';
 
 interface GameIconProps {
@@ -43,6 +44,9 @@ export function resolveGameIconKey(gameId: string, gameName?: string): KnownGame
   if (norm.includes('codename')) {
     return 'codenames';
   }
+  if (norm.includes('activity') || norm.includes('aktivity')) {
+    return 'activity';
+  }
   return 'generic';
 }
 
@@ -57,6 +61,7 @@ export const GAME_ICON_SHOWCASE: readonly {
   { id: 'doppelkopf', label: 'Doko' },
   { id: 'werwolf', label: 'Werwolf' },
   { id: 'codenames', label: 'Codenames' },
+  { id: 'activity', label: 'Activity' },
 ];
 
 export const GameIcon: React.FC<GameIconProps> = ({
@@ -831,6 +836,147 @@ export const GameIcon: React.FC<GameIconProps> = ({
           strokeLinecap="round"
         />
         <circle cx="30.5" cy="30.3" r="1.4" fill={isCyberpunk ? '#22d3ee' : '#ffffff'} opacity="0.85" />
+      </svg>
+    );
+  }
+
+  if (key === 'activity') {
+    const boardBg = isCozy
+      ? isDark
+        ? '#33252c'
+        : '#fff8ea'
+      : isSteampunk
+      ? isDark
+        ? '#2a1c13'
+        : '#fbf6e8'
+      : isCyberpunk
+      ? isDark
+        ? '#0d142b'
+        : '#ecfeff'
+      : isDark
+      ? '#162038'
+      : '#fffbeb';
+    const ringStroke = isCyberpunk
+      ? isDark
+        ? '#22d3ee'
+        : '#0891b2'
+      : isSteampunk
+      ? isDark
+        ? '#d99b43'
+        : '#c59b3e'
+      : isCozy
+      ? outlineStroke
+      : '#f59e0b';
+    const bubbleFill = isCozy
+      ? '#7cc6e8'
+      : isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#4585a3'
+        : '#38bdf8'
+      : '#0ea5e9';
+    const pencilFill = isCozy
+      ? '#f7da7c'
+      : isCyberpunk
+      ? '#facc15'
+      : isSteampunk
+      ? '#e6ad4e'
+      : '#f59e0b';
+    const pantoFill = isCozy
+      ? '#d8a8f0'
+      : isCyberpunk
+      ? '#ec4899'
+      : isSteampunk
+      ? '#c85a32'
+      : '#a855f7';
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`game-icon-svg ${className}`.trim()}
+        aria-hidden="true"
+      >
+        {isIllustrated && (
+          <circle
+            cx="25"
+            cy="26"
+            r="19"
+            fill={shadowFill}
+            opacity={isCyberpunk ? 0.3 : isDark ? 0.55 : 0.7}
+          />
+        )}
+        {/* Emblem Base */}
+        <circle
+          cx="24"
+          cy="24"
+          r="19"
+          fill={boardBg}
+          stroke={ringStroke}
+          strokeWidth={strokeW}
+        />
+        {/* Speech Bubble (Erklären) top-left */}
+        <path
+          d="M11 16.5 C11 13.5 13.8 11.5 17.5 11.5 H22.5 C25.8 11.5 28 13.5 28 16.5 C28 19.3 25.8 21.2 22.5 21.2 H18.5 L14.2 24.4 V21.2 C12.2 20.6 11 18.8 11 16.5 Z"
+          fill={bubbleFill}
+          stroke={isIllustrated ? outlineStroke : '#0369a1'}
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <circle cx="16.5" cy="16.4" r="1.2" fill="#ffffff" />
+        <circle cx="20" cy="16.4" r="1.2" fill="#ffffff" />
+        <circle cx="23.5" cy="16.4" r="1.2" fill="#ffffff" />
+        {/* Theater / Pantomime Star Mask bottom-left */}
+        <circle
+          cx="17"
+          cy="32"
+          r="6.2"
+          fill={pantoFill}
+          stroke={isIllustrated ? outlineStroke : '#7e22ce'}
+          strokeWidth="1.5"
+        />
+        <circle cx="15" cy="30.8" r="1.05" fill="#ffffff" />
+        <circle cx="19" cy="30.8" r="1.05" fill="#ffffff" />
+        <path
+          d="M14.6 33.4 Q17 35.6 19.4 33.4"
+          stroke="#ffffff"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        {/* Diagonal Pencil (Zeichnen) right side */}
+        <g transform="rotate(34 32 27)">
+          <rect
+            x="29"
+            y="14"
+            width="6.5"
+            height="19.5"
+            rx="1.6"
+            fill={pencilFill}
+            stroke={isIllustrated ? outlineStroke : '#b45309'}
+            strokeWidth="1.5"
+          />
+          <rect
+            x="29"
+            y="14"
+            width="6.5"
+            height="4"
+            rx="1"
+            fill={isCyberpunk ? '#ec4899' : '#f472b6'}
+            stroke={isIllustrated ? outlineStroke : '#b45309'}
+            strokeWidth="1.3"
+          />
+          <polygon
+            points="29,33.5 35.5,33.5 32.25,39.5"
+            fill="#fef3c7"
+            stroke={isIllustrated ? outlineStroke : '#b45309'}
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <polygon points="31.2,37.2 33.3,37.2 32.25,39.5" fill={outlineStroke} />
+        </g>
       </svg>
     );
   }

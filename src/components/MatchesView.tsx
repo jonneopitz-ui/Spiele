@@ -150,6 +150,21 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                   )?.liveState
                 : undefined;
 
+            const actState =
+              m.gameId === 'activity'
+                ? (
+                    m.config as {
+                      liveState?: {
+                        mode?: 'teams' | 'ffa';
+                        turnNumber?: number;
+                        teams?: { name: string; playerIds: string[]; score: number }[];
+                        ffaScores?: Record<string, number>;
+                        winner?: { title?: string };
+                      };
+                    }
+                  )?.liveState
+                : undefined;
+
             return (
               <div
                 key={m.id}
@@ -183,6 +198,10 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           ? `${cnState.turnNumber ?? 1} ${
                               (cnState.turnNumber ?? 1) === 1 ? 'Zug' : 'Züge'
                             }`
+                          : actState
+                          ? `${actState.turnNumber ?? 1} ${
+                              (actState.turnNumber ?? 1) === 1 ? 'Zug' : 'Züge'
+                            }`
                           : `${m.rounds.length} Rd.`}
                       </span>
                     </div>
@@ -211,6 +230,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                         <Trophy size={11} />{' '}
                         {wwState?.winner?.title ??
                           cnState?.winner?.title ??
+                          actState?.winner?.title ??
                           winnerNames.join(' & ')}
                       </span>
                     )}
@@ -265,6 +285,17 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                                 cnState.assignments?.redOperativeIds?.includes(pid)
                               ? 'Rot'
                               : 'Blau'}
+                          </strong>
+                        ) : actState ? (
+                          <strong className="mono">
+                            {actState.mode === 'teams'
+                              ? (() => {
+                                  const team = actState.teams?.find((t) =>
+                                    t.playerIds.includes(pid)
+                                  );
+                                  return team ? `${team.score}` : `${totals[pid] ?? 0}`;
+                                })()
+                              : `${actState.ffaScores?.[pid] ?? totals[pid] ?? 0}`}
                           </strong>
                         ) : (
                           <strong className="mono">{totals[pid] ?? 0}</strong>
