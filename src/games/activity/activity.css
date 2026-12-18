@@ -1,0 +1,350 @@
+/* ==========================================================================
+   ACTIVITY MODULE STYLES (Teams, FFA, Difficulty Cards & Live Canvas)
+   ========================================================================== */
+
+.act-custom-words-box {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-strong, rgba(148, 163, 184, 0.4));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.act-custom-word-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+}
+
+.act-word-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.act-team-assign-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+/* Progress Track Rows */
+.act-track-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  border: 1.5px solid transparent;
+}
+
+.act-track-row.current {
+  border-color: var(--primary, #f59e0b);
+  background: color-mix(in srgb, var(--primary, #f59e0b) 10%, var(--surface-elevated, transparent));
+}
+
+.act-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.act-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Active Turn Card */
+.act-actor-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.act-disc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.act-handoff-box {
+  align-items: center;
+  padding: 12px 6px 4px;
+}
+
+.act-disc-circle {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid currentColor;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.12));
+}
+
+/* Free Discipline Picker */
+.act-disc-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.act-disc-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.act-disc-choice-btn.active {
+  background: color-mix(in srgb, currentColor 14%, var(--surface-elevated, transparent));
+}
+
+/* 3 / 4 / 5 Risk Difficulty Cards */
+.act-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.act-diff-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 13px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.act-diff-card.diff-3 {
+  border-color: rgba(16, 185, 129, 0.7);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.act-diff-card.diff-4 {
+  border-color: rgba(245, 158, 11, 0.75);
+  background: rgba(245, 158, 11, 0.13);
+}
+
+.act-diff-card.diff-5 {
+  border-color: rgba(239, 68, 68, 0.75);
+  background: rgba(239, 68, 68, 0.13);
+}
+
+.act-diff-num {
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+/* Secret Word Card */
+.act-secret-word-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px;
+  border-radius: 15px;
+  border: 2px solid var(--primary, #f59e0b);
+  background: color-mix(in srgb, var(--primary, #f59e0b) 10%, var(--surface-elevated, transparent));
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.act-secret-word-text {
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  word-break: break-word;
+  padding: 4px 0;
+}
+
+.act-spectator-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.3));
+}
+
+/* Countdown Timer */
+.act-timer-panel {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+}
+
+.act-timer-digits {
+  font-size: 1.35rem;
+}
+
+.act-timer-digits.urgent {
+  color: #ef4444;
+}
+
+.act-timer-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  overflow: hidden;
+}
+
+.act-timer-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary, #0ea5e9);
+  transition: width 0.2s linear;
+}
+
+.act-timer-bar-fill.urgent {
+  background: #ef4444;
+}
+
+/* Integrated Live Drawing Canvas */
+.act-canvas-shell {
+  width: 100%;
+}
+
+.act-canvas-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--border-strong, rgba(148, 163, 184, 0.45));
+  background: #fffdf7;
+}
+
+.act-canvas-el {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.act-canvas-el.drawable {
+  cursor: crosshair;
+}
+
+.act-canvas-el.readonly {
+  cursor: default;
+}
+
+.act-canvas-empty-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.act-canvas-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+}
+
+.act-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.act-color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.act-color-swatch.active {
+  border-color: var(--gold, #f59e0b);
+  transform: scale(1.16);
+}
+
+.act-width-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface, #1e293b);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.act-width-btn.active,
+.act-tool-active {
+  border-color: var(--primary, #0ea5e9) !important;
+  color: var(--primary, #0ea5e9) !important;
+}
+
+.act-resolve-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 7px;
+}
+
+.act-history-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  font-size: 0.83rem;
+}

@@ -4,6 +4,7 @@ import './cozy.css';
 import './themes.css';
 import './games/werwolf/werwolf.css';
 import './games/codenames/codenames.css';
+import './games/activity/activity.css';
 import { DesignPreviewBanner } from './components/DesignPreviewBanner';
 import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
 import { ThemeVisitorsLayer } from './components/ThemeVisitorsLayer';

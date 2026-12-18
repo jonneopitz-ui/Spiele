@@ -3,6 +3,7 @@ import { doppelkopfModule } from '../games/doppelkopf';
 import { flip7ClassicModule } from '../games/flip7-classic';
 import { flip7VengeanceModule } from '../games/flip7-vengeance';
 import { skatModule } from '../games/skat';
+import { activityModule } from '../games/activity';
 import { codenamesModule } from '../games/codenames';
 import { werwolfModule } from '../games/werwolf';
 import type { GameModule, PlannedGamePreview } from './types';
@@ -19,6 +20,7 @@ export const GAME_MODULES: GameModule[] = [
   doppelkopfModule,
   werwolfModule,
   codenamesModule,
+  activityModule,
 ];
 
 export const PLANNED_GAMES: PlannedGamePreview[] = [];
