@@ -24,6 +24,11 @@ import {
 import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { PLAYER_COLORS, createId, pickNextColor } from '../core/db';
 import {
+  enrichNewPlayerFromVault,
+  getImportableVaultProfiles,
+  type GlobalPlayerProfile,
+} from '../core/playerVault';
+import {
   AVATAR_FRAMES,
   NAME_COLORS,
   equipPlayerFrame,
@@ -105,6 +110,20 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
   );
 
   const isCozy = isIllustratedDesignStyle(designStyle);
+  const importableProfiles = getImportableVaultProfiles(players);
+
+  const handleImportVaultProfile = async (prof: GlobalPlayerProfile) => {
+    const imported: Player = {
+      id: createId(),
+      name: prof.name,
+      color: prof.color,
+      createdAt: Date.now(),
+      updatedAt: prof.updatedAt,
+      ...(prof.cozyAvatar ? { cozyAvatar: prof.cozyAvatar } : {}),
+      tofu: structuredClone(prof.tofu),
+    };
+    await onSavePlayer(imported);
+  };
 
   const visibleAvatars =
     avatarCategory === 'all'
@@ -121,12 +140,12 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-    const player: Player = {
+    const player: Player = enrichNewPlayerFromVault({
       id: createId(),
       name: trimmed,
       color: pickNextColor(players),
       createdAt: Date.now(),
-    };
+    });
     await onSavePlayer(player);
     setName('');
   };
@@ -364,6 +383,69 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
           <span>Neu</span>
         </button>
       </form>
+
+      {importableProfiles.length > 0 && (
+        <div className="surface-card stack-xs">
+          <div className="section-row-head">
+            <span className="field-label" style={{ marginBottom: 0 }}>
+              Aus anderen Gruppen übernehmen (inkl. Profilbild &amp; Tofu)
+            </span>
+            <span className="muted-xs">{importableProfiles.length}</span>
+          </div>
+          <div className="chip-row">
+            {importableProfiles.map((prof) => {
+              const previewPlayer: Player = {
+                id: prof.key,
+                name: prof.name,
+                color: prof.color,
+                createdAt: prof.updatedAt,
+                ...(prof.cozyAvatar ? { cozyAvatar: prof.cozyAvatar } : {}),
+                tofu: prof.tofu,
+              };
+              return (
+                <button
+                  key={prof.key}
+                  type="button"
+                  className={`player-chip ${isCozy ? 'cozy-avatar-chip' : ''}`}
+                  onClick={() => void handleImportVaultProfile(prof)}
+                  title="Mit Profilbild, Farbe, Rahmen & Tofu-Guthaben in diese Gruppe übernehmen"
+                >
+                  {isCozy ? (
+                    <CozyAvatar
+                      avatarId={getPlayerCozyAvatarId(previewPlayer)}
+                      frameId={getPlayerActiveFrame(previewPlayer)}
+                      fallbackName={prof.name}
+                      fallbackColor={getPlayerEffectiveColor(
+                        previewPlayer,
+                        prof.color,
+                        resolvedTheme
+                      )}
+                      resolvedTheme={resolvedTheme}
+                      size={22}
+                    />
+                  ) : (
+                    <span
+                      className="dot"
+                      style={{
+                        background: getPlayerColorSwatch(
+                          previewPlayer,
+                          prof.color,
+                          resolvedTheme
+                        ),
+                      }}
+                    />
+                  )}
+                  <StyledPlayerName player={previewPlayer} name={prof.name} />
+                  {prof.tofu.balance > 0 && (
+                    <span className="muted-xs mono">({prof.tofu.balance} Tofu)</span>
+                  )}
+                  <UserPlus size={13} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {players.length > 0 && (
         <div className="cozy-pool-tip">

@@ -46,6 +46,10 @@ import {
 } from './core/designPreview';
 import { canDeleteMatch, isMatchReadOnly } from './core/hostLock';
 import {
+  reconcileWorkspacePlayersWithVault,
+  recordPlayerInVault,
+} from './core/playerVault';
+import {
   loadUnlockedDesigns,
   mergeUnlockedDesigns,
   saveUnlockedDesigns,
@@ -426,11 +430,29 @@ export const App: React.FC = () => {
 
   const reloadDataForWorkspace = useCallback(async (workspaceId: string) => {
     setActiveWorkspaceId(workspaceId);
-    const [pList, mList] = await Promise.all([
+    const [rawPlayers, mList] = await Promise.all([
       getAllPlayers(workspaceId),
       getAllMatches(workspaceId),
     ]);
-    setPlayers(pList);
+
+    // Carry over avatars, base colors, cosmetics & Black Forest Tofu across groups!
+    const { mergedPlayers, changedPlayers } =
+      reconcileWorkspacePlayersWithVault(rawPlayers);
+
+    if (changedPlayers.length > 0) {
+      await Promise.all(
+        changedPlayers.map((cp) => savePlayer(cp, workspaceId))
+      );
+      if (workspaceId !== LOCAL_WORKSPACE_ID) {
+        for (const cp of changedPlayers) {
+          void pushPlayerToGroup(workspaceId, cp).catch(() => {
+            // Non-critical background sync error
+          });
+        }
+      }
+    }
+
+    setPlayers(mergedPlayers);
     setMatches(mList);
   }, []);
 
@@ -679,10 +701,12 @@ export const App: React.FC = () => {
 
   const handleSavePlayer = async (player: Player) => {
     const ws = activeWorkspaceId;
-    await savePlayer(player, ws);
+    const stamped: Player = { ...player, updatedAt: Date.now() };
+    recordPlayerInVault(stamped);
+    await savePlayer(stamped, ws);
     await reloadDataForWorkspace(ws);
     if (ws !== LOCAL_WORKSPACE_ID) {
-      void pushPlayerToGroup(ws, player).catch((err) => {
+      void pushPlayerToGroup(ws, stamped).catch((err) => {
         setSyncStatus((prev) => ({
           ...prev,
           errorMessage:

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   BookOpen,
   Check,
   Clock,
@@ -42,6 +44,12 @@ import {
   getFactionLabel,
   getRoleDef,
 } from './roles';
+import {
+  isVibrationSupported,
+  loadWerwolfVibrationEnabled,
+  saveWerwolfVibrationEnabled,
+  triggerWerwolfVibration,
+} from './haptics';
 import {
   isSpeechSupported,
   speakWerwolfLine,
@@ -118,6 +126,9 @@ export const WerwolfMatchView: React.FC<
   // Table Speech Narrator toggle (in no_host + speech mode, ONE table phone turns this ON)
   const [speechEnabled, setSpeechEnabled] = useState<boolean>(
     () => config.playMode === 'no_host' && config.wakeMode === 'speech' && isHostDevice
+  );
+  const [vibrationEnabled, setVibrationEnabled] = useState<boolean>(() =>
+    loadWerwolfVibrationEnabled()
   );
   const lastSpokenStepRef = useRef<string>('');
   const decoyAdvanceTimerRef = useRef<number | null>(null);
@@ -374,6 +385,93 @@ export const WerwolfMatchView: React.FC<
     setRoleRevealed(false);
     saveLocalIdentity(match.id, null);
   };
+
+  // Haptic notifications for the player's phone (wake up, Amor, Goethe, Urwolf, Hunter, Mayor, Blinzelmädchen)
+  const hapticPrevRef = useRef<{
+    identity: string | null;
+    wakeKey: string;
+    lover: boolean;
+    enchanted: boolean;
+    infected: boolean;
+    hunterTurn: boolean;
+    mayorEvent: boolean;
+    blinzelKey: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const pid = identity && identity !== '__host__' ? identity : null;
+    if (!state || !pid) {
+      hapticPrevRef.current = null;
+      return;
+    }
+
+    const curStep =
+      state.phase === 'night'
+        ? state.nightSteps[state.nightStepIndex]
+        : undefined;
+    const isActorNow = Boolean(
+      curStep && !curStep.isDecoy && curStep.actorIds.includes(pid)
+    );
+    const wakeKey = isActorNow ? `${state.nightNumber}:${curStep!.id}` : '';
+    const lover = Boolean(state.lovers?.includes(pid));
+    const enchanted = state.enchantedIds.includes(pid);
+    const infected = state.infectedIds.includes(pid);
+    const hunterTurn =
+      state.phase === 'hunter_shot' && state.pendingHunterId === pid;
+    const mayorEvent =
+      state.mayorId === pid ||
+      (state.phase === 'mayor_succession' &&
+        state.pendingMayorSuccessionFromId === pid);
+    const isBlinzelNow =
+      state.roles[pid] === 'blinzelmaedchen' &&
+      state.aliveIds.includes(pid) &&
+      state.phase === 'night' &&
+      Boolean(curStep?.blinzelAllowed);
+    const blinzelKey = isBlinzelNow ? `${state.nightNumber}:${curStep!.id}` : '';
+
+    const prev = hapticPrevRef.current;
+    // Seed snapshot on initial mount or identity change so reloading never buzzes falsely
+    if (!prev || prev.identity !== pid) {
+      hapticPrevRef.current = {
+        identity: pid,
+        wakeKey,
+        lover,
+        enchanted,
+        infected,
+        hunterTurn,
+        mayorEvent,
+        blinzelKey,
+      };
+      return;
+    }
+
+    if (hunterTurn && !prev.hunterTurn) {
+      triggerWerwolfVibration('hunter_shot', vibrationEnabled);
+    } else if (infected && !prev.infected) {
+      triggerWerwolfVibration('urwolf_infected', vibrationEnabled);
+    } else if (lover && !prev.lover) {
+      triggerWerwolfVibration('amor_lover', vibrationEnabled);
+    } else if (enchanted && !prev.enchanted) {
+      triggerWerwolfVibration('goethe_enchanted', vibrationEnabled);
+    } else if (mayorEvent && !prev.mayorEvent) {
+      triggerWerwolfVibration('mayor_event', vibrationEnabled);
+    } else if (wakeKey && wakeKey !== prev.wakeKey) {
+      triggerWerwolfVibration('wake_turn', vibrationEnabled);
+    } else if (blinzelKey && blinzelKey !== prev.blinzelKey) {
+      triggerWerwolfVibration('blinzel_wolf', vibrationEnabled);
+    }
+
+    hapticPrevRef.current = {
+      identity: pid,
+      wakeKey,
+      lover,
+      enchanted,
+      infected,
+      hunterTurn,
+      mayorEvent,
+      blinzelKey,
+    };
+  }, [state, identity, vibrationEnabled]);
 
   const isNarratorView = config.playMode === 'host' && identity === '__host__';
   const myPlayerId =
@@ -2117,38 +2215,62 @@ export const WerwolfMatchView: React.FC<
           </span>
         </div>
 
-        {config.playMode === 'no_host' &&
-        config.wakeMode === 'speech' &&
-        isSpeechSupported() ? (
-          <button
-            type="button"
-            className={`icon-btn ${speechEnabled ? 'ww-speech-on' : ''}`}
-            onClick={() => {
-              const next = !speechEnabled;
-              setSpeechEnabled(next);
-              if (!next) stopWerwolfSpeech();
-              else speakWerwolfLine('Sprachausgabe auf diesem Handy aktiviert.');
-            }}
-            aria-label="Sprachausgabe umschalten"
-            title={
-              speechEnabled
-                ? 'Tisch-Sprachausgabe AN'
-                : 'Tisch-Sprachausgabe einschalten'
-            }
-          >
-            {speechEnabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={handleResetIdentity}
-            aria-label="Spieler:in wechseln"
-            title="Name / Ansicht wechseln"
-          >
-            <UserCheck size={18} />
-          </button>
-        )}
+        <div className="row-actions" style={{ gap: 6 }}>
+          {isVibrationSupported() && (
+            <button
+              type="button"
+              className={`icon-btn ${vibrationEnabled ? 'ww-speech-on' : ''}`}
+              onClick={() => {
+                const next = !vibrationEnabled;
+                setVibrationEnabled(next);
+                saveWerwolfVibrationEnabled(next);
+                if (next) triggerWerwolfVibration('wake_turn', true);
+              }}
+              aria-label={
+                vibrationEnabled ? 'Vibration ausschalten' : 'Vibration einschalten'
+              }
+              title={
+                vibrationEnabled
+                  ? 'Handy-Vibration AN (Aufwachen, Amor, Goethe…)'
+                  : 'Handy-Vibration AUS'
+              }
+            >
+              {vibrationEnabled ? <Bell size={18} /> : <BellOff size={18} />}
+            </button>
+          )}
+          {config.playMode === 'no_host' &&
+          config.wakeMode === 'speech' &&
+          isSpeechSupported() ? (
+            <button
+              type="button"
+              className={`icon-btn ${speechEnabled ? 'ww-speech-on' : ''}`}
+              onClick={() => {
+                const next = !speechEnabled;
+                setSpeechEnabled(next);
+                if (!next) stopWerwolfSpeech();
+                else speakWerwolfLine('Sprachausgabe auf diesem Handy aktiviert.');
+              }}
+              aria-label="Sprachausgabe umschalten"
+              title={
+                speechEnabled
+                  ? 'Tisch-Sprachausgabe AN'
+                  : 'Tisch-Sprachausgabe einschalten'
+              }
+            >
+              {speechEnabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={handleResetIdentity}
+              aria-label="Spieler:in wechseln"
+              title="Name / Ansicht wechseln"
+            >
+              <UserCheck size={18} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Permanent Goethe Rhyme Banner (NEVER disappears once enchanted!) */}

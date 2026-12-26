@@ -13,6 +13,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  SkipForward,
   Sparkles,
   Trophy,
   UserCheck,
@@ -30,7 +31,10 @@ import { ActivityCanvas } from './ActivityCanvas';
 import {
   DISCIPLINE_META,
   createInitialActivityState,
+  drawNextWordWhileRunning,
+  finishActiveTurn,
   movePlayerToTeam,
+  recordWordDuringRunningTurn,
   resolveActivityTurn,
   selectDifficultyAndDrawCard,
 } from './engine';
@@ -296,8 +300,22 @@ export const ActivityMatchView: React.FC<
         config.disciplineSelection === 'free'
           ? freeDisciplineDraft
           : turn.discipline;
-      const next = selectDifficultyAndDrawCard(state, config, diff, chosenDisc);
+      const next =
+        turn.stage === 'running'
+          ? drawNextWordWhileRunning(state, config, diff, chosenDisc)
+          : selectDifficultyAndDrawCard(state, config, diff, chosenDisc);
       setWordHidden(false);
+      await commitState(next);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFinishTurn = async () => {
+    if (saving || readOnly) return;
+    setSaving(true);
+    try {
+      const next = finishActiveTurn(state, config);
       await commitState(next);
     } finally {
       setSaving(false);
@@ -352,23 +370,25 @@ export const ActivityMatchView: React.FC<
     }
   };
 
-  const handleResolve = async (resolution: {
-    solved: boolean;
-    solvedByTeamId?: string | null;
-    solvedByPlayerId?: string | null;
-  }) => {
+  const handleResolve = async (
+    resolution: {
+      solved: boolean;
+      solvedByTeamId?: string | null;
+      solvedByPlayerId?: string | null;
+    },
+    forceEndTurn = false
+  ) => {
     if (saving || readOnly) return;
     setSaving(true);
     try {
       if (resolution.solved && soundEnabled) {
         playSuccessChime();
       }
-      const { nextState, logEntry, roundScores, summary } = resolveActivityTurn(
-        state,
-        config,
-        resolution,
-        nameOf
-      );
+      const keepRunning =
+        !forceEndTurn && turn.stage === 'running' && displaySec > 0;
+      const { nextState, logEntry, roundScores, summary } = keepRunning
+        ? recordWordDuringRunningTurn(state, config, resolution, nameOf)
+        : resolveActivityTurn(state, config, resolution, nameOf);
       const roundRec: RoundRecord<ActivityRoundData> = {
         id: createId(),
         roundNumber: match.rounds.length + 1,
@@ -881,59 +901,10 @@ export const ActivityMatchView: React.FC<
             </div>
           )}
 
-          {/* STAGE C & D: READY / RUNNING (Secret Card for Actor + Live Canvas + Timer!) */}
+          {/* STAGE C & D: READY / RUNNING (Continuous Multi-Word Timer Streak + Live Canvas!) */}
           {(turn.stage === 'ready' || turn.stage === 'running') && (
             <div className="stack-md">
-              {/* Secret Word Card: ONLY visible to the active actor! */}
-              {isMyActorTurn ? (
-                <button
-                  type="button"
-                  className={`act-secret-word-card ${wordHidden ? 'masked' : ''}`}
-                  onClick={() => setWordHidden((h) => !h)}
-                >
-                  <div className="section-row-head" style={{ width: '100%' }}>
-                    <span className="tag">
-                      {turn.difficulty} Punkte ·{' '}
-                      {turn.wordEra === 'modern'
-                        ? 'Modern'
-                        : turn.wordEra === 'custom'
-                        ? 'Eigenes Wort'
-                        : 'Klassik'}
-                    </span>
-                    <span className="muted-xs">
-                      {wordHidden ? (
-                        <>
-                          <Eye size={13} style={{ verticalAlign: '-2px' }} /> Zeigen
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff size={13} style={{ verticalAlign: '-2px' }} /> Verdecken
-                        </>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="act-secret-word-text">
-                    {wordHidden ? '••••••••' : turn.word}
-                  </div>
-                  <span className="muted-xs">{discMeta.ruleHint}</span>
-                </button>
-              ) : (
-                <div className="act-spectator-banner">
-                  <div className="section-row-head">
-                    <strong>
-                      Begriff geheim ({turn.difficulty} Punkte)
-                    </strong>
-                    <span className="tag">{discMeta.label}</span>
-                  </div>
-                  <span className="muted-xs">
-                    Rate mit! {nameOf(turn.actorPlayerId)} stellt gerade dar
-                    {turn.discipline === 'draw' ? ' – Zeichnung erscheint live unten.' : '.'}
-                  </span>
-                </div>
-              )}
-
-              {/* Countdown Timer Strip */}
+              {/* Countdown Timer Strip (ALWAYS at top during active turn!) */}
               <div className="act-timer-panel stack-xs">
                 <div className="section-row-head">
                   <div className="player-ident" style={{ gap: 7 }}>
@@ -948,6 +919,11 @@ export const ActivityMatchView: React.FC<
                     {timeExpired && (
                       <span className="tag tag-danger">Zeit abgelaufen!</span>
                     )}
+                    {(turn.pointsInTurn ?? 0) > 0 && (
+                      <span className="tag tag-live">
+                        +{turn.pointsInTurn} Pkt. ({turn.wordsSolvedInTurn ?? 0}✓)
+                      </span>
+                    )}
                   </div>
 
                   {turn.stage === 'ready' && canControlTurn ? (
@@ -960,11 +936,11 @@ export const ActivityMatchView: React.FC<
                       <Play size={15} />
                       <span>Timer starten!</span>
                     </button>
-                  ) : turn.stage === 'running' && !readOnly ? (
+                  ) : turn.stage === 'running' && !readOnly && !timeExpired ? (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
-                      disabled={saving || timeExpired}
+                      disabled={saving}
                       onClick={() => void handleTogglePause()}
                     >
                       {turn.timerPaused ? <Play size={14} /> : <Pause size={14} />}
@@ -983,135 +959,326 @@ export const ActivityMatchView: React.FC<
                 </div>
               </div>
 
-              {/* Integrated Digital Drawing Canvas (shown automatically on Zeichnen rounds!) */}
-              {turn.discipline === 'draw' && (
-                <ActivityCanvas
-                  strokes={state.drawingStrokes}
-                  canDraw={canControlTurn && turn.stage === 'running' && !timeExpired}
-                  liveSyncEnabled={config.liveCanvasSync}
-                  onSyncStrokes={handleSyncStrokes}
-                />
-              )}
-
-              {/* Resolution Buttons (once timer started or anytime if guessed instantly!) */}
-              {!readOnly && (turn.stage === 'running' || canControlTurn) && (
-                <div className="stack-xs">
-                  {state.mode === 'teams' ? (
-                    turn.isOpenRound ? (
-                      <>
-                        <span className="field-label" style={{ marginBottom: 0 }}>
-                          Offene Runde – welches Team hat es erraten? (+{turn.difficulty} Pkt.)
-                        </span>
-                        <div className="act-resolve-grid">
-                          {state.teams.map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              disabled={saving}
-                              className="btn btn-secondary btn-sm"
-                              style={{ borderColor: t.color }}
-                              onClick={() =>
-                                void handleResolve({
-                                  solved: true,
-                                  solvedByTeamId: t.id,
-                                })
-                              }
-                            >
-                              <span
-                                className="dot"
-                                style={{ backgroundColor: t.color }}
-                              />
-                              <span>{t.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm btn-full"
-                          disabled={saving}
-                          onClick={() => void handleResolve({ solved: false })}
-                        >
-                          <X size={15} />
-                          <span>Niemand hat es erraten</span>
-                        </button>
-                      </>
-                    ) : (
-                      <div className="inline-form">
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          style={{ flex: 1 }}
-                          disabled={saving}
-                          onClick={() =>
-                            void handleResolve({
-                              solved: true,
-                              solvedByTeamId: turn.teamId,
-                            })
-                          }
-                        >
-                          <Check size={17} />
-                          <span>Erraten! (+{turn.difficulty} Pkt.)</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger"
-                          disabled={saving}
-                          onClick={() => void handleResolve({ solved: false })}
-                        >
-                          <X size={17} />
-                          <span>Nicht geschafft</span>
-                        </button>
-                      </div>
-                    )
-                  ) : (
-                    /* FFA Resolution: tap who guessed it (+pts for BOTH actor & guesser!) */
-                    <>
-                      <span className="field-label" style={{ marginBottom: 0 }}>
-                        Wer hat es erraten? (+{turn.difficulty} Pkt. für beide!)
-                      </span>
-                      <div className="act-resolve-grid">
-                        {state.activePlayerIds
-                          .filter((pid) => pid !== turn.actorPlayerId)
-                          .map((pid, idx) => (
-                            <button
-                              key={pid}
-                              type="button"
-                              disabled={saving}
-                              className="btn btn-secondary btn-sm"
-                              onClick={() =>
-                                void handleResolve({
-                                  solved: true,
-                                  solvedByPlayerId: pid,
-                                })
-                              }
-                            >
-                              <PlayerAvatarDot
-                                playerId={pid}
-                                players={players}
-                                name={nameOf(pid)}
-                                color={colorOf(pid, idx)}
-                                size={18}
-                              />
-                              <StyledPlayerName
-                                playerId={pid}
-                                players={players}
-                                name={nameOf(pid)}
-                              />
-                            </button>
-                          ))}
-                      </div>
+              {/* SUB-STATE 1: RUNNING BETWEEN WORDS (turn.word === null -> pick next word immediately!) */}
+              {turn.stage === 'running' && !turn.word ? (
+                timeExpired ? (
+                  <div className="act-handoff-box stack-md">
+                    <div className="stack-xs" style={{ textAlign: 'center' }}>
+                      <h3 style={{ margin: 0 }}>Zeit abgelaufen!</h3>
+                      <p className="muted-xs" style={{ margin: 0 }}>
+                        Ausbeute in diesem Zug:{' '}
+                        <strong>+{turn.pointsInTurn ?? 0} Punkte</strong> (
+                        {turn.wordsSolvedInTurn ?? 0}{' '}
+                        {(turn.wordsSolvedInTurn ?? 0) === 1 ? 'Wort' : 'Wörter'}{' '}
+                        erraten).
+                      </p>
+                    </div>
+                    {!readOnly && (
                       <button
                         type="button"
-                        className="btn btn-danger btn-sm btn-full"
+                        className="btn btn-primary btn-full"
                         disabled={saving}
-                        onClick={() => void handleResolve({ solved: false })}
+                        onClick={() => void handleFinishTurn()}
                       >
-                        <X size={15} />
-                        <span>Nicht erraten (0 Pkt.)</span>
+                        <Check size={17} />
+                        <span>Weiter zum nächsten Zug</span>
                       </button>
-                    </>
+                    )}
+                  </div>
+                ) : canControlTurn ? (
+                  <div className="act-next-word-box stack-sm">
+                    <div className="section-row-head">
+                      <strong>Nächstes Wort ziehen!</strong>
+                      <span
+                        className="act-disc-pill"
+                        style={{ borderColor: discMeta.color, color: discMeta.color }}
+                      >
+                        {renderDisciplineIcon(
+                          config.disciplineSelection === 'free'
+                            ? freeDisciplineDraft
+                            : turn.discipline,
+                          13
+                        )}
+                        <span>
+                          {
+                            DISCIPLINE_META[
+                              config.disciplineSelection === 'free'
+                                ? freeDisciplineDraft
+                                : turn.discipline
+                            ].label
+                          }
+                        </span>
+                      </span>
+                    </div>
+
+                    {config.disciplineSelection === 'free' && (
+                      <div className="act-disc-choice-grid">
+                        {(['explain', 'pantomime', 'draw'] as const).map((d) => {
+                          const meta = DISCIPLINE_META[d];
+                          const active = freeDisciplineDraft === d;
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              className={`act-disc-choice-btn compact ${
+                                active ? 'active' : ''
+                              }`}
+                              style={
+                                active
+                                  ? { borderColor: meta.color, color: meta.color }
+                                  : undefined
+                              }
+                              onClick={() => setFreeDisciplineDraft(d)}
+                            >
+                              {renderDisciplineIcon(d, 15)}
+                              <strong>{meta.label}</strong>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="act-diff-grid">
+                      {(
+                        [
+                          [3, 'Leicht'],
+                          [4, 'Mittel'],
+                          [5, 'Schwer'],
+                        ] as const
+                      ).map(([pts, label]) => (
+                        <button
+                          key={pts}
+                          type="button"
+                          disabled={saving}
+                          className={`act-diff-card compact diff-${pts}`}
+                          onClick={() => void handlePickDifficulty(pts)}
+                        >
+                          <strong className="mono act-diff-num">{pts}</strong>
+                          <strong>{label}</strong>
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="text-btn"
+                      style={{ alignSelf: 'center' }}
+                      disabled={saving}
+                      onClick={() => void handleFinishTurn()}
+                    >
+                      Zug vorzeitig beenden →
+                    </button>
+                  </div>
+                ) : (
+                  <div className="empty-box">
+                    {nameOf(turn.actorPlayerId)} zieht gerade das nächste Wort…
+                  </div>
+                )
+              ) : (
+                /* SUB-STATE 2: ACTIVE WORD ON SCREEN */
+                <>
+                  {/* Secret Word Card: ONLY visible to the active actor! */}
+                  {isMyActorTurn ? (
+                    <button
+                      type="button"
+                      className={`act-secret-word-card ${wordHidden ? 'masked' : ''}`}
+                      onClick={() => setWordHidden((h) => !h)}
+                    >
+                      <div className="section-row-head" style={{ width: '100%' }}>
+                        <span className="tag">
+                          {turn.difficulty} Punkte ·{' '}
+                          {turn.wordEra === 'modern'
+                            ? 'Modern'
+                            : turn.wordEra === 'custom'
+                            ? 'Eigenes Wort'
+                            : 'Klassik'}
+                        </span>
+                        <span className="muted-xs">
+                          {wordHidden ? (
+                            <>
+                              <Eye size={13} style={{ verticalAlign: '-2px' }} /> Zeigen
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff size={13} style={{ verticalAlign: '-2px' }} /> Verdecken
+                            </>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="act-secret-word-text">
+                        {wordHidden ? '••••••••' : turn.word}
+                      </div>
+                      <span className="muted-xs">{discMeta.ruleHint}</span>
+                    </button>
+                  ) : (
+                    <div className="act-spectator-banner">
+                      <div className="section-row-head">
+                        <strong>
+                          Begriff geheim ({turn.difficulty} Punkte)
+                        </strong>
+                        <span className="tag">{discMeta.label}</span>
+                      </div>
+                      <span className="muted-xs">
+                        Rate mit! {nameOf(turn.actorPlayerId)} stellt gerade dar
+                        {turn.discipline === 'draw' ? ' – Zeichnung erscheint live unten.' : '.'}
+                      </span>
+                    </div>
                   )}
-                </div>
+
+                  {/* Integrated Digital Drawing Canvas (shown automatically on Zeichnen rounds!) */}
+                  {turn.discipline === 'draw' && (
+                    <ActivityCanvas
+                      strokes={state.drawingStrokes}
+                      canDraw={canControlTurn && turn.stage === 'running' && !timeExpired}
+                      liveSyncEnabled={config.liveCanvasSync}
+                      onSyncStrokes={handleSyncStrokes}
+                    />
+                  )}
+
+                  {/* Resolution Buttons (keeps timer running while time left; ends turn on buzzer!) */}
+                  {!readOnly && turn.stage === 'running' && (
+                    <div className="stack-xs">
+                      {state.mode === 'teams' ? (
+                        turn.isOpenRound ? (
+                          <>
+                            <span className="field-label" style={{ marginBottom: 0 }}>
+                              Offene Runde – welches Team hat es erraten? (+{turn.difficulty} Pkt.)
+                            </span>
+                            <div className="act-resolve-grid">
+                              {state.teams.map((t) => (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  disabled={saving}
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ borderColor: t.color }}
+                                  onClick={() =>
+                                    void handleResolve({
+                                      solved: true,
+                                      solvedByTeamId: t.id,
+                                    })
+                                  }
+                                >
+                                  <span
+                                    className="dot"
+                                    style={{ backgroundColor: t.color }}
+                                  />
+                                  <span>{t.name}</span>
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              className={`btn btn-sm btn-full ${
+                                timeExpired ? 'btn-danger' : 'btn-secondary'
+                              }`}
+                              disabled={saving}
+                              onClick={() =>
+                                void handleResolve({ solved: false }, timeExpired)
+                              }
+                            >
+                              {timeExpired ? <X size={15} /> : <SkipForward size={15} />}
+                              <span>
+                                {timeExpired
+                                  ? 'Zeit um – Zug beenden'
+                                  : 'Überspringen (0 Pkt. · nächstes Wort)'}
+                              </span>
+                            </button>
+                          </>
+                        ) : (
+                          <div className="inline-form">
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              style={{ flex: 1 }}
+                              disabled={saving}
+                              onClick={() =>
+                                void handleResolve({
+                                  solved: true,
+                                  solvedByTeamId: turn.teamId,
+                                })
+                              }
+                            >
+                              <Check size={17} />
+                              <span>
+                                {timeExpired
+                                  ? `Noch erraten! (+${turn.difficulty})`
+                                  : `Erraten! (+${turn.difficulty} · weiter)`}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn ${timeExpired ? 'btn-danger' : 'btn-secondary'}`}
+                              disabled={saving}
+                              onClick={() =>
+                                void handleResolve({ solved: false }, timeExpired)
+                              }
+                            >
+                              {timeExpired ? <X size={17} /> : <SkipForward size={17} />}
+                              <span>{timeExpired ? 'Zug beenden' : 'Überspringen'}</span>
+                            </button>
+                          </div>
+                        )
+                      ) : (
+                        /* FFA Resolution: tap who guessed it (+pts for BOTH actor & guesser!) */
+                        <>
+                          <span className="field-label" style={{ marginBottom: 0 }}>
+                            Wer hat es erraten? (+{turn.difficulty} Pkt. für beide!)
+                          </span>
+                          <div className="act-resolve-grid">
+                            {state.activePlayerIds
+                              .filter((pid) => pid !== turn.actorPlayerId)
+                              .map((pid, idx) => (
+                                <button
+                                  key={pid}
+                                  type="button"
+                                  disabled={saving}
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() =>
+                                    void handleResolve({
+                                      solved: true,
+                                      solvedByPlayerId: pid,
+                                    })
+                                  }
+                                >
+                                  <PlayerAvatarDot
+                                    playerId={pid}
+                                    players={players}
+                                    name={nameOf(pid)}
+                                    color={colorOf(pid, idx)}
+                                    size={18}
+                                  />
+                                  <StyledPlayerName
+                                    playerId={pid}
+                                    players={players}
+                                    name={nameOf(pid)}
+                                  />
+                                </button>
+                              ))}
+                          </div>
+                          <button
+                            type="button"
+                            className={`btn btn-sm btn-full ${
+                              timeExpired ? 'btn-danger' : 'btn-secondary'
+                            }`}
+                            disabled={saving}
+                            onClick={() =>
+                              void handleResolve({ solved: false }, timeExpired)
+                            }
+                          >
+                            {timeExpired ? <X size={15} /> : <SkipForward size={15} />}
+                            <span>
+                              {timeExpired
+                                ? 'Zeit um – Zug beenden'
+                                : 'Überspringen (0 Pkt. · nächstes Wort)'}
+                            </span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

@@ -555,9 +555,17 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                 id="direct-points-input"
                 type="number"
                 inputMode="numeric"
+                enterKeyHint={nextPlayerName ? 'next' : 'done'}
                 disabled={currentInput.isBust && !isHard}
                 className="input-field direct-num-field"
                 value={currentInput.directBasePoints}
+                onFocus={(e) => e.currentTarget.select()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !needsAttackTarget) {
+                    e.preventDefault();
+                    handleNext();
+                  }
+                }}
                 onChange={(e) => {
                   const raw = e.target.value;
                   if (raw === '' || raw === '-') {
@@ -574,6 +582,37 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                 }}
               />
             </div>
+
+            {/* Hochgerutschter Weiter-Button direkt unter der Direkteingabe (ideal bei mobiler Tastatur!) */}
+            {!needsAttackTarget && (
+              <div className="stack-xs" style={{ marginTop: 2 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-full btn-lg"
+                  onClick={handleNext}
+                >
+                  <span>
+                    {nextPlayerName
+                      ? `Weiter → ${nextPlayerName}`
+                      : 'Runde werten'}
+                  </span>
+                  <ArrowRight size={20} />
+                </button>
+                <div className="live-calc-bar" style={{ paddingTop: 2 }}>
+                  <span className="live-formula">{ownPreview.formulaText}</span>
+                  <strong
+                    className={`live-score ${
+                      ownPreview.ownPoints < 0 ? 'neg-text' : 'pos-text'
+                    }`}
+                  >
+                    {ownPreview.ownPoints > 0
+                      ? `+${ownPreview.ownPoints}`
+                      : ownPreview.ownPoints}{' '}
+                    Pkt.
+                  </strong>
+                </div>
+              </div>
+            )}
 
             {!currentInput.isBust && (
               <button
@@ -680,7 +719,8 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
         )}
       </div>
 
-      {/* Live Formula + Next Button Footer */}
+      {/* Live Formula + Next Button Footer (in Direct mode already elevated directly under input!) */}
+      {(currentInput.entryMode !== 'direct' || needsAttackTarget) && (
       <div className="wizard-footer">
         <div className="live-calc-bar">
           <span className="live-formula">{ownPreview.formulaText}</span>
@@ -704,11 +744,12 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
               ? 'Bitte Ziel für −15 wählen'
               : nextPlayerName
               ? `Weiter → ${nextPlayerName}`
-              : 'Runde prüfen'}
+              : 'Runde werten'}
           </span>
           {!needsAttackTarget && <ArrowRight size={20} />}
         </button>
       </div>
+      )}
     </div>
   );
 };

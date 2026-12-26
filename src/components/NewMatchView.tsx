@@ -12,6 +12,7 @@ import {
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { createId, pickNextColor } from '../core/db';
+import { enrichNewPlayerFromVault } from '../core/playerVault';
 import { getGameModule } from '../core/registry';
 import type { Match, Player } from '../core/types';
 import { getPlayerActiveFrame, getPlayerColorSwatch, getPlayerEffectiveColor } from '../core/tofuShop';
@@ -105,12 +106,12 @@ export const NewMatchView: React.FC<NewMatchViewProps> = ({
       setNewName('');
       return;
     }
-    const created: Player = {
+    const created: Player = enrichNewPlayerFromVault({
       id: createId(),
       name: trimmed,
       color: pickNextColor(players),
       createdAt: Date.now(),
-    };
+    });
     await onAddPlayer(created);
     setSelectedIds((prev) => [...prev, created.id]);
     setNewName('');

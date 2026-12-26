@@ -60,6 +60,10 @@ export interface ActivityActiveTurn {
   /** Remaining seconds when paused or before start */
   timerRemainingSec: number;
   timerPaused: boolean;
+  /** Number of words solved during this active timer turn */
+  wordsSolvedInTurn?: number;
+  /** Total points earned during this active timer turn */
+  pointsInTurn?: number;
 }
 
 export interface ActivityTurnLogEntry {
