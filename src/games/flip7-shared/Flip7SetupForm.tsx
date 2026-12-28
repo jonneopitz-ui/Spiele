@@ -1,5 +1,6 @@
 import React from 'react';
 import { Flame, Gift, Shield, Sparkles } from 'lucide-react';
+import { PlayModeSelector } from '../../core/cardEngine';
 import type { SetupFormProps } from '../../core/types';
 import type { Flip7Config } from './types';
 
@@ -11,9 +12,16 @@ export const Flip7SetupForm: React.FC<SetupFormProps<Flip7Config>> = ({
 }) => {
   const isVengeance = config.edition === 'vengeance';
   const classicVariant = config.variant ?? 'classic';
+  const playMode = config.playMode ?? 'scoring';
 
   return (
     <div className="stack-md">
+      <PlayModeSelector
+        value={playMode}
+        onChange={(nextMode) => onChange({ ...config, playMode: nextMode })}
+        scoringDescription="Mit echten Flip-7-Karten am Tisch spielen – die App zählt Punkte & Statistiken."
+        digitalDescription="Komplett digital mit eigenem Kartenstapel, allen Aktionskarten & automatischer Wertung."
+      />
       {!isVengeance && (
         <div className="field-group">
           <label className="field-label">Edition</label>

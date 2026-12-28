@@ -18,11 +18,21 @@ import { useDesign } from '../../core/designContext';
 import { createId } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { MatchViewProps, RoundRecord } from '../../core/types';
+import { Flip7DigitalMatchView } from './Flip7DigitalMatchView';
 import { Flip7RoundWizard } from './Flip7RoundWizard';
 import { evaluateFlip7Match, isVengeanceHard } from './scoring';
 import type { Flip7Config, Flip7RoundData } from './types';
 
-export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData>> = ({
+export const Flip7MatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData>> = (
+  props
+) => {
+  if (props.match.config.playMode === 'digital') {
+    return <Flip7DigitalMatchView {...props} />;
+  }
+  return <Flip7ScoringMatchView {...props} />;
+};
+
+const Flip7ScoringMatchView: React.FC<MatchViewProps<Flip7Config, Flip7RoundData>> = ({
   match,
   players,
   onSaveMatch,

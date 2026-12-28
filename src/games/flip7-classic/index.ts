@@ -21,13 +21,16 @@ export const flip7ClassicModule: GameModule<Flip7Config, Flip7RoundData> = {
   defaultConfig: () => ({
     edition: 'classic',
     variant: 'classic',
+    playMode: 'scoring',
     difficulty: 'normal',
     targetScore: 200,
   }),
-  getMatchSubtitle: (config) =>
-    config.variant === 'flipmas'
-      ? `12 Days of Flipmas · Ziel ${config.targetScore} Pkt.`
-      : `Ziel ${config.targetScore} Pkt.`,
+  getMatchSubtitle: (config) => {
+    const modeTag = config.playMode === 'digital' ? 'Digital · ' : '';
+    return config.variant === 'flipmas'
+      ? `${modeTag}12 Days of Flipmas · Ziel ${config.targetScore} Pkt.`
+      : `${modeTag}Ziel ${config.targetScore} Pkt.`;
+  },
   SetupForm: Flip7SetupForm,
   MatchView: Flip7MatchView,
   statColumns: FLIP7_CLASSIC_STAT_COLUMNS,

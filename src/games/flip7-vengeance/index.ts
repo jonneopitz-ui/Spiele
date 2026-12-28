@@ -20,11 +20,14 @@ export const flip7VengeanceModule: GameModule<Flip7Config, Flip7RoundData> = {
   maxPlayers: 18,
   defaultConfig: () => ({
     edition: 'vengeance',
+    playMode: 'scoring',
     difficulty: 'normal',
     targetScore: 200,
   }),
   getMatchSubtitle: (config) =>
-    `${config.difficulty === 'hard' ? 'Schwer' : 'Normal'} · Ziel ${config.targetScore} Pkt.`,
+    `${config.playMode === 'digital' ? 'Digital · ' : ''}${
+      config.difficulty === 'hard' ? 'Schwer' : 'Normal'
+    } · Ziel ${config.targetScore} Pkt.`,
   SetupForm: Flip7SetupForm,
   MatchView: Flip7MatchView,
   statColumns: FLIP7_VENGEANCE_STAT_COLUMNS,
