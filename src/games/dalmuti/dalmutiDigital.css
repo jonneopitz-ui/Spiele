@@ -1,0 +1,84 @@
+/* ==========================================================================
+   DALMUTI DIGITAL PLAY TABLE STYLES
+   ========================================================================== */
+
+.dmd-seat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dmd-seat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  border: 1.5px solid transparent;
+  font-size: 0.78rem;
+}
+
+.dmd-seat-pill.is-turn {
+  border-color: var(--gold, #f59e0b);
+  background: color-mix(in srgb, var(--gold, #f59e0b) 14%, var(--surface-elevated, transparent));
+}
+
+.dmd-seat-pill.is-out {
+  border-color: rgba(16, 185, 129, 0.55);
+  opacity: 0.85;
+}
+
+.dmd-seat-pill.is-passed {
+  opacity: 0.6;
+}
+
+.dmd-seat-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.dmd-ticker-line {
+  font-size: 0.81rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
+}
+
+.dmd-handoff-card {
+  border: 2px dashed var(--gold, #f59e0b) !important;
+  text-align: center;
+}
+
+.dmd-action-card {
+  border: 2px solid var(--gold, #f59e0b) !important;
+  background: color-mix(in srgb, var(--gold, #f59e0b) 10%, var(--surface, transparent));
+}
+
+.dmd-table-arena {
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+}
+
+.dmd-table-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.dmd-summary-card {
+  border: 2px solid #10b981 !important;
+}
+
+.dmd-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}

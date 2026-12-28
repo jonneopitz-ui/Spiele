@@ -9,6 +9,7 @@ import './games/wizard/wizard.css';
 import './games/seven-wonders/sevenWonders.css';
 import './core/cardEngine/cardEngine.css';
 import './games/flip7-shared/flip7Digital.css';
+import './games/dalmuti/dalmutiDigital.css';
 import { DesignPreviewBanner } from './components/DesignPreviewBanner';
 import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
 import { ThemeVisitorsLayer } from './components/ThemeVisitorsLayer';

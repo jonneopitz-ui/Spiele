@@ -17,18 +17,20 @@ export const dalmutiModule: GameModule<DalmutiConfig, DalmutiRoundData> = {
   minPlayers: 4,
   maxPlayers: 12,
   defaultConfig: () => ({
+    playMode: 'scoring',
     scoringMode: 'points',
     endMode: 'open',
     targetRounds: 10,
     targetScore: 30,
   }),
   getMatchSubtitle: (config) => {
+    const dig = config.playMode === 'digital' ? 'Digital · ' : '';
     const mode = config.scoringMode === 'ranks' ? 'Nur Ränge' : 'Punkte';
-    if (config.endMode === 'rounds') return `${mode} · ${config.targetRounds} Rd.`;
+    if (config.endMode === 'rounds') return `${dig}${mode} · ${config.targetRounds} Rd.`;
     if (config.endMode === 'target' && config.scoringMode === 'points') {
-      return `Ziel ${config.targetScore} Pkt.`;
+      return `${dig}Ziel ${config.targetScore} Pkt.`;
     }
-    return `${mode} · Offenes Ende`;
+    return `${dig}${mode} · Offenes Ende`;
   },
   SetupForm: DalmutiSetupForm,
   MatchView: DalmutiMatchView,

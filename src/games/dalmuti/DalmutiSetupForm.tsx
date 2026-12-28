@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Crown, Flag, Hash, Infinity as InfinityIcon } from 'lucide-react';
+import { PlayModeSelector } from '../../core/cardEngine';
 import type { SetupFormProps } from '../../core/types';
 import type { DalmutiConfig } from './types';
 
@@ -22,6 +23,13 @@ export const DalmutiSetupForm: React.FC<SetupFormProps<DalmutiConfig>> = ({
 
   return (
     <div className="stack-md">
+      <PlayModeSelector
+        value={config.playMode ?? 'scoring'}
+        onChange={(nextMode) => onChange({ ...config, playMode: nextMode })}
+        scoringDescription="Mit echten Dalmuti-Karten spielen – Ausgeh-Reihenfolge antippen & Rollen tracken."
+        digitalDescription="Komplett digital mit 80 Karten, verdecktem Handfächer, Revolution & Steuertausch."
+      />
+
       {/* Scoring Mode */}
       <div className="field-group">
         <label className="field-label">Wertung</label>

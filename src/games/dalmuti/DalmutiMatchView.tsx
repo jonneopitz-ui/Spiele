@@ -21,11 +21,21 @@ import { useDesign } from '../../core/designContext';
 import { createId, pickNextColor } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { MatchViewProps, Player, RoundRecord } from '../../core/types';
+import { DalmutiDigitalMatchView } from './DalmutiDigitalMatchView';
 import { DalmutiRoundEntry } from './DalmutiRoundEntry';
 import { evaluateDalmutiMatch, getDalmutiRoleMeta } from './scoring';
 import type { DalmutiConfig, DalmutiRoundData } from './types';
 
 export const DalmutiMatchView: React.FC<
+  MatchViewProps<DalmutiConfig, DalmutiRoundData>
+> = (props) => {
+  if (props.match.config.playMode === 'digital') {
+    return <DalmutiDigitalMatchView {...props} />;
+  }
+  return <DalmutiScoringMatchView {...props} />;
+};
+
+const DalmutiScoringMatchView: React.FC<
   MatchViewProps<DalmutiConfig, DalmutiRoundData>
 > = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch, readOnly = false }) => {
   const [entryMode, setEntryMode] = useState<'closed' | 'new' | 'edit'>('closed');

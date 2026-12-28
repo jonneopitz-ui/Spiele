@@ -761,7 +761,7 @@ export function resolveDigitalPendingAction(
     case 'second_chance_gift': {
       const targetId = payload.targetPlayerId;
       const target = targetId ? state.seats[targetId] : undefined;
-      if (target && target.status === 'active' && !target.hasSecondChance) {
+      if (targetId && target && target.status === 'active' && !target.hasSecondChance) {
         target.hasSecondChance = true;
         target.keptActionCards.push(action.sourceCard);
         pushLog(
