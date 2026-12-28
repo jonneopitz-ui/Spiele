@@ -28,7 +28,7 @@ const DECK_TABS: readonly { id: CardDeckId; label: string; note: string }[] = [
   {
     id: 'dalmuti',
     label: 'Dalmuti',
-    note: 'Mittelalterliche Holzschnitt-Wappen mit eigenem Zunftmotiv von 1 bis 12 & Narr',
+    note: 'Mittelalterliche Figuren-Porträts von 1 (Große:r Dalmuti) bis 12 & Narr (ohne Kartenanzahl)',
   },
 ];
 
@@ -51,11 +51,11 @@ const SAMPLE_DECK_CARDS: Record<CardDeckId, PlayingCardSpec[]> = {
   ],
   wizard: [
     { deck: 'wizard', id: 'wz-1', kind: 'number', suit: 'blue', value: 7 },
-    { deck: 'wizard', id: 'wz-2', kind: 'number', suit: 'red', value: 6 },
-    { deck: 'wizard', id: 'wz-3', kind: 'number', suit: 'green', value: 11 },
-    { deck: 'wizard', id: 'wz-4', kind: 'number', suit: 'yellow', value: 4 },
-    { deck: 'wizard', id: 'wz-5', kind: 'wizard' },
-    { deck: 'wizard', id: 'wz-6', kind: 'special', specialId: 'drache' },
+    { deck: 'wizard', id: 'wz-2', kind: 'number', suit: 'green', value: 11 },
+    { deck: 'wizard', id: 'wz-3', kind: 'wizard' },
+    { deck: 'wizard', id: 'wz-4', kind: 'jester' },
+    { deck: 'wizard', id: 'wz-5', kind: 'special', specialId: 'drache' },
+    { deck: 'wizard', id: 'wz-6', kind: 'special', specialId: 'hexe' },
   ],
   'seven-wonders': [
     { deck: 'seven-wonders', id: 'sw-1', age: 1, color: 'brown', name: 'Holzplatz', effectLabel: 'Holz' },

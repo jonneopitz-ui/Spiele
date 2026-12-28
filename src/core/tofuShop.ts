@@ -9,7 +9,8 @@ export type AvatarFrameId =
   | 'steampunk_gear'
   | 'cyber_neon'
   | 'prism'
-  | 'tofu_crown';
+  | 'tofu_crown'
+  | 'frog_hat';
 
 export type NameColorId =
   | 'amber'
@@ -117,6 +118,14 @@ export const AVATAR_FRAMES: readonly AvatarFrameDef[] = [
     cost: 3,
     accent: '#f59e0b',
     badge: 'Legendär',
+  },
+  {
+    id: 'frog_hat',
+    label: 'Froschhut',
+    description: 'Grüner Frosch-Anglerhut mit Äuglein & gesticktem Lächeln – perfekt auf dem Frosch!',
+    cost: 2,
+    accent: '#4ade80',
+    badge: 'Spezial',
   },
 ];
 

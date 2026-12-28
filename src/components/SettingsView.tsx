@@ -737,7 +737,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.2.2 · Illustrierte Kartendecks (Altenburger Blatt, Flipmas, Wizard, Dalmuti &amp; 7 Wonders), 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
+          Spieleblock v2.2.3 · Illustrierte Kartendecks (Altenburger Blatt, Flipmas, Wizard, Dalmuti &amp; 7 Wonders), 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
         </p>
       </div>
     </div>

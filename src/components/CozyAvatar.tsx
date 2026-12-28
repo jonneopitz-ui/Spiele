@@ -1021,6 +1021,106 @@ function renderAvatarFrameOverlay(
           <circle cx="24" cy="5.3" r="1.1" fill="#ec4899" />
         </g>
       );
+    case 'frog_hat':
+      return (
+        <g pointerEvents="none">
+          {/* Soft leafy frog-green outer ring */}
+          <circle
+            cx="24"
+            cy="24"
+            r="22.2"
+            fill="none"
+            stroke="#4caf50"
+            strokeWidth="3.1"
+          />
+          <circle
+            cx="24"
+            cy="24"
+            r="19.8"
+            fill="none"
+            stroke="#bbf7d0"
+            strokeWidth="0.85"
+            opacity="0.7"
+          />
+
+          {/* Frog Bucket Hat perched on top of head (y = 0.8 .. 18.6) */}
+          <g>
+            {/* Left & right green fabric eye bumps */}
+            <circle cx="15.8" cy="4.9" r="3.5" fill="#4eb953" stroke="#1f4f24" strokeWidth="1.2" />
+            <circle cx="32.2" cy="4.9" r="3.5" fill="#4eb953" stroke="#1f4f24" strokeWidth="1.2" />
+
+            {/* White embroidered eye patches */}
+            <circle cx="15.8" cy="4.9" r="2.45" fill="#f8fafc" stroke="#2d6a32" strokeWidth="0.65" />
+            <circle cx="32.2" cy="4.9" r="2.45" fill="#f8fafc" stroke="#2d6a32" strokeWidth="0.65" />
+
+            {/* Starburst-stitched black pupils */}
+            <g stroke="#111827" strokeWidth="0.6" strokeLinecap="round">
+              <line x1="15.8" y1="2.8" x2="15.8" y2="7.0" />
+              <line x1="13.7" y1="4.9" x2="17.9" y2="4.9" />
+              <line x1="14.3" y1="3.4" x2="17.3" y2="6.4" />
+              <line x1="17.3" y1="3.4" x2="14.3" y2="6.4" />
+              <line x1="32.2" y1="2.8" x2="32.2" y2="7.0" />
+              <line x1="30.1" y1="4.9" x2="34.3" y2="4.9" />
+              <line x1="30.7" y1="3.4" x2="33.7" y2="6.4" />
+              <line x1="33.7" y1="3.4" x2="30.7" y2="6.4" />
+            </g>
+            <circle cx="15.8" cy="4.9" r="1.25" fill="#111827" />
+            <circle cx="32.2" cy="4.9" r="1.25" fill="#111827" />
+
+            {/* Tiny fabric button at crown of bucket hat */}
+            <ellipse cx="24" cy="3.6" rx="1.5" ry="0.9" fill="#43a348" stroke="#1f4f24" strokeWidth="0.9" />
+
+            {/* Rounded green bucket hat crown/dome */}
+            <path
+              d="M12.2 13.8 C12.4 6.8 17.5 3.9 24 3.9 C30.5 3.9 35.6 6.8 35.8 13.8 Z"
+              fill="#56c25b"
+              stroke="#1f4f24"
+              strokeWidth="1.25"
+              strokeLinejoin="round"
+            />
+            {/* Subtle stitched crown panel seams */}
+            <path
+              d="M18.6 4.7 Q17.2 9.0 16.8 13.6 M29.4 4.7 Q30.8 9.0 31.2 13.6"
+              stroke="#3b8f40"
+              strokeWidth="0.7"
+              fill="none"
+              opacity="0.7"
+            />
+
+            {/* Wide stitched black frog smile + X-star dimples at both corners */}
+            <path
+              d="M17.8 9.7 Q24 13.1 30.2 9.7"
+              stroke="#111827"
+              strokeWidth="1.05"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <g stroke="#111827" strokeWidth="0.85" strokeLinecap="round">
+              <line x1="16.8" y1="8.9" x2="18.8" y2="10.5" />
+              <line x1="18.6" y1="8.7" x2="17.0" y2="10.7" />
+              <line x1="29.2" y1="10.5" x2="31.2" y2="8.9" />
+              <line x1="29.4" y1="8.7" x2="31.0" y2="10.7" />
+            </g>
+
+            {/* Flared bucket-hat brim curving softly over forehead */}
+            <path
+              d="M7.6 15.8 C10.4 13.1 12.2 12.8 13.0 12.8 Q24 15.4 35.0 12.8 C35.8 12.8 37.6 13.1 40.4 15.8 C35.6 18.0 29.8 18.6 24 18.6 C18.2 18.6 12.4 18.0 7.6 15.8 Z"
+              fill="#4bb650"
+              stroke="#1f4f24"
+              strokeWidth="1.25"
+              strokeLinejoin="round"
+            />
+            {/* Concentric brim stitching detail */}
+            <path
+              d="M10.4 15.8 Q24 18.0 37.6 15.8"
+              stroke="#378a3c"
+              strokeWidth="0.7"
+              fill="none"
+              opacity="0.75"
+            />
+          </g>
+        </g>
+      );
   }
 }
 
@@ -1062,7 +1162,7 @@ export const CozyAvatar: React.FC<CozyAvatarProps> = ({
         />
         <text
           x="24"
-          y="25.5"
+          y={frameId === 'frog_hat' ? '29' : '25.5'}
           textAnchor="middle"
           dominantBaseline="central"
           fill="#ffffff"
@@ -1098,7 +1198,13 @@ export const CozyAvatar: React.FC<CozyAvatarProps> = ({
         stroke={frameId ? 'none' : ringColor}
         strokeWidth={frameId ? 0 : 2.8}
       />
-      {renderAvatarArtwork(def.id)}
+      {frameId === 'frog_hat' ? (
+        <g transform="translate(3.84 6.5) scale(0.84)">
+          {renderAvatarArtwork(def.id)}
+        </g>
+      ) : (
+        renderAvatarArtwork(def.id)
+      )}
       {renderAvatarFrameOverlay(frameId, gradPrefix)}
     </svg>
   );
