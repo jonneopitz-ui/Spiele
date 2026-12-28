@@ -1,17 +1,8 @@
-import type { DalmutiCardSpec } from '../../core/cardEngine';
+import { secureShuffle, type DalmutiCardSpec } from '../../core/cardEngine';
 import type {
   DalmutiDigitalState,
   DalmutiPendingTaxReturn,
 } from './types';
-
-function shuffleCards<T>(cards: T[]): T[] {
-  const arr = [...cards];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
 
 export function sortDalmutiHand(hand: DalmutiCardSpec[]): DalmutiCardSpec[] {
   return [...hand].sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id));
@@ -37,7 +28,7 @@ export function buildDalmutiDeck(): DalmutiCardSpec[] {
   deck.push({ deck: 'dalmuti', id: `dm_13_${++seq}`, rank: 13 });
   deck.push({ deck: 'dalmuti', id: `dm_13_${++seq}`, rank: 13 });
 
-  return shuffleCards(deck);
+  return secureShuffle(deck);
 }
 
 function cloneState(state: DalmutiDigitalState): DalmutiDigitalState {
@@ -149,7 +140,8 @@ export function createInitialDalmutiDigitalState(
   playerIds: string[],
   nameOf: (pid: string) => string
 ): DalmutiDigitalState {
-  const seatOrder = [...playerIds];
+  // Shuffle initial Round-1 seating so the opening throne & extra card (if 80 % N !== 0) are truly fair!
+  const seatOrder = secureShuffle(playerIds);
   const hands = dealHands(seatOrder);
   return {
     roundNumber: 1,
@@ -329,19 +321,38 @@ export function validateDalmutiPlay(
     return { valid: true, effectiveRank };
   }
 
-  if (selectedCards.length !== tablePlay.count) {
+  const count = selectedCards.length;
+  const needCount = tablePlay.count;
+  const tableRank = tablePlay.effectiveRank;
+  const tableRankLabel = tableRank === 13 ? 'Narr' : String(tableRank);
+
+  if (count < needCount) {
     return {
       valid: false,
-      reason: `Du musst genau ${tablePlay.count} ${
-        tablePlay.count === 1 ? 'Karte' : 'Karten'
+      reason: `Du musst mindestens ${needCount} ${
+        needCount === 1 ? 'Karte' : 'Karten'
       } spielen.`,
     };
   }
 
-  if (effectiveRank >= tablePlay.effectiveRank) {
+  if (count === needCount) {
+    // Gleich viele Karten -> Rang muss streng niedriger (besser) sein
+    if (effectiveRank >= tableRank) {
+      return {
+        valid: false,
+        reason: `Bei ${needCount} ${
+          needCount === 1 ? 'Karte' : 'Karten'
+        } muss der Rang niedriger als ${tableRankLabel} sein – oder spiele mehr Karten (≤ ${tableRankLabel}).`,
+      };
+    }
+    return { valid: true, effectiveRank };
+  }
+
+  // Mehr Karten als auf dem Tisch -> selbe Zahl oder niedriger erlaubt!
+  if (effectiveRank > tableRank) {
     return {
       valid: false,
-      reason: `Rang muss kleiner (besser) als ${tablePlay.effectiveRank} sein.`,
+      reason: `Auch bei mehr Karten muss der Rang gleich oder niedriger als ${tableRankLabel} sein.`,
     };
   }
 
@@ -384,32 +395,90 @@ export function getLegalDalmutiQuickCombos(
   }
 
   const need = tablePlay.count;
+  const tableRank = tablePlay.effectiveRank;
+  const seenKeys = new Set<string>();
+  const pushCombo = (label: string, cardIds: string[], effectiveRank: number) => {
+    const key = cardIds.join(',');
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    combos.push({ label, cardIds, effectiveRank });
+  };
+
+  // 1. Same rank as table with MORE cards (need + 1, or all copies)
+  if (tableRank === 13) {
+    if (narren.length > need) {
+      pushCombo(
+        `${narren.length}× Narr`,
+        narren.map((c) => c.id),
+        13
+      );
+    }
+  } else {
+    const sameCards = byRank.get(tableRank) ?? [];
+    const moreNeed = need + 1;
+    if (sameCards.length >= moreNeed) {
+      pushCombo(
+        `${moreNeed}× ${tableRank}`,
+        sameCards.slice(0, moreNeed).map((c) => c.id),
+        tableRank
+      );
+      if (sameCards.length > moreNeed) {
+        pushCombo(
+          `${sameCards.length}× ${tableRank}`,
+          sameCards.map((c) => c.id),
+          tableRank
+        );
+      }
+    } else if (
+      sameCards.length > 0 &&
+      sameCards.length + narren.length >= moreNeed
+    ) {
+      const needNarren = moreNeed - sameCards.length;
+      pushCombo(
+        `${sameCards.length}× ${tableRank} + ${needNarren}N`,
+        [
+          ...sameCards.map((c) => c.id),
+          ...narren.slice(0, needNarren).map((c) => c.id),
+        ],
+        tableRank
+      );
+    }
+  }
+
+  // 2. Strictly lower rank with equal count OR more cards (dump all copies)
   const ranksDesc = Array.from(byRank.keys())
-    .filter((r) => r < tablePlay.effectiveRank)
+    .filter((r) => r < tableRank)
     .sort((a, b) => b - a);
 
   for (const r of ranksDesc) {
     const cards = byRank.get(r)!;
     if (cards.length >= need) {
-      combos.push({
-        label: `${need}× ${r}`,
-        cardIds: cards.slice(0, need).map((c) => c.id),
-        effectiveRank: r,
-      });
+      pushCombo(
+        `${need}× ${r}`,
+        cards.slice(0, need).map((c) => c.id),
+        r
+      );
+      if (cards.length > need) {
+        pushCombo(
+          `${cards.length}× ${r}`,
+          cards.map((c) => c.id),
+          r
+        );
+      }
     } else if (cards.length + narren.length >= need) {
       const needNarren = need - cards.length;
-      combos.push({
-        label: `${cards.length}× ${r} + ${needNarren}N`,
-        cardIds: [
+      pushCombo(
+        `${cards.length}× ${r} + ${needNarren}N`,
+        [
           ...cards.map((c) => c.id),
           ...narren.slice(0, needNarren).map((c) => c.id),
         ],
-        effectiveRank: r,
-      });
+        r
+      );
     }
   }
 
-  return combos.slice(0, 6);
+  return combos.slice(0, 8);
 }
 
 function getActiveSeatIds(state: DalmutiDigitalState): string[] {

@@ -7,6 +7,7 @@ export {
 } from './CardTableShell';
 export { PlayModeSelector } from './PlayModeSelector';
 export { PlayingCard } from './PlayingCard';
+export { secureRandomInt, secureShuffle } from './rng';
 export { getCardShellPalette, type CardShellPalette } from './themePalette';
 export type {
   CardDeckId,

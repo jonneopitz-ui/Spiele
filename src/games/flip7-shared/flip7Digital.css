@@ -67,3 +67,205 @@
   gap: 5px;
   padding-top: 2px;
 }
+
+/* ---- Interactive Digital Card Deck & 3D Peel-and-Flip Draw Animation ---- */
+.f7d-deck-stage {
+  padding: 11px 12px;
+}
+
+.f7d-deck-arena {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 2px 2px;
+}
+
+.f7d-deck-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.f7d-deck-stack-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px 6px 4px;
+  border: none;
+  background: transparent;
+  cursor: default;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.f7d-deck-stack-btn.is-can-draw {
+  cursor: pointer;
+}
+
+.f7d-deck-stack-btn.is-can-draw .f7d-deck-top {
+  animation: f7dDeckReadyPulse 1.8s ease-in-out infinite;
+}
+
+.f7d-deck-stack-btn.is-can-draw:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.f7d-deck-stack-btn.is-can-draw:active,
+.f7d-deck-stack-btn.is-pulling {
+  transform: translateX(4px) translateY(-2px) scale(0.96);
+}
+
+.f7d-deck-layer {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  pointer-events: none;
+}
+
+.f7d-deck-layer.layer-3 {
+  transform: translate(5px, 5px);
+  opacity: 0.72;
+}
+
+.f7d-deck-layer.layer-2 {
+  transform: translate(2.5px, 2.5px);
+  opacity: 0.88;
+}
+
+.f7d-deck-top {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+}
+
+.f7d-deck-count-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--primary, #0ea5e9);
+  color: var(--primary-fg, #ffffff);
+  font-size: 0.74rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.f7d-reveal-col {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+}
+
+.f7d-flip-reveal-wrap {
+  perspective: 720px;
+  flex-shrink: 0;
+}
+
+.f7d-flip-card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: f7dDrawFromDeck 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.f7d-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.f7d-flip-front {
+  position: relative;
+  z-index: 2;
+}
+
+.f7d-flip-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+
+.f7d-reveal-placeholder {
+  width: 64px;
+  height: 92px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--border-strong, rgba(148, 163, 184, 0.4));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.f7d-reveal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.f7d-card-land {
+  animation: f7dCardLandPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes f7dDrawFromDeck {
+  0% {
+    opacity: 0.3;
+    transform: translate3d(-72px, 4px, 0) scale(0.84) rotateY(180deg) rotateZ(-5deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(-22px, -14px, 0) scale(1.07) rotateY(95deg) rotateZ(-2deg);
+  }
+  78% {
+    transform: translate3d(2px, -4px, 0) scale(1.03) rotateY(-8deg) rotateZ(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg);
+  }
+}
+
+@keyframes f7dDeckReadyPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 0 rgba(14, 165, 233, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(14, 165, 233, 0.55));
+  }
+}
+
+@keyframes f7dCardLandPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f7d-flip-card-3d,
+  .f7d-deck-stack-btn.is-can-draw .f7d-deck-top,
+  .f7d-card-land {
+    animation: none !important;
+  }
+}

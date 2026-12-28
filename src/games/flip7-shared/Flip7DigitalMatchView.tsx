@@ -20,6 +20,7 @@ import {
   CardTableShell,
   PlayingCard,
   loadSavedTableSeat,
+  type Flip7CardSpec,
   type TableSeatIdentity,
 } from '../../core/cardEngine';
 import { createId } from '../../core/db';
@@ -30,6 +31,7 @@ import {
   applyDigitalStay,
   createInitialFlip7DigitalState,
   getActivePlayerIds,
+  getFlip7CardVariant,
   resolveDigitalPendingAction,
   scoreDigitalFlip7Round,
   startNextFlip7DigitalRound,
@@ -52,6 +54,27 @@ export const Flip7DigitalMatchView: React.FC<
   );
   const [showChart, setShowChart] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deckPulling, setDeckPulling] = useState(false);
+  const deckPullTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (deckPullTimerRef.current !== null) {
+        window.clearTimeout(deckPullTimerRef.current);
+      }
+    };
+  }, []);
+
+  const deckBackCard = useMemo<Flip7CardSpec>(
+    () => ({
+      deck: 'flip7',
+      id: 'flip7-deck-back-placeholder',
+      variant: getFlip7CardVariant(config),
+      kind: 'number',
+      value: 7,
+    }),
+    [config]
+  );
 
   const nameOf = (pid: string) => getPlayerName(pid, players, match);
   const colorOf = (pid: string, idx = 0) => getPlayerColor(pid, players, idx);
@@ -281,12 +304,12 @@ export const Flip7DigitalMatchView: React.FC<
               </div>
             )}
 
-            {/* 2. Draw Pile & Event Ticker Strip */}
-            <div className="surface-card f7d-status-bar stack-xs">
+            {/* 2. Interactive Digital Card Deck & 3D Draw-Flip Stage */}
+            <div className="surface-card f7d-deck-stage stack-sm">
               <div className="section-row-head">
                 <span className="player-ident" style={{ gap: 6, fontSize: '0.84rem' }}>
                   <Layers size={15} />
-                  <strong>Stapel: {state.drawPile.length}</strong>
+                  <strong>Kartenstapel</strong>
                   <span className="muted-xs">
                     · Ablage: {state.discardPile.length}
                   </span>
@@ -296,9 +319,114 @@ export const Flip7DigitalMatchView: React.FC<
                 </span>
               </div>
 
-              {state.eventLog[0] && (
-                <div className="f7d-ticker-line">{state.eventLog[0]}</div>
-              )}
+              <div className="f7d-deck-arena">
+                {/* Left: Stacked Digital Draw Pile (tap directly to draw on your turn!) */}
+                <div className="f7d-deck-col">
+                  <button
+                    type="button"
+                    className={`f7d-deck-stack-btn ${
+                      turnCanControl ? 'is-can-draw' : ''
+                    } ${deckPulling ? 'is-pulling' : ''}`}
+                    disabled={!turnCanControl || saving}
+                    onClick={() => {
+                      if (!turnCanControl || saving) return;
+                      setDeckPulling(true);
+                      if (deckPullTimerRef.current !== null) {
+                        window.clearTimeout(deckPullTimerRef.current);
+                      }
+                      deckPullTimerRef.current = window.setTimeout(() => {
+                        setDeckPulling(false);
+                      }, 220);
+                      const next = applyDigitalHit(
+                        state,
+                        match.playerIds,
+                        config,
+                        nameOf
+                      );
+                      void commitDigitalState(next);
+                    }}
+                    aria-label={
+                      turnCanControl
+                        ? 'Karte vom Stapel ziehen'
+                        : `Nachziehstapel (${state.drawPile.length} Karten)`
+                    }
+                    title={
+                      turnCanControl
+                        ? 'Tippen zum Ziehen (Noch eine!)'
+                        : `${state.drawPile.length} Karten im Stapel`
+                    }
+                  >
+                    {state.drawPile.length > 2 && (
+                      <span className="f7d-deck-layer layer-3" aria-hidden="true">
+                        <PlayingCard card={deckBackCard} faceDown size="sm" />
+                      </span>
+                    )}
+                    {state.drawPile.length > 1 && (
+                      <span className="f7d-deck-layer layer-2" aria-hidden="true">
+                        <PlayingCard card={deckBackCard} faceDown size="sm" />
+                      </span>
+                    )}
+                    <span className="f7d-deck-top">
+                      <PlayingCard card={deckBackCard} faceDown size="sm" />
+                    </span>
+                    <span className="f7d-deck-count-badge mono">
+                      {state.drawPile.length}
+                    </span>
+                  </button>
+                  <span className="muted-xs" style={{ fontWeight: 700 }}>
+                    {turnCanControl ? 'Tippen: Ziehen' : 'Nachziehstapel'}
+                  </span>
+                </div>
+
+                {/* Right: 3D Flip Reveal Slot for the Latest Drawn Card */}
+                <div className="f7d-reveal-col">
+                  {state.lastDrawnCard ? (
+                    <div
+                      key={`${state.roundNumber}-${state.drawPile.length}-${state.discardPile.length}-${state.lastDrawnCard.id}`}
+                      className="f7d-flip-reveal-wrap"
+                    >
+                      <div className="f7d-flip-card-3d">
+                        <div className="f7d-flip-face f7d-flip-front">
+                          <PlayingCard
+                            card={state.lastDrawnCard}
+                            size="sm"
+                            highlighted
+                          />
+                        </div>
+                        <div className="f7d-flip-face f7d-flip-back" aria-hidden="true">
+                          <PlayingCard card={deckBackCard} faceDown size="sm" />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="f7d-reveal-placeholder">
+                      <Sparkles size={18} className="muted-icon" />
+                      <span className="muted-xs">Bereit</span>
+                    </div>
+                  )}
+
+                  <div className="f7d-reveal-meta">
+                    <span className="muted-xs">
+                      {state.lastDrawnByPlayerId ? (
+                        <>
+                          Gezogen von{' '}
+                          <StyledPlayerName
+                            playerId={state.lastDrawnByPlayerId}
+                            players={players}
+                            name={nameOf(state.lastDrawnByPlayerId)}
+                            as="strong"
+                          />
+                        </>
+                      ) : (
+                        'Letzte Karte'
+                      )}
+                    </span>
+                    {state.eventLog[0] && (
+                      <div className="f7d-ticker-line">{state.eventLog[0]}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* 3. INTERACTIVE PENDING ACTION MODAL CARD (Freeze, Flip 3, Geschenkpapier, Null-Tausch, Verschenke 3, etc.) */}
@@ -620,6 +748,13 @@ export const Flip7DigitalMatchView: React.FC<
                       style={{ flex: 1.3 }}
                       disabled={saving}
                       onClick={() => {
+                        setDeckPulling(true);
+                        if (deckPullTimerRef.current !== null) {
+                          window.clearTimeout(deckPullTimerRef.current);
+                        }
+                        deckPullTimerRef.current = window.setTimeout(() => {
+                          setDeckPulling(false);
+                        }, 220);
                         const next = applyDigitalHit(
                           state,
                           match.playerIds,
@@ -833,33 +968,39 @@ export const Flip7DigitalMatchView: React.FC<
                       <span className="muted-xs">Noch keine Karten ausliegen.</span>
                     ) : (
                       <div className="f7d-card-row">
-                        {pSeat.numberCards.map((c) => (
-                          <PlayingCard
-                            key={c.id}
-                            card={c}
-                            size="xs"
-                            faceDown={pSeat.status === 'busted'}
-                            highlighted={
-                              state.lastDrawnCard?.id === c.id &&
-                              state.lastDrawnByPlayerId === pid
-                            }
-                          />
-                        ))}
-                        {pSeat.modifierCards.map((c) => (
-                          <PlayingCard
-                            key={c.id}
-                            card={c}
-                            size="xs"
-                            faceDown={
-                              pSeat.status === 'busted' &&
-                              !(isVengeance && config.difficulty === 'hard')
-                            }
-                            highlighted={
-                              state.lastDrawnCard?.id === c.id &&
-                              state.lastDrawnByPlayerId === pid
-                            }
-                          />
-                        ))}
+                        {pSeat.numberCards.map((c) => {
+                          const isNewest =
+                            state.lastDrawnCard?.id === c.id &&
+                            state.lastDrawnByPlayerId === pid;
+                          return (
+                            <PlayingCard
+                              key={c.id}
+                              card={c}
+                              size="xs"
+                              faceDown={pSeat.status === 'busted'}
+                              highlighted={isNewest}
+                              className={isNewest ? 'f7d-card-land' : ''}
+                            />
+                          );
+                        })}
+                        {pSeat.modifierCards.map((c) => {
+                          const isNewest =
+                            state.lastDrawnCard?.id === c.id &&
+                            state.lastDrawnByPlayerId === pid;
+                          return (
+                            <PlayingCard
+                              key={c.id}
+                              card={c}
+                              size="xs"
+                              faceDown={
+                                pSeat.status === 'busted' &&
+                                !(isVengeance && config.difficulty === 'hard')
+                              }
+                              highlighted={isNewest}
+                              className={isNewest ? 'f7d-card-land' : ''}
+                            />
+                          );
+                        })}
                       </div>
                     )}
                   </div>

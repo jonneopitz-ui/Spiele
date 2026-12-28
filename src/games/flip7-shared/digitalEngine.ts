@@ -1,4 +1,8 @@
-import type { Flip7CardSpec, Flip7CardVariant } from '../../core/cardEngine';
+import {
+  secureShuffle,
+  type Flip7CardSpec,
+  type Flip7CardVariant,
+} from '../../core/cardEngine';
 import { createId } from '../../core/db';
 import {
   calculateFullRound,
@@ -16,12 +20,7 @@ import type {
 } from './types';
 
 function shuffleCards<T>(cards: T[]): T[] {
-  const arr = [...cards];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
+  return secureShuffle(cards);
 }
 
 export function getFlip7CardVariant(config: Flip7Config): Flip7CardVariant {

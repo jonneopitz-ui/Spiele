@@ -597,8 +597,14 @@ export const DalmutiDigitalMatchView: React.FC<
                         name={nameOf(state.tablePlay.playerId)}
                         as="strong"
                       />{' '}
-                      – zum Überstechen: {state.tablePlay.count} Karten niedriger als{' '}
-                      {state.tablePlay.effectiveRank}
+                      – zum Überstechen: {state.tablePlay.count}× unter{' '}
+                      {state.tablePlay.effectiveRank === 13
+                        ? 'Narr'
+                        : state.tablePlay.effectiveRank}{' '}
+                      oder mehr Karten ≤{' '}
+                      {state.tablePlay.effectiveRank === 13
+                        ? 'Narr'
+                        : state.tablePlay.effectiveRank}
                     </span>
                   </div>
                 ) : (
