@@ -1,31 +1,37 @@
 import type { DesignStyle } from '../cozyTheme';
 
 export interface CardShellPalette {
-  /** Outer card stock background */
+  /** Card stock background — stays authentic warm/light paper, gently dimmed in Dark mode */
   paperBg: string;
   /** Subtle inner inset panel fill */
   innerBg: string;
-  /** Primary ink / text color on card face */
+  /** Primary dark ink on card face */
   ink: string;
-  /** Muted secondary label ink */
+  /** Secondary muted label ink on card face */
   mutedInk: string;
-  /** Main card border stroke */
+  /** Theme-styled outer card frame stroke */
   border: string;
-  /** Decorative inner hairline stroke */
+  /** Decorative theme corner / filigree accent */
   ornament: string;
-  /** Highlight / selection glow accent */
+  /** Selection / highlight glow accent */
   accent: string;
+  /** Subtle paper texture stroke color */
+  textureInk: string;
+  /** Texture opacity (kept low so card readability stays 100% crisp) */
+  textureOpacity: number;
   /** Card back primary surface */
   backBg: string;
-  /** Card back secondary pattern / medallion fill */
+  /** Card back inner medallion / frame fill */
   backAccent: string;
-  /** Card back ink / emblem stroke */
+  /** Card back emblem ink */
   backInk: string;
   /** Corner radius in SVG coordinates (viewBox 120x172) */
   radius: number;
   /** Outer stroke width */
   borderWidth: number;
-  /** Visual decoration style */
+  /** Dimming wash overlay opacity in dark mode (0 in light mode) */
+  darkDimOpacity: number;
+  /** Visual frame decoration style */
   ornamentStyle: 'minimal' | 'cozy' | 'steampunk' | 'hextech' | 'cyberpunk';
 }
 
@@ -38,144 +44,169 @@ export function getCardShellPalette(
   if (designStyle === 'cozy') {
     if (isDark) {
       return {
-        paperBg: '#32262f',
-        innerBg: '#3d2e38',
-        ink: '#fff6e8',
-        mutedInk: '#d6c3b6',
-        border: '#f3d8a8',
-        ornament: '#c9a67d',
+        paperBg: '#dfd3be',
+        innerBg: '#d6c7ae',
+        ink: '#3f1e1a',
+        mutedInk: '#6e493e',
+        border: '#f0cfa0',
+        ornament: '#9e6b54',
         accent: '#f7da7c',
+        textureInk: '#6d4736',
+        textureOpacity: 0.065,
         backBg: '#4a313c',
         backAccent: '#694452',
         backInk: '#fde6b6',
         radius: 14,
-        borderWidth: 3,
+        borderWidth: 3.1,
+        darkDimOpacity: 0.08,
         ornamentStyle: 'cozy',
       };
     }
     return {
       paperBg: '#fffaf0',
-      innerBg: '#fdf3df',
-      ink: '#4d2622',
-      mutedInk: '#875c50',
+      innerBg: '#f9efdc',
+      ink: '#47221e',
+      mutedInk: '#7d5346',
       border: '#582b27',
-      ornament: '#d6b48a',
+      ornament: '#caa37b',
       accent: '#e07a5f',
+      textureInk: '#8b5e3c',
+      textureOpacity: 0.055,
       backBg: '#582b27',
       backAccent: '#7c4138',
       backInk: '#fff4dc',
       radius: 14,
-      borderWidth: 3,
+      borderWidth: 3.1,
+      darkDimOpacity: 0,
       ornamentStyle: 'cozy',
     };
   }
 
   if (designStyle === 'steampunk') {
     if (isDark) {
-      // Werkstatt: poliertes Messing, dunkles Holz & warmes Pergament
+      // Werkstatt: warm dimmed parchment paper framed in polished brass & copper rivets
       return {
-        paperBg: '#2b1e15',
-        innerBg: '#38271b',
-        ink: '#faecd2',
-        mutedInk: '#cfb58e',
+        paperBg: '#dad0ba',
+        innerBg: '#cfc2a6',
+        ink: '#2d1c10',
+        mutedInk: '#634832',
         border: '#d99b43',
         ornament: '#9e6828',
         accent: '#f5be58',
-        backBg: '#1f140d',
+        textureInk: '#5c3a1e',
+        textureOpacity: 0.075,
+        backBg: '#23160e',
         backAccent: '#4b311d',
         backInk: '#e6ad4e',
         radius: 10,
-        borderWidth: 2.8,
+        borderWidth: 3,
+        darkDimOpacity: 0.09,
         ornamentStyle: 'steampunk',
       };
     }
-    // Hextech (Light): Piltover Elfenbein, Gold & arkanes Blau
+    // Hextech (Light): Piltover ivory stock framed in gold & arcane cyan chevrons
     return {
       paperBg: '#fcf9f0',
-      innerBg: '#f2ecdb',
-      ink: '#1d2b44',
-      mutedInk: '#5c6c84',
+      innerBg: '#f2ebda',
+      ink: '#1a2840',
+      mutedInk: '#52637d',
       border: '#c59b3e',
-      ornament: '#38bdf8',
+      ornament: '#0ea5e9',
       accent: '#0284c7',
-      backBg: '#182742',
-      backAccent: '#253c63',
+      textureInk: '#3b4e6b',
+      textureOpacity: 0.05,
+      backBg: '#162540',
+      backAccent: '#22385e',
       backInk: '#e6be63',
       radius: 9,
-      borderWidth: 2.6,
+      borderWidth: 2.8,
+      darkDimOpacity: 0,
       ornamentStyle: 'hextech',
     };
   }
 
   if (designStyle === 'cyberpunk') {
     if (isDark) {
-      // Night-City Neon HUD
+      // Night-City: subtly dimmed cool-ivory stock inside crisp Cyan/Magenta HUD frame
       return {
-        paperBg: '#0c132b',
-        innerBg: '#121d3d',
-        ink: '#f0f9ff',
-        mutedInk: '#93c5fd',
+        paperBg: '#d8dee9',
+        innerBg: '#ccd4e2',
+        ink: '#0f172a',
+        mutedInk: '#3d4c63',
         border: '#22d3ee',
         ornament: '#ec4899',
         accent: '#facc15',
+        textureInk: '#0e7490',
+        textureOpacity: 0.06,
         backBg: '#070b1a',
         backAccent: '#1b1138',
         backInk: '#22d3ee',
         radius: 7,
-        borderWidth: 2.4,
+        borderWidth: 2.6,
+        darkDimOpacity: 0.08,
         ornamentStyle: 'cyberpunk',
       };
     }
-    // Daylight-HUD
+    // Daylight-HUD: crisp light stock inside sharp Cyan/Pink telemetry frame
     return {
-      paperBg: '#f2faff',
-      innerBg: '#e2f4ff',
+      paperBg: '#f5fbff',
+      innerBg: '#e9f5fc',
       ink: '#0f172a',
       mutedInk: '#475569',
       border: '#0891b2',
       ornament: '#db2777',
       accent: '#0284c7',
+      textureInk: '#0891b2',
+      textureOpacity: 0.05,
       backBg: '#0f172a',
       backAccent: '#164e63',
       backInk: '#38bdf8',
       radius: 7,
-      borderWidth: 2.4,
+      borderWidth: 2.6,
+      darkDimOpacity: 0,
       ornamentStyle: 'cyberpunk',
     };
   }
 
   // Minimalist (default)
   if (isDark) {
+    // Gently dimmed warm-neutral card stock — authentic & easy on the eyes at night
     return {
-      paperBg: '#162033',
-      innerBg: '#1e2c45',
-      ink: '#f8fafc',
-      mutedInk: '#94a3b8',
-      border: '#475569',
-      ornament: '#334155',
+      paperBg: '#ddd8ce',
+      innerBg: '#d3cdc0',
+      ink: '#171d29',
+      mutedInk: '#4c566a',
+      border: '#64748b',
+      ornament: '#94a3b8',
       accent: '#38bdf8',
+      textureInk: '#334155',
+      textureOpacity: 0.05,
       backBg: '#0f172a',
       backAccent: '#1e293b',
-      backInk: '#94a3b8',
+      backInk: '#cbd5e1',
       radius: 11,
-      borderWidth: 2.2,
+      borderWidth: 2.4,
+      darkDimOpacity: 0.07,
       ornamentStyle: 'minimal',
     };
   }
 
   return {
-    paperBg: '#ffffff',
-    innerBg: '#f8fafc',
-    ink: '#0f172a',
-    mutedInk: '#64748b',
+    paperBg: '#fffdf8',
+    innerBg: '#f6f2e8',
+    ink: '#141a24',
+    mutedInk: '#5c6678',
     border: '#cbd5e1',
-    ornament: '#e2e8f0',
+    ornament: '#94a3b8',
     accent: '#0284c7',
+    textureInk: '#64748b',
+    textureOpacity: 0.045,
     backBg: '#1e293b',
     backAccent: '#334155',
     backInk: '#e2e8f0',
     radius: 11,
-    borderWidth: 2.2,
+    borderWidth: 2.4,
+    darkDimOpacity: 0,
     ornamentStyle: 'minimal',
   };
 }

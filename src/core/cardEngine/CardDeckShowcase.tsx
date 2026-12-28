@@ -6,67 +6,71 @@ import type { CardDeckId, PlayingCardSpec } from './types';
 
 const DECK_TABS: readonly { id: CardDeckId; label: string; note: string }[] = [
   {
-    id: 'flip7',
-    label: 'Flip 7',
-    note: 'Klassisch, Echt fies & 12 Days of Flipmas (Zahlen, Bonus, Geschenkpapier)',
+    id: 'german',
+    label: 'Altenburger Blatt',
+    note: 'Sächsisches Bild: Eichel, Grün, Herz & Schellen mit Zahlen-Pips, Daus & Hof-Figuren',
   },
   {
-    id: 'dalmuti',
-    label: 'Dalmuti',
-    note: 'Mittelalterliche Rang-Wappen von 1 (Große:r Dalmuti) bis 12 & Narr',
+    id: 'flip7',
+    label: 'Flip 7',
+    note: 'Klassisch, 12 Days of Flipmas (mit Art-déco-Fächern & Motiven) & Echt fies',
   },
   {
     id: 'wizard',
     label: 'Wizard',
-    note: '4 Element-Farben, Wizard, Narr & alle 9 Jubiläums-Sonderkarten',
-  },
-  {
-    id: 'german',
-    label: 'Deutsches Blatt',
-    note: 'Eichel, Grün, Herz & Schellen für Skat & Doppelkopf (inkl. Trumpf-Stern)',
+    note: '4-Ecken-Indizes, Zunftsymbole, Zauberer, Narr & alle 9 Jubiläums-Sonderkarten',
   },
   {
     id: 'seven-wonders',
     label: '7 Wonders',
-    note: 'Zeitalter I–III Rückseiten & alle 7 Gebäudefarben mit Kosten & Effekten',
+    note: 'Griechischer Mäander-Fries, Gebäudesilhouetten, Kostenleiste & Zeitalter-Rückseiten',
+  },
+  {
+    id: 'dalmuti',
+    label: 'Dalmuti',
+    note: 'Mittelalterliche Holzschnitt-Wappen mit eigenem Zunftmotiv von 1 bis 12 & Narr',
   },
 ];
 
 const SAMPLE_DECK_CARDS: Record<CardDeckId, PlayingCardSpec[]> = {
+  german: [
+    { deck: 'german', id: 'de-1', suit: 'eichel', rank: 'O', isTrump: true },
+    { deck: 'german', id: 'de-2', suit: 'gruen', rank: 'U', isTrump: true },
+    { deck: 'german', id: 'de-3', suit: 'herz', rank: 'K' },
+    { deck: 'german', id: 'de-4', suit: 'schellen', rank: 'A' },
+    { deck: 'german', id: 'de-5', suit: 'eichel', rank: '10' },
+    { deck: 'german', id: 'de-6', suit: 'herz', rank: '8' },
+  ],
   flip7: [
     { deck: 'flip7', id: 'f7-1', variant: 'classic', kind: 'number', value: 12 },
-    { deck: 'flip7', id: 'f7-2', variant: 'classic', kind: 'modifier', multiplier: 'x2' },
+    { deck: 'flip7', id: 'f7-2', variant: 'classic', kind: 'action', action: 'freeze' },
     { deck: 'flip7', id: 'f7-3', variant: 'flipmas', kind: 'number', value: 10, wrapped: true },
-    { deck: 'flip7', id: 'f7-4', variant: 'flipmas', kind: 'action', action: 'geschenkkarte' },
-    { deck: 'flip7', id: 'f7-5', variant: 'vengeance', kind: 'number', value: 13 },
-  ],
-  dalmuti: [
-    { deck: 'dalmuti', id: 'dm-1', rank: 1 },
-    { deck: 'dalmuti', id: 'dm-2', rank: 3 },
-    { deck: 'dalmuti', id: 'dm-3', rank: 6 },
-    { deck: 'dalmuti', id: 'dm-4', rank: 12 },
-    { deck: 'dalmuti', id: 'dm-5', rank: 13 },
+    { deck: 'flip7', id: 'f7-4', variant: 'flipmas', kind: 'number', value: 12 },
+    { deck: 'flip7', id: 'f7-5', variant: 'flipmas', kind: 'action', action: 'geschenkkarte' },
+    { deck: 'flip7', id: 'f7-6', variant: 'vengeance', kind: 'number', value: 13 },
   ],
   wizard: [
     { deck: 'wizard', id: 'wz-1', kind: 'wizard' },
     { deck: 'wizard', id: 'wz-2', kind: 'number', suit: 'blue', value: 13 },
     { deck: 'wizard', id: 'wz-3', kind: 'special', specialId: 'drache' },
     { deck: 'wizard', id: 'wz-4', kind: 'special', specialId: 'wolke' },
-    { deck: 'wizard', id: 'wz-5', kind: 'jester' },
-  ],
-  german: [
-    { deck: 'german', id: 'de-1', suit: 'eichel', rank: 'O', isTrump: true },
-    { deck: 'german', id: 'de-2', suit: 'gruen', rank: 'U', isTrump: true },
-    { deck: 'german', id: 'de-3', suit: 'herz', rank: '10', isTrump: true },
-    { deck: 'german', id: 'de-4', suit: 'schellen', rank: 'A' },
-    { deck: 'german', id: 'de-5', suit: 'eichel', rank: 'K' },
+    { deck: 'wizard', id: 'wz-5', kind: 'special', specialId: 'bombe' },
+    { deck: 'wizard', id: 'wz-6', kind: 'jester' },
   ],
   'seven-wonders': [
     { deck: 'seven-wonders', id: 'sw-1', age: 1, color: 'brown', name: 'Holzplatz', effectLabel: 'Holz' },
-    { deck: 'seven-wonders', id: 'sw-2', age: 2, color: 'green', name: 'Schule', effectLabel: 'Steintafel', costLabels: ['Holz', 'Papyrus'] },
+    { deck: 'seven-wonders', id: 'sw-2', age: 2, color: 'green', name: 'Schule', effectLabel: 'Tafel', costLabels: ['Holz', 'Papyrus'], chainLabel: 'Akademie' },
     { deck: 'seven-wonders', id: 'sw-3', age: 2, color: 'red', name: 'Ställe', effectLabel: '🛡️🛡️', costLabels: ['Holz', 'Ziegel', 'Erz'] },
     { deck: 'seven-wonders', id: 'sw-4', age: 3, color: 'blue', name: 'Palast', effectLabel: '8 SP', costLabels: ['4 Rohst.'] },
     { deck: 'seven-wonders', id: 'sw-5', age: 3, color: 'purple', name: 'Gilde Wiss.', effectLabel: 'Joker ✦', costLabels: ['2 Holz', '2 Erz'] },
+  ],
+  dalmuti: [
+    { deck: 'dalmuti', id: 'dm-1', rank: 1 },
+    { deck: 'dalmuti', id: 'dm-2', rank: 2 },
+    { deck: 'dalmuti', id: 'dm-3', rank: 6 },
+    { deck: 'dalmuti', id: 'dm-4', rank: 9 },
+    { deck: 'dalmuti', id: 'dm-5', rank: 12 },
+    { deck: 'dalmuti', id: 'dm-6', rank: 13 },
   ],
 };
 
@@ -97,7 +101,7 @@ export const CardDeckShowcase: React.FC = () => {
           <div style={{ textAlign: 'left' }}>
             <strong>Kartendesigns (Vorschau)</strong>
             <span className="muted-xs block">
-              5 eigene Decks inkl. Deutsches Blatt – passen sich deinem Design &amp; Hell/Dunkel an
+              Originalnahe Illustrationen (inkl. Altenburger Blatt &amp; Flipmas) mit Theme-Rahmen
             </span>
           </div>
         </div>
