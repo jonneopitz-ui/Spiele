@@ -11,6 +11,7 @@ export type KnownGameIconKey =
   | 'codenames'
   | 'activity'
   | 'wizard'
+  | 'seven-wonders'
   | 'generic';
 
 interface GameIconProps {
@@ -51,6 +52,9 @@ export function resolveGameIconKey(gameId: string, gameName?: string): KnownGame
   if (norm.includes('wizard')) {
     return 'wizard';
   }
+  if (norm.includes('wonder') || norm.includes('7w')) {
+    return 'seven-wonders';
+  }
   return 'generic';
 }
 
@@ -67,6 +71,7 @@ export const GAME_ICON_SHOWCASE: readonly {
   { id: 'codenames', label: 'Codenames' },
   { id: 'activity', label: 'Activity' },
   { id: 'wizard', label: 'Wizard' },
+  { id: 'seven-wonders', label: '7 Wonders' },
 ];
 
 export const GameIcon: React.FC<GameIconProps> = ({
@@ -1091,6 +1096,114 @@ export const GameIcon: React.FC<GameIconProps> = ({
           d="M23.8 16.5 L24.7 19.2 L27.4 20 L24.7 20.8 L23.8 23.5 L22.9 20.8 L20.2 20 L22.9 19.2 Z"
           fill={starFill}
         />
+      </svg>
+    );
+  }
+
+  if (key === 'seven-wonders') {
+    const bgFill = isCozy
+      ? isDark
+        ? '#262e38'
+        : '#fdf4dc'
+      : isSteampunk
+      ? isDark
+        ? '#231912'
+        : '#f7f1e1'
+      : isCyberpunk
+      ? isDark
+        ? '#0a1228'
+        : '#ecfeff'
+      : isDark
+      ? '#0d2137'
+      : '#fef3c7';
+    const ringStroke = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#d99b43'
+        : '#c59b3e'
+      : isCozy
+      ? outlineStroke
+      : '#d97706';
+    const goldMain = isCyberpunk
+      ? '#facc15'
+      : isSteampunk
+      ? '#e6ad4e'
+      : isCozy
+      ? '#f5c55a'
+      : '#f59e0b';
+    const laurelColor = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk && !isDark
+      ? '#0284c7'
+      : isCozy
+      ? '#8cc070'
+      : '#eab308';
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`game-icon-svg ${className}`.trim()}
+        aria-hidden="true"
+      >
+        {isIllustrated && (
+          <circle
+            cx="25"
+            cy="26"
+            r="19"
+            fill={shadowFill}
+            opacity={isCyberpunk ? 0.3 : isDark ? 0.55 : 0.7}
+          />
+        )}
+        <circle
+          cx="24"
+          cy="24"
+          r="19"
+          fill={bgFill}
+          stroke={ringStroke}
+          strokeWidth={strokeW}
+        />
+        {/* Golden Laurel Wreath Arcs */}
+        <path
+          d="M17.5 36.2 C10.5 32.5 9.2 21.8 14.2 14.2"
+          stroke={laurelColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M30.5 36.2 C37.5 32.5 38.8 21.8 33.8 14.2"
+          stroke={laurelColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        {/* Tiny Laurel Leaves */}
+        <circle cx="11.5" cy="24" r="1.9" fill={laurelColor} />
+        <circle cx="13" cy="18.2" r="1.7" fill={laurelColor} />
+        <circle cx="13.5" cy="30.2" r="1.8" fill={laurelColor} />
+        <circle cx="36.5" cy="24" r="1.9" fill={laurelColor} />
+        <circle cx="35" cy="18.2" r="1.7" fill={laurelColor} />
+        <circle cx="34.5" cy="30.2" r="1.8" fill={laurelColor} />
+        {/* Iconic Golden 7 */}
+        <path
+          d="M17.5 14.5 H31.5 L22.2 35.2"
+          stroke={goldMain}
+          strokeWidth="4.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {isIllustrated && (
+          <path
+            d="M17.5 14.5 H31.5 L22.2 35.2"
+            stroke={isCyberpunk ? '#ec4899' : '#fff7ed'}
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.7"
+          />
+        )}
       </svg>
     );
   }

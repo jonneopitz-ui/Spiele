@@ -6,6 +6,7 @@ import { skatModule } from '../games/skat';
 import { activityModule } from '../games/activity';
 import { codenamesModule } from '../games/codenames';
 import { werwolfModule } from '../games/werwolf';
+import { sevenWondersModule } from '../games/seven-wonders';
 import { wizardModule } from '../games/wizard';
 import type { GameModule, PlannedGamePreview } from './types';
 
@@ -20,6 +21,7 @@ export const GAME_MODULES: GameModule[] = [
   skatModule,
   doppelkopfModule,
   wizardModule,
+  sevenWondersModule,
   werwolfModule,
   codenamesModule,
   activityModule,

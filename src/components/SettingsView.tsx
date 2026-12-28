@@ -733,7 +733,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.1.0a · Wizard (Grundspiel &amp; Jubiläumsausgabe), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
+          Spieleblock v2.1.0 · 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
         </p>
       </div>
     </div>

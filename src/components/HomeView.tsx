@@ -141,6 +141,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     )?.liveState
                   : undefined;
               const actTag = actState ? `Zug ${actState.turnNumber ?? 1}` : null;
+              const swTag =
+                m.gameId === 'seven-wonders' ? 'Wertungsblock' : null;
               const actStatusText = (() => {
                 if (!actState) return null;
                 const goal = actState.targetScore ?? 40;
@@ -184,7 +186,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           </span>
                         )}
                         <span className="tag tag-live">
-                          {wwTag ?? cnTag ?? actTag ?? `Runde ${m.rounds.length}`}
+                          {wwTag ?? cnTag ?? actTag ?? swTag ?? `Runde ${m.rounds.length}`}
                         </span>
                       </span>
                     </div>
@@ -241,6 +243,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       ) : actStatusText ? (
                         <>
                           <strong>{actStatusText}</strong> ·{' '}
+                          {formatDateShort(m.updatedAt)}
+                        </>
+                      ) : swTag ? (
+                        <>
+                          <strong>{m.playerIds.length} Städte bereit zur Wertung</strong> ·{' '}
                           {formatDateShort(m.updatedAt)}
                         </>
                       ) : (

@@ -50,7 +50,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ matches, players }) => {
     () =>
       gameMatches.filter((m) => {
         if (m.rounds.length === 0) return false;
-        if (m.gameId === 'werwolf' || m.gameId === 'codenames') return false;
+        if (m.gameId === 'werwolf' || m.gameId === 'codenames' || m.gameId === 'seven-wonders') return false;
         const cfg = m.config as { scoringMode?: string } | undefined;
         if (cfg?.scoringMode === 'ranks') return false;
         return true;
