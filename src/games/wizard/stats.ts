@@ -129,7 +129,7 @@ function buildAccumulators(
         const acc = ensure(pid, m, Math.max(0, m.playerIds.indexOf(pid)));
         const effBid = getEffectiveBid(entry.bid, entry.wolkeDelta ?? 0);
 
-        if (entry.wolkeDelta && entry.wolkeDelta !== 0) {
+        if (entry.wolkeDelta) {
           wolkeCount += 1;
         }
 
