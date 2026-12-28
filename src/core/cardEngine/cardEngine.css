@@ -1,6 +1,15 @@
 /* ==========================================================================
-   SHARED PLAYING CARD ENGINE & TABLE SHELL (Phase 2 — All 4 Themes x Light/Dark)
+   SHARED PLAYING CARD ENGINE & IMMERSIVE DIGITAL TABLETOP (v2.3.2)
    ========================================================================== */
+
+.sb-digital-viewport {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+  z-index: 20;
+}
 
 .sb-playing-card {
   position: relative;
@@ -20,19 +29,28 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.32));
 }
 
 /* Responsive Card Sizes */
-.sb-card-xs { width: 46px; }
-.sb-card-sm { width: 64px; }
-.sb-card-md { width: 82px; }
-.sb-card-lg { width: 104px; }
+.sb-card-xs { width: 44px; }
+.sb-card-sm { width: 62px; }
+.sb-card-md { width: 78px; }
+.sb-card-lg { width: 98px; }
 
-@media (min-width: 520px) {
-  .sb-card-sm { width: 72px; }
-  .sb-card-md { width: 92px; }
-  .sb-card-lg { width: 116px; }
+@media (min-width: 560px) {
+  .sb-card-xs { width: 48px; }
+  .sb-card-sm { width: 68px; }
+  .sb-card-md { width: 86px; }
+  .sb-card-lg { width: 108px; }
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+  /* Compact phone landscape (e.g. Pixel horizontal): maximize vertical table breathing room! */
+  .sb-card-xs { width: 38px; }
+  .sb-card-sm { width: 54px; }
+  .sb-card-md { width: 68px; }
+  .sb-card-lg { width: 82px; }
 }
 
 .sb-playing-card.is-interactive {
@@ -50,28 +68,469 @@
 }
 
 .sb-playing-card.is-selected .sb-playing-card-svg {
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.48));
 }
 
 .sb-playing-card.is-highlighted .sb-playing-card-svg {
-  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.6));
+  filter: drop-shadow(0 0 11px rgba(245, 158, 11, 0.65));
 }
 
-/* Theme-specific card sheen & glow */
 .sb-card-theme-cozy .sb-playing-card-svg {
-  filter: drop-shadow(0 3px 0 rgba(88, 43, 39, 0.28));
+  filter: drop-shadow(0 3px 0 rgba(58, 28, 22, 0.36));
 }
 
 .sb-card-theme-steampunk .sb-playing-card-svg {
-  filter: drop-shadow(0 5px 10px rgba(20, 11, 5, 0.46));
+  filter: drop-shadow(0 5px 10px rgba(20, 11, 5, 0.48));
 }
 
 .sb-card-theme-cyberpunk.is-selected .sb-playing-card-svg,
 .sb-card-theme-cyberpunk.is-highlighted .sb-playing-card-svg {
-  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.65));
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.7));
 }
 
-/* ---- Interactive Hand Fan ---- */
+/* ==========================================================================
+   DIGITAL TABLETOP STAGE (Full-Bleed Felt / Wood / Brass / Holo Surfaces)
+   ========================================================================== */
+.sb-table-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  color: #f8fafc;
+}
+
+.sb-table-felt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Inner decorative tabletop rail (like a real card table edge!) */
+.sb-table-felt::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 26px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 55px rgba(0, 0, 0, 0.38);
+}
+
+/* 1. Minimalist Tabletop (Classic Deep Emerald / Slate Felt) */
+.sb-table-theme-minimal.sb-table-dark .sb-table-felt {
+  background: radial-gradient(ellipse at 50% 45%, #195342 0%, #0d3228 58%, #071d18 100%);
+}
+.sb-table-theme-minimal.sb-table-light .sb-table-felt {
+  background: radial-gradient(ellipse at 50% 45%, #246e57 0%, #154b3c 62%, #0e3228 100%);
+}
+
+/* 2. Cozy Tabletop (Warm Cottage Wood & Sage Linen Mat) */
+.sb-table-theme-cozy.sb-table-dark .sb-table-felt {
+  background: radial-gradient(ellipse at 50% 46%, #3f5848 0%, #2a3c32 56%, #281b16 100%);
+}
+.sb-table-theme-cozy.sb-table-light .sb-table-felt {
+  background: radial-gradient(ellipse at 50% 46%, #597c65 0%, #3d5b49 58%, #4d3024 100%);
+}
+.sb-table-theme-cozy .sb-table-felt::after {
+  border: 2px dashed rgba(253, 230, 182, 0.34);
+  border-radius: 30px;
+}
+
+/* 3. Steampunk (Dark Mahogany + Brass Rail) & Hextech (Light Piltover Sapphire + Gold) */
+.sb-table-theme-steampunk.sb-table-dark .sb-table-felt {
+  background: radial-gradient(ellipse at 50% 46%, #1f4d3b 0%, #122e24 52%, #24160d 100%);
+}
+.sb-table-theme-steampunk.sb-table-dark .sb-table-felt::after {
+  border: 2.5px solid rgba(217, 155, 67, 0.45);
+}
+.sb-table-theme-steampunk.sb-table-light .sb-table-felt {
+  background: radial-gradient(ellipse at 50% 46%, #24406e 0%, #16294a 58%, #0e1a30 100%);
+}
+.sb-table-theme-steampunk.sb-table-light .sb-table-felt::after {
+  border: 2px solid rgba(230, 190, 99, 0.55);
+}
+
+/* 4. Cyberpunk Tabletop (Neon Holo-Grid Table) */
+.sb-table-theme-cyberpunk.sb-table-dark .sb-table-felt {
+  background:
+    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(ellipse at 50% 46%, #131d42 0%, #0a1026 60%, #050814 100%);
+}
+.sb-table-theme-cyberpunk.sb-table-dark .sb-table-felt::after {
+  border: 1.5px solid rgba(34, 211, 238, 0.45);
+  border-radius: 16px;
+}
+.sb-table-theme-cyberpunk.sb-table-light .sb-table-felt {
+  background:
+    linear-gradient(rgba(8, 145, 178, 0.08) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(8, 145, 178, 0.08) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(ellipse at 50% 46%, #17465c 0%, #103245 60%, #0a202e 100%);
+}
+.sb-table-theme-cyberpunk.sb-table-light .sb-table-felt::after {
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 16px;
+}
+
+/* ---- Minimal Floating Top HUD ---- */
+.sb-table-hud {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px 4px;
+  flex-shrink: 0;
+}
+
+.sb-hud-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.sb-hud-btn:hover {
+  background: rgba(15, 23, 42, 0.76);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.sb-hud-btn.active {
+  border-color: #facc15;
+  color: #fde047;
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.sb-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  font-size: 0.78rem;
+  color: #f8fafc;
+  max-width: 56vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sb-hud-pill span {
+  opacity: 0.82;
+  font-size: 0.72rem;
+}
+
+/* ---- Gentle Portrait-Only Rotate Hint ---- */
+.sb-rotate-hint {
+  position: relative;
+  z-index: 11;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 12px 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fef9c3;
+  font-size: 0.73rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@media (orientation: portrait) and (max-width: 680px) {
+  .sb-rotate-hint {
+    display: flex;
+  }
+}
+
+.sb-rotate-action {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: none;
+  background: #facc15;
+  color: #1e293b;
+  font-size: 0.7rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.sb-rotate-close {
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: #fef9c3;
+  opacity: 0.75;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* ---- Main Tabletop Body & 3x3 Landscape Seating Grid ---- */
+.sb-table-body {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 10px 6px;
+  overflow: hidden;
+}
+
+.sb-table-board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(112px, 19%) minmax(0, 1fr) minmax(112px, 19%);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top top'
+    'left center right'
+    'bottom bottom bottom';
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.sb-zone-top {
+  grid-area: top;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sb-zone-left {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sb-zone-right {
+  grid-area: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sb-zone-center {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.sb-zone-bottom {
+  grid-area: bottom;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 0;
+}
+
+/* Portrait Responsive Adaptation: every seat stays visible above the felt & big bottom hand */
+@media (orientation: portrait) and (max-width: 680px) {
+  .sb-table-board {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top top'
+      'left right'
+      'center center'
+      'bottom bottom';
+    gap: 5px 6px;
+  }
+
+  .sb-zone-left {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .sb-zone-right {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+/* ---- Opponent Seat Plate & Fanned Card Backs ---- */
+.sb-opp-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  max-width: 195px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.sb-opp-seat.is-compact {
+  padding: 4px 7px;
+  gap: 3px;
+}
+
+.sb-opp-seat.is-turn {
+  border-color: #facc15;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.sb-opp-seat.tone-gold {
+  border-color: rgba(250, 204, 21, 0.75);
+}
+
+.sb-opp-seat.tone-success {
+  border-color: rgba(52, 211, 153, 0.65);
+}
+
+.sb-opp-seat.tone-danger {
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+.sb-opp-seat.is-dimmed {
+  opacity: 0.62;
+}
+
+.sb-opp-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.sb-opp-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  font-size: 0.75rem;
+  min-width: 0;
+}
+
+.sb-opp-meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 96px;
+}
+
+.sb-opp-sub {
+  font-size: 0.65rem;
+  color: rgba(241, 245, 249, 0.78);
+  white-space: nowrap;
+}
+
+/* Fanned miniature card backs */
+.sb-opp-fan-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.sb-opp-fan-cards {
+  display: inline-flex;
+  align-items: flex-end;
+  padding: 2px 3px 1px;
+}
+
+.sb-opp-back-slot {
+  position: relative;
+  display: inline-block;
+  transform-origin: bottom center;
+}
+
+.sb-mini-back-card {
+  width: 24px !important;
+}
+
+.sb-opp-count-pill {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.22);
+  border: 1px solid rgba(250, 204, 21, 0.6);
+  color: #fef08a;
+  font-size: 0.68rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-opp-empty-hand {
+  font-size: 0.66rem;
+  color: #6ee7b7;
+  font-weight: 800;
+}
+
+/* Open cards at opponent's Flip 7 seat */
+.sb-opp-open-cards {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  padding: 2px 2px 0;
+}
+
+.sb-opp-open-slot {
+  position: relative;
+  display: inline-block;
+}
+
+.sb-mini-open-card {
+  width: 30px !important;
+}
+
+@media (min-width: 720px) {
+  .sb-mini-back-card { width: 27px !important; }
+  .sb-mini-open-card { width: 34px !important; }
+}
+
+/* ---- Interactive Hand Fan (Card Showcase vs Table Dock) ---- */
 .sb-hand-shell {
   padding: 10px;
   border-radius: 14px;
@@ -79,11 +538,27 @@
   background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
 }
 
+.sb-hand-table-dock {
+  width: 100%;
+  max-width: 960px;
+}
+
+.sb-hand-table-empty {
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(241, 245, 249, 0.75);
+  padding: 10px;
+}
+
 .sb-hand-fan-scroll {
   overflow-x: auto;
   overflow-y: visible;
   padding: 20px 10px 10px;
   -webkit-overflow-scrolling: touch;
+}
+
+.sb-hand-fan-scroll.is-table {
+  padding: 16px 14px 4px;
 }
 
 .sb-hand-fan-row {
@@ -107,10 +582,27 @@
   padding: 8px 0;
 }
 
-/* ---- Multi-Handy Seat Picker Grid ---- */
+/* ---- Seat Picker Gate & Scoreboard Drawer ---- */
+.sb-seat-gate-scroll {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.sb-seat-gate-card {
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
 .sb-seat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
   gap: 8px;
 }
 
@@ -118,7 +610,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 11px 12px;
+  padding: 10px 11px;
   border-radius: 13px;
   border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
   background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
@@ -134,4 +626,49 @@
 
 .sb-seat-card:active {
   transform: scale(0.97);
+}
+
+.sb-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(2, 6, 23, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.sb-drawer-modal {
+  width: 100%;
+  max-width: 440px;
+  max-height: 82dvh;
+  overflow-y: auto;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+}
+
+/* Tabletop Floating Action / Overlay Card */
+.sb-table-overlay-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  color: #f8fafc;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.sb-table-toast {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+  max-width: 92%;
 }

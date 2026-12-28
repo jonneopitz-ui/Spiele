@@ -49,7 +49,7 @@ import {
   type ActiveDesignPreview,
   type DesignPreviewQuotaState,
 } from './core/designPreview';
-import { canDeleteMatch, isMatchReadOnly } from './core/hostLock';
+import { canDeleteMatch, isDigitalPlayMatch, isMatchReadOnly } from './core/hostLock';
 import {
   reconcileWorkspacePlayersWithVault,
   recordPlayerInVault,
@@ -1035,6 +1035,38 @@ export const App: React.FC = () => {
       adminModeActive,
       isCloudWorkspace
     );
+
+    // Digital play mode: pure full-viewport tabletop without app chrome, host bar or ambient decor!
+    if (isDigitalPlayMatch(activeMatch)) {
+      return (
+        <DesignProvider
+          designStyle={effectiveDesignStyle}
+          resolvedTheme={effectiveResolvedTheme}
+        >
+          <div className="sb-digital-viewport">
+            <MatchView
+              match={activeMatch}
+              players={players}
+              onSaveMatch={handleSaveMatch}
+              onAddPlayer={matchReadOnly ? undefined : handleSavePlayer}
+              onBack={navigateBack}
+              onRematch={(prevMatch) =>
+                navigateTo({
+                  type: 'new-match',
+                  gameId: prevMatch.gameId,
+                  initialConfig: prevMatch.config,
+                  initialPlayerIds: prevMatch.playerIds,
+                })
+              }
+              readOnly={matchReadOnly}
+              currentUid={authUid}
+            />
+          </div>
+          {previewBanner}
+        </DesignProvider>
+      );
+    }
+
     return wrapWithDesign(
       <Layout
         activeTab="matches"

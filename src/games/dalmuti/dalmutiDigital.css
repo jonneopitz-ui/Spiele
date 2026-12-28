@@ -1,84 +1,107 @@
 /* ==========================================================================
-   DALMUTI DIGITAL PLAY TABLE STYLES
+   DALMUTI IMMERSIVE DIGITAL TABLETOP STYLES (v2.3.2)
    ========================================================================== */
 
-.dmd-seat-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.dmd-seat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 10px;
-  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
-  border: 1.5px solid transparent;
-  font-size: 0.78rem;
-}
-
-.dmd-seat-pill.is-turn {
-  border-color: var(--gold, #f59e0b);
-  background: color-mix(in srgb, var(--gold, #f59e0b) 14%, var(--surface-elevated, transparent));
-}
-
-.dmd-seat-pill.is-out {
-  border-color: rgba(16, 185, 129, 0.55);
-  opacity: 0.85;
-}
-
-.dmd-seat-pill.is-passed {
-  opacity: 0.6;
-}
-
-.dmd-seat-text {
+.dmd-felt-center {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.dmd-ticker-line {
-  font-size: 0.81rem;
-  font-weight: 700;
-  padding: 5px 9px;
-  border-radius: 9px;
-  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
-}
-
-.dmd-handoff-card {
-  border: 2px dashed var(--gold, #f59e0b) !important;
-  text-align: center;
-}
-
-.dmd-action-card {
-  border: 2px solid var(--gold, #f59e0b) !important;
-  background: color-mix(in srgb, var(--gold, #f59e0b) 10%, var(--surface, transparent));
-}
-
-.dmd-table-arena {
-  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+.dmd-trick-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .dmd-table-cards {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 0;
+  padding: 4px 8px;
 }
 
-.dmd-summary-card {
-  border: 2px solid #10b981 !important;
+.dmd-trick-card-slot {
+  display: inline-block;
+  transition: transform 0.18s ease;
 }
 
-.dmd-summary-row {
+.dmd-open-lead-pill {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(250, 204, 21, 0.55);
+  background: rgba(15, 23, 42, 0.48);
+  color: #fef9c3;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.dmd-action-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  max-width: 720px;
+}
+
+.dmd-quick-strip {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 9px;
-  border-radius: 10px;
-  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dmd-quick-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.62);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dmd-quick-chip:hover {
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+.dmd-btn-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.dmd-error-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.dmd-summary-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dmd-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
 }

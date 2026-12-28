@@ -3,13 +3,11 @@ import {
   Crown,
   Gift,
   Hand,
-  Layers,
   Play,
   RotateCcw,
   Shield,
   Sparkles,
   Swords,
-  TrendingUp,
   Trophy,
   Zap,
 } from 'lucide-react';
@@ -18,7 +16,9 @@ import { ScoreLineChart } from '../../components/ScoreLineChart';
 import { StyledPlayerName } from '../../components/StyledPlayerName';
 import {
   CardTableShell,
+  OpponentSeatBadge,
   PlayingCard,
+  distributeOpponentSeats,
   loadSavedTableSeat,
   type Flip7CardSpec,
   type TableSeatIdentity,
@@ -52,7 +52,6 @@ export const Flip7DigitalMatchView: React.FC<
   const [seat, setSeat] = useState<TableSeatIdentity | null>(() =>
     loadSavedTableSeat(match.id)
   );
-  const [showChart, setShowChart] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deckPulling, setDeckPulling] = useState(false);
   const deckPullTimerRef = useRef<number | null>(null);
@@ -84,12 +83,11 @@ export const Flip7DigitalMatchView: React.FC<
   const isVengeance = config.edition === 'vengeance';
 
   const editionTitle = isVengeance
-    ? 'Flip 7 echt fies'
+    ? 'Echt fies'
     : flipmas
-    ? '12 Days of Flipmas'
+    ? 'Flipmas'
     : 'Flip 7';
 
-  // Auto-initialize Round 1 when opening a fresh digital match
   const initRef = useRef(false);
   useEffect(() => {
     if (state || initRef.current) return;
@@ -165,7 +163,6 @@ export const Flip7DigitalMatchView: React.FC<
     }
   };
 
-  // Auto-commit round score once digitalState transitions to round_summary
   const autoCommitRef = useRef<number>(0);
   useEffect(() => {
     if (
@@ -205,12 +202,71 @@ export const Flip7DigitalMatchView: React.FC<
     return false;
   };
 
+  const triggerHit = (curState: Flip7DigitalState) => {
+    setDeckPulling(true);
+    if (deckPullTimerRef.current !== null) {
+      window.clearTimeout(deckPullTimerRef.current);
+    }
+    deckPullTimerRef.current = window.setTimeout(() => {
+      setDeckPulling(false);
+    }, 220);
+    const next = applyDigitalHit(curState, match.playerIds, config, nameOf);
+    void commitDigitalState(next);
+  };
+
+  // Collapsible on-demand scoreboard drawer (zero clutter on the table!)
+  const scoreboardDrawer = (
+    <div className="stack-md">
+      <div className="scoreboard-list">
+        {sortedStandings.map((pid, rIdx) => {
+          const sc = evaluation.totals[pid] ?? 0;
+          const isLead = rIdx === 0 && match.rounds.length > 0 && sc > 0;
+          return (
+            <div
+              key={pid}
+              className={`score-row ${isLead ? 'leader-row' : ''}`}
+            >
+              <div className="player-ident" style={{ gap: 7 }}>
+                <span className="muted-xs mono">{rIdx + 1}.</span>
+                <PlayerAvatarDot
+                  playerId={pid}
+                  players={players}
+                  name={nameOf(pid)}
+                  color={colorOf(pid, match.playerIds.indexOf(pid))}
+                  size={24}
+                />
+                <StyledPlayerName
+                  playerId={pid}
+                  players={players}
+                  name={nameOf(pid)}
+                  as="strong"
+                />
+                {isLead && <Crown size={14} className="gold-icon" />}
+              </div>
+              <strong className="mono score-big">
+                {sc} / {config.targetScore}
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+
+      {match.rounds.length > 0 && (
+        <ScoreLineChart
+          match={match}
+          players={players}
+          targetScore={config.targetScore}
+        />
+      )}
+    </div>
+  );
+
   return (
     <CardTableShell
-      title={`${editionTitle} · Digital`}
+      title={editionTitle}
       subtitle={
         state
-          ? `Runde ${state.roundNumber} · Ziel ${config.targetScore}`
+          ? `Rd. ${state.roundNumber} · Ziel ${config.targetScore}`
           : `Ziel ${config.targetScore}`
       }
       match={match}
@@ -218,25 +274,15 @@ export const Flip7DigitalMatchView: React.FC<
       seat={seat}
       onSelectSeat={setSeat}
       onBack={onBack}
-      headerActions={
-        match.rounds.length > 0 ? (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setShowChart((v) => !v)}
-            aria-label="Punkteverlauf ein- oder ausblenden"
-            title="Punkteverlauf"
-          >
-            <TrendingUp size={18} />
-          </button>
-        ) : null
-      }
+      scoreboardDrawer={scoreboardDrawer}
     >
       {({ seat: activeSeat }) => {
         if (!state) {
           return (
-            <div className="surface-card empty-box">
-              Kartenstapel wird gemischt &amp; ausgeteilt…
+            <div className="sb-zone-center">
+              <div className="sb-table-overlay-card" style={{ textAlign: 'center' }}>
+                Kartenstapel wird gemischt &amp; ausgeteilt…
+              </div>
             </div>
           );
         }
@@ -249,243 +295,182 @@ export const Flip7DigitalMatchView: React.FC<
           state.phase === 'playing' &&
           canActFor(activeTurnPlayerId, activeSeat);
 
+        // Anchor the player's own seat (or active player in Pass-the-Phone mode) at the bottom of the tabletop!
+        const bottomPlayerId: string | null =
+          activeSeat.kind === 'player'
+            ? activeSeat.playerId
+            : activeSeat.kind === 'pass_phone'
+            ? pendingAction?.actorId ?? activeTurnPlayerId
+            : null;
+
+        const distributed = distributeOpponentSeats(
+          match.playerIds,
+          bottomPlayerId
+        );
+
+        const renderOpponentSeat = (pid: string) => {
+          const pSeat = state.seats[pid];
+          if (!pSeat) return null;
+          const isTurn =
+            state.phase === 'playing' &&
+            !pendingAction &&
+            activeTurnPlayerId === pid;
+          const livePts = roundPreview?.data.results[pid]?.ownPoints ?? 0;
+          const totalPts = evaluation.totals[pid] ?? 0;
+          const statusLbl =
+            pSeat.status === 'flip7'
+              ? '✨ FLIP 7'
+              : pSeat.status === 'busted'
+              ? 'Verzockt'
+              : pSeat.status === 'stayed'
+              ? 'Stopp'
+              : `${pSeat.numberCards.length}/7`;
+          const combinedCards = [...pSeat.numberCards, ...pSeat.modifierCards];
+
+          return (
+            <OpponentSeatBadge
+              key={pid}
+              playerId={pid}
+              players={players}
+              name={nameOf(pid)}
+              color={colorOf(pid, match.playerIds.indexOf(pid))}
+              isTurn={isTurn}
+              dimmed={pSeat.status === 'busted'}
+              highlightTone={
+                pSeat.status === 'flip7'
+                  ? 'gold'
+                  : pSeat.status === 'busted'
+                  ? 'danger'
+                  : pSeat.status === 'stayed'
+                  ? 'success'
+                  : 'normal'
+              }
+              statusLabel={statusLbl}
+              scoreLabel={`+${livePts} (${totalPts})`}
+              openCards={combinedCards}
+              openCardsFaceDown={pSeat.status === 'busted'}
+              newestCardId={
+                state.lastDrawnByPlayerId === pid
+                  ? state.lastDrawnCard?.id ?? null
+                  : null
+              }
+              compact={match.playerIds.length >= 6}
+            />
+          );
+        };
+
+        const mySeat = bottomPlayerId ? state.seats[bottomPlayerId] : null;
+        const myLivePts = bottomPlayerId
+          ? roundPreview?.data.results[bottomPlayerId]?.ownPoints ?? 0
+          : 0;
+        const myTotalPts = bottomPlayerId
+          ? evaluation.totals[bottomPlayerId] ?? 0
+          : 0;
+
         return (
-          <div className="stack-md">
-            {/* 1. Victory Banner */}
-            {isFinished && evaluation.winnerIds.length > 0 && (
-              <div className="surface-card banner-winner stack-md">
-                <div className="player-ident">
-                  <Trophy size={26} className="gold-icon" />
-                  <div>
-                    <h2 style={{ margin: 0 }}>
-                      {nameOf(evaluation.winnerIds[0])} gewinnt!
-                    </h2>
-                    <span className="muted-xs">
-                      Mit <strong>{evaluation.maxScore} Punkten</strong> in{' '}
-                      {match.rounds.length}{' '}
-                      {match.rounds.length === 1 ? 'Runde' : 'Runden'}!
-                    </span>
-                  </div>
-                </div>
-                <div className="inline-form">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ flex: 1 }}
-                    onClick={() =>
-                      onRematch({
-                        ...match,
-                        config: { ...config, digitalState: undefined },
-                      })
-                    }
-                  >
-                    <RotateCcw size={16} />
-                    <span>Neue Partie</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={onBack}
-                  >
-                    Beenden
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Overtime Tie Notice */}
-            {!isFinished && evaluation.isOvertime && (
-              <div className="inline-hint hint-warn">
-                <Sparkles size={15} />
-                <span>
-                  <strong>Stechen!</strong> Gleichstand über {config.targetScore}{' '}
-                  Punkten – noch eine Entscheidungsrunde!
-                </span>
-              </div>
-            )}
-
-            {/* 2. Interactive Digital Card Deck & 3D Draw-Flip Stage */}
-            <div className="surface-card f7d-deck-stage stack-sm">
-              <div className="section-row-head">
-                <span className="player-ident" style={{ gap: 6, fontSize: '0.84rem' }}>
-                  <Layers size={15} />
-                  <strong>Kartenstapel</strong>
-                  <span className="muted-xs">
-                    · Ablage: {state.discardPile.length}
-                  </span>
-                </span>
-                <span className="tag tag-live">
-                  Runde {state.roundNumber} · {activeIds.length}/{match.playerIds.length} aktiv
-                </span>
-              </div>
-
-              <div className="f7d-deck-arena">
-                {/* Left: Stacked Digital Draw Pile (tap directly to draw on your turn!) */}
-                <div className="f7d-deck-col">
-                  <button
-                    type="button"
-                    className={`f7d-deck-stack-btn ${
-                      turnCanControl ? 'is-can-draw' : ''
-                    } ${deckPulling ? 'is-pulling' : ''}`}
-                    disabled={!turnCanControl || saving}
-                    onClick={() => {
-                      if (!turnCanControl || saving) return;
-                      setDeckPulling(true);
-                      if (deckPullTimerRef.current !== null) {
-                        window.clearTimeout(deckPullTimerRef.current);
-                      }
-                      deckPullTimerRef.current = window.setTimeout(() => {
-                        setDeckPulling(false);
-                      }, 220);
-                      const next = applyDigitalHit(
-                        state,
-                        match.playerIds,
-                        config,
-                        nameOf
-                      );
-                      void commitDigitalState(next);
-                    }}
-                    aria-label={
-                      turnCanControl
-                        ? 'Karte vom Stapel ziehen'
-                        : `Nachziehstapel (${state.drawPile.length} Karten)`
-                    }
-                    title={
-                      turnCanControl
-                        ? 'Tippen zum Ziehen (Noch eine!)'
-                        : `${state.drawPile.length} Karten im Stapel`
-                    }
-                  >
-                    {state.drawPile.length > 2 && (
-                      <span className="f7d-deck-layer layer-3" aria-hidden="true">
-                        <PlayingCard card={deckBackCard} faceDown size="sm" />
-                      </span>
-                    )}
-                    {state.drawPile.length > 1 && (
-                      <span className="f7d-deck-layer layer-2" aria-hidden="true">
-                        <PlayingCard card={deckBackCard} faceDown size="sm" />
-                      </span>
-                    )}
-                    <span className="f7d-deck-top">
-                      <PlayingCard card={deckBackCard} faceDown size="sm" />
-                    </span>
-                    <span className="f7d-deck-count-badge mono">
-                      {state.drawPile.length}
-                    </span>
-                  </button>
-                  <span className="muted-xs" style={{ fontWeight: 700 }}>
-                    {turnCanControl ? 'Tippen: Ziehen' : 'Nachziehstapel'}
-                  </span>
-                </div>
-
-                {/* Right: 3D Flip Reveal Slot for the Latest Drawn Card */}
-                <div className="f7d-reveal-col">
-                  {state.lastDrawnCard ? (
-                    <div
-                      key={`${state.roundNumber}-${state.drawPile.length}-${state.discardPile.length}-${state.lastDrawnCard.id}`}
-                      className="f7d-flip-reveal-wrap"
-                    >
-                      <div className="f7d-flip-card-3d">
-                        <div className="f7d-flip-face f7d-flip-front">
-                          <PlayingCard
-                            card={state.lastDrawnCard}
-                            size="sm"
-                            highlighted
-                          />
-                        </div>
-                        <div className="f7d-flip-face f7d-flip-back" aria-hidden="true">
-                          <PlayingCard card={deckBackCard} faceDown size="sm" />
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="f7d-reveal-placeholder">
-                      <Sparkles size={18} className="muted-icon" />
-                      <span className="muted-xs">Bereit</span>
-                    </div>
-                  )}
-
-                  <div className="f7d-reveal-meta">
-                    <span className="muted-xs">
-                      {state.lastDrawnByPlayerId ? (
-                        <>
-                          Gezogen von{' '}
-                          <StyledPlayerName
-                            playerId={state.lastDrawnByPlayerId}
-                            players={players}
-                            name={nameOf(state.lastDrawnByPlayerId)}
-                            as="strong"
-                          />
-                        </>
-                      ) : (
-                        'Letzte Karte'
-                      )}
-                    </span>
-                    {state.eventLog[0] && (
-                      <div className="f7d-ticker-line">{state.eventLog[0]}</div>
-                    )}
-                  </div>
-                </div>
-              </div>
+          <div className="sb-table-board">
+            {/* TOP OPPONENTS */}
+            <div className="sb-zone-top">
+              {distributed.top.map(renderOpponentSeat)}
             </div>
 
-            {/* 3. INTERACTIVE PENDING ACTION MODAL CARD (Freeze, Flip 3, Geschenkpapier, Null-Tausch, Verschenke 3, etc.) */}
-            {!isFinished && pendingAction && (
-              <div className="surface-card f7d-action-card stack-sm">
-                <div className="section-row-head">
-                  <div className="player-ident" style={{ gap: 7 }}>
-                    <Zap size={17} className="gold-icon" />
-                    <strong>
-                      {pendingAction.kind === 'freeze' && 'Freeze – Ziel einfrieren'}
-                      {pendingAction.kind === 'flip3_pick_target' &&
-                        'Flip 3 – Ziel zieht 3 Karten'}
-                      {pendingAction.kind === 'second_chance_gift' &&
-                        '2. Chance weitergeben'}
-                      {pendingAction.kind === 'geschenkpapier_pick_card' &&
-                        'Geschenkpapier – Karte verpacken'}
-                      {pendingAction.kind === 'geschenkkarte_pick_target' &&
-                        'Geschenkkarte (+10 & Stopp)'}
-                      {pendingAction.kind === 'verschenke3_pick_target' &&
-                        `Verschenke Drei (${pendingAction.remaining} übrig)`}
-                      {pendingAction.kind === 'null_swap' &&
-                        'Die Null – Geschenke-Tausch'}
-                      {pendingAction.kind === 'vengeance_flip7_choice' &&
-                        'Flip 7 (Schwer) – Effekt wählen'}
-                    </strong>
-                  </div>
-                  <StyledPlayerName
-                    playerId={pendingAction.actorId}
-                    players={players}
-                    name={nameOf(pendingAction.actorId)}
-                    as="strong"
-                  />
-                </div>
+            {/* LEFT OPPONENTS */}
+            <div className="sb-zone-left">
+              {distributed.left.map(renderOpponentSeat)}
+            </div>
 
-                {!canActFor(pendingAction.actorId, activeSeat) ? (
-                  <div className="muted-xs">
-                    Warte auf Entscheidung von{' '}
-                    <strong>{nameOf(pendingAction.actorId)}</strong>…
+            {/* RIGHT OPPONENTS */}
+            <div className="sb-zone-right">
+              {distributed.right.map(renderOpponentSeat)}
+            </div>
+
+            {/* CENTER TABLETOP: 3D DIGITAL DECK + REVEAL + ACTION OVERLAYS */}
+            <div className="sb-zone-center">
+              {/* 1. Victory Overlay */}
+              {isFinished && evaluation.winnerIds.length > 0 && (
+                <div className="sb-table-overlay-card stack-sm">
+                  <div className="player-ident" style={{ gap: 10 }}>
+                    <Trophy size={24} className="gold-icon" />
+                    <div>
+                      <strong style={{ fontSize: '1.05rem' }}>
+                        {nameOf(evaluation.winnerIds[0])} gewinnt!
+                      </strong>
+                      <span className="muted-xs block">
+                        {evaluation.maxScore} Pkt. in {match.rounds.length}{' '}
+                        {match.rounds.length === 1 ? 'Runde' : 'Runden'}
+                      </span>
+                    </div>
                   </div>
-                ) : (
-                  <>
-                    {/* Target-player picker actions */}
-                    {(pendingAction.kind === 'freeze' ||
-                      pendingAction.kind === 'flip3_pick_target' ||
-                      pendingAction.kind === 'geschenkkarte_pick_target' ||
-                      pendingAction.kind === 'verschenke3_pick_target' ||
-                      pendingAction.kind === 'second_chance_gift') && (
-                      <div className="stack-xs">
-                        <span className="muted-xs">
-                          {pendingAction.kind === 'verschenke3_pick_target'
-                            ? 'Bestimme erst, wer die nächste Karte geschenkt bekommt:'
-                            : pendingAction.kind === 'geschenkkarte_pick_target'
-                            ? 'Gewählte Person steigt sofort aus und erhält +10 Extrapunkte:'
-                            : pendingAction.kind === 'freeze'
-                            ? 'Gewählte Person steigt sofort mit ihren aktuellen Karten aus:'
-                            : pendingAction.kind === 'flip3_pick_target'
-                            ? 'Gewählte Person muss sofort 3 Karten ziehen:'
-                            : 'Wem möchtest du deine überschüssige 2. Chance schenken?'}
-                        </span>
+                  <div className="inline-form">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1 }}
+                      onClick={() =>
+                        onRematch({
+                          ...match,
+                          config: { ...config, digitalState: undefined },
+                        })
+                      }
+                    >
+                      <RotateCcw size={15} />
+                      <span>Neue Partie</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={onBack}
+                    >
+                      Beenden
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Pending Action Overlay */}
+              {!isFinished && pendingAction && (
+                <div className="sb-table-overlay-card stack-sm">
+                  <div className="section-row-head">
+                    <div className="player-ident" style={{ gap: 6 }}>
+                      <Zap size={16} className="gold-icon" />
+                      <strong>
+                        {pendingAction.kind === 'freeze' && 'Freeze – Ziel einfrieren'}
+                        {pendingAction.kind === 'flip3_pick_target' &&
+                          'Flip 3 – 3 Karten ziehen'}
+                        {pendingAction.kind === 'second_chance_gift' &&
+                          '2. Chance weitergeben'}
+                        {pendingAction.kind === 'geschenkpapier_pick_card' &&
+                          'Geschenkpapier – Karte verpacken'}
+                        {pendingAction.kind === 'geschenkkarte_pick_target' &&
+                          'Geschenkkarte (+10 & Stopp)'}
+                        {pendingAction.kind === 'verschenke3_pick_target' &&
+                          `Verschenke Drei (${pendingAction.remaining} übrig)`}
+                        {pendingAction.kind === 'null_swap' &&
+                          'Die Null – Geschenke-Tausch'}
+                        {pendingAction.kind === 'vengeance_flip7_choice' &&
+                          'Flip 7 (Schwer) – Effekt wählen'}
+                      </strong>
+                    </div>
+                    <StyledPlayerName
+                      playerId={pendingAction.actorId}
+                      players={players}
+                      name={nameOf(pendingAction.actorId)}
+                      as="strong"
+                    />
+                  </div>
+
+                  {!canActFor(pendingAction.actorId, activeSeat) ? (
+                    <span className="muted-xs" style={{ color: '#cbd5e1' }}>
+                      Warte auf{' '}
+                      <strong>{nameOf(pendingAction.actorId)}</strong>…
+                    </span>
+                  ) : (
+                    <>
+                      {(pendingAction.kind === 'freeze' ||
+                        pendingAction.kind === 'flip3_pick_target' ||
+                        pendingAction.kind === 'geschenkkarte_pick_target' ||
+                        pendingAction.kind === 'verschenke3_pick_target' ||
+                        pendingAction.kind === 'second_chance_gift') && (
                         <div className="chip-row">
                           {activeIds
                             .filter((pid) =>
@@ -516,29 +501,19 @@ export const Flip7DigitalMatchView: React.FC<
                                   players={players}
                                   name={nameOf(pid)}
                                   color={colorOf(pid, idx)}
-                                  size={18}
+                                  size={16}
                                 />
-                                <StyledPlayerName
-                                  playerId={pid}
-                                  players={players}
-                                  name={nameOf(pid)}
-                                />
-                                {pid === pendingAction.actorId && (
-                                  <span className="muted-xs">(Ich)</span>
-                                )}
+                                <span>
+                                  {nameOf(pid)}
+                                  {pid === pendingAction.actorId ? ' (Ich)' : ''}
+                                </span>
                               </button>
                             ))}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Flipmas: Geschenkpapier pick which unwrapped number card to wrap */}
-                    {pendingAction.kind === 'geschenkpapier_pick_card' && (
-                      <div className="stack-xs">
-                        <span className="muted-xs">
-                          Tippe die Zahlenkarte an, die du verpacken möchtest (erlaubt ein Duplikat ohne Verzocken):
-                        </span>
-                        <div className="f7d-card-row">
+                      {pendingAction.kind === 'geschenkpapier_pick_card' && (
+                        <div className="f7d-card-row" style={{ justifyContent: 'center' }}>
                           {(state.seats[pendingAction.actorId]?.numberCards ?? [])
                             .filter((c) => !c.wrapped)
                             .map((c) => (
@@ -560,440 +535,390 @@ export const Flip7DigitalMatchView: React.FC<
                               />
                             ))}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Flipmas: Null Swap with another active player's unwrapped number card */}
-                    {pendingAction.kind === 'null_swap' && (
-                      <div className="stack-sm">
-                        <span className="muted-xs">
-                          Du darfst deine <strong>0</strong> gegen eine beliebige unverpackte Zahlenkarte einer aktiven Person tauschen (oder die 0 behalten):
-                        </span>
-                        {activeIds
-                          .filter((pid) => pid !== pendingAction.actorId)
-                          .map((pid) => {
-                            const swappable = (
-                              state.seats[pid]?.numberCards ?? []
-                            ).filter((c) => !c.wrapped);
-                            if (swappable.length === 0) return null;
-                            const mySeat = state.seats[pendingAction.actorId];
-                            return (
-                              <div key={pid} className="stack-xs">
-                                <StyledPlayerName
-                                  playerId={pid}
-                                  players={players}
-                                  name={nameOf(pid)}
-                                  as="strong"
-                                />
-                                <div className="f7d-card-row">
-                                  {swappable.map((c) => {
-                                    const alreadyHaveUnwrapped =
-                                      mySeat?.numberCards.some(
+                      {pendingAction.kind === 'null_swap' && (
+                        <div className="stack-xs">
+                          {activeIds
+                            .filter((pid) => pid !== pendingAction.actorId)
+                            .map((pid) => {
+                              const swappable = (
+                                state.seats[pid]?.numberCards ?? []
+                              ).filter((c) => !c.wrapped);
+                              if (swappable.length === 0) return null;
+                              const actorSeat = state.seats[pendingAction.actorId];
+                              return (
+                                <div key={pid} className="f7d-null-swap-row">
+                                  <strong style={{ fontSize: '0.76rem' }}>
+                                    {nameOf(pid)}:
+                                  </strong>
+                                  <div className="f7d-card-row">
+                                    {swappable.map((c) => {
+                                      const dup = actorSeat?.numberCards.some(
                                         (mc) =>
                                           mc.value === c.value && !mc.wrapped
                                       );
-                                    return (
-                                      <PlayingCard
-                                        key={c.id}
-                                        card={c}
-                                        size="xs"
-                                        playable={!alreadyHaveUnwrapped}
-                                        disabled={Boolean(alreadyHaveUnwrapped)}
-                                        onClick={() => {
-                                          if (alreadyHaveUnwrapped) return;
-                                          const next =
-                                            resolveDigitalPendingAction(
-                                              state,
-                                              match.playerIds,
-                                              config,
-                                              nameOf,
-                                              {
-                                                targetPlayerId: pid,
-                                                cardId: c.id,
-                                              }
-                                            );
-                                          void commitDigitalState(next);
-                                        }}
-                                      />
-                                    );
-                                  })}
+                                      return (
+                                        <PlayingCard
+                                          key={c.id}
+                                          card={c}
+                                          size="xs"
+                                          playable={!dup}
+                                          disabled={Boolean(dup)}
+                                          onClick={() => {
+                                            if (dup) return;
+                                            const next =
+                                              resolveDigitalPendingAction(
+                                                state,
+                                                match.playerIds,
+                                                config,
+                                                nameOf,
+                                                {
+                                                  targetPlayerId: pid,
+                                                  cardId: c.id,
+                                                }
+                                              );
+                                            void commitDigitalState(next);
+                                          }}
+                                        />
+                                      );
+                                    })}
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          disabled={saving}
-                          onClick={() => {
-                            const next = resolveDigitalPendingAction(
-                              state,
-                              match.playerIds,
-                              config,
-                              nameOf,
-                              { skip: true }
-                            );
-                            void commitDigitalState(next);
-                          }}
-                        >
-                          Null behalten (nicht tauschen)
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Vengeance Hard: Flip 7 +15 self vs -15 attack */}
-                    {pendingAction.kind === 'vengeance_flip7_choice' && (
-                      <div className="stack-sm">
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-full"
-                          disabled={saving}
-                          onClick={() => {
-                            const next = resolveDigitalPendingAction(
-                              state,
-                              match.playerIds,
-                              config,
-                              nameOf,
-                              { flip7Choice: 'self' }
-                            );
-                            void commitDigitalState(next, true);
-                          }}
-                        >
-                          <Sparkles size={16} />
-                          <span>+15 Punkte für mich</span>
-                        </button>
-                        <span className="muted-xs">
-                          Oder wähle jemanden für <strong>−15 Angriff</strong>:
-                        </span>
-                        <div className="chip-row">
-                          {match.playerIds
-                            .filter((pid) => pid !== pendingAction.actorId)
-                            .map((pid, idx) => (
-                              <button
-                                key={pid}
-                                type="button"
-                                className="btn btn-danger btn-sm"
-                                disabled={saving}
-                                onClick={() => {
-                                  const next = resolveDigitalPendingAction(
-                                    state,
-                                    match.playerIds,
-                                    config,
-                                    nameOf,
-                                    {
-                                      flip7Choice: 'attack',
-                                      targetPlayerId: pid,
-                                    }
-                                  );
-                                  void commitDigitalState(next, true);
-                                }}
-                              >
-                                <Swords size={14} />
-                                <PlayerAvatarDot
-                                  playerId={pid}
-                                  players={players}
-                                  name={nameOf(pid)}
-                                  color={colorOf(pid, idx)}
-                                  size={16}
-                                />
-                                <span>{nameOf(pid)} (−15)</span>
-                              </button>
-                            ))}
+                              );
+                            })}
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={saving}
+                            onClick={() => {
+                              const next = resolveDigitalPendingAction(
+                                state,
+                                match.playerIds,
+                                config,
+                                nameOf,
+                                { skip: true }
+                              );
+                              void commitDigitalState(next);
+                            }}
+                          >
+                            Null behalten
+                          </button>
                         </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* 4. ACTIVE TURN CONTROL BAR (Hit / Stay) */}
-            {!isFinished && state.phase === 'playing' && !pendingAction && (
-              <div className="surface-card f7d-turn-bar stack-sm">
-                <div className="section-row-head">
-                  <div className="player-ident" style={{ gap: 8 }}>
-                    <PlayerAvatarDot
-                      playerId={activeTurnPlayerId}
-                      players={players}
-                      name={nameOf(activeTurnPlayerId)}
-                      color={colorOf(
-                        activeTurnPlayerId,
-                        match.playerIds.indexOf(activeTurnPlayerId)
                       )}
-                      size={28}
-                    />
-                    <div>
-                      <StyledPlayerName
-                        playerId={activeTurnPlayerId}
-                        players={players}
-                        name={nameOf(activeTurnPlayerId)}
-                        as="strong"
-                      />
-                      <span className="muted-xs block">
-                        ist am Zug – Noch eine oder Stopp?
-                      </span>
-                    </div>
-                  </div>
-                  <strong className="mono" style={{ fontSize: '0.95rem' }}>
-                    {roundPreview?.data.results[activeTurnPlayerId]?.ownPoints ?? 0}{' '}
-                    Pkt.
-                  </strong>
-                </div>
 
-                {turnCanControl ? (
-                  <div className="inline-form">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-lg"
-                      style={{ flex: 1.3 }}
-                      disabled={saving}
-                      onClick={() => {
-                        setDeckPulling(true);
-                        if (deckPullTimerRef.current !== null) {
-                          window.clearTimeout(deckPullTimerRef.current);
-                        }
-                        deckPullTimerRef.current = window.setTimeout(() => {
-                          setDeckPulling(false);
-                        }, 220);
-                        const next = applyDigitalHit(
-                          state,
-                          match.playerIds,
-                          config,
-                          nameOf
-                        );
-                        void commitDigitalState(next);
-                      }}
-                    >
-                      <Play size={18} />
-                      <span>Noch eine!</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-lg"
-                      style={{ flex: 1 }}
-                      disabled={saving}
-                      onClick={() => {
-                        const next = applyDigitalStay(
-                          state,
-                          match.playerIds,
-                          config,
-                          nameOf
-                        );
-                        void commitDigitalState(next);
-                      }}
-                    >
-                      <Hand size={18} />
-                      <span>Stopp</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="muted-xs">
-                    Warte auf den Zug von{' '}
-                    <strong>{nameOf(activeTurnPlayerId)}</strong>…
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 5. ROUND SUMMARY & NEXT ROUND BUTTON */}
-            {!isFinished && state.phase === 'round_summary' && roundPreview && (
-              <div className="surface-card f7d-summary-card stack-sm">
-                <div className="section-row-head">
-                  <h3 className="card-title">
-                    Runde {state.roundNumber} ausgewertet
-                  </h3>
-                  <span className="tag tag-gold">Gespeichert</span>
-                </div>
-
-                <div className="stack-xs">
-                  {match.playerIds.map((pid, idx) => {
-                    const res = roundPreview.data.results[pid];
-                    return (
-                      <div key={pid} className="f7d-summary-row">
-                        <div className="player-ident" style={{ gap: 7 }}>
-                          <PlayerAvatarDot
-                            playerId={pid}
-                            players={players}
-                            name={nameOf(pid)}
-                            color={colorOf(pid, idx)}
-                            size={20}
-                          />
-                          <div>
-                            <StyledPlayerName
-                              playerId={pid}
-                              players={players}
-                              name={nameOf(pid)}
-                              as="strong"
-                            />
-                            <span className="muted-xs block">
-                              {res?.formulaText}
-                            </span>
+                      {pendingAction.kind === 'vengeance_flip7_choice' && (
+                        <div className="stack-xs">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm btn-full"
+                            disabled={saving}
+                            onClick={() => {
+                              const next = resolveDigitalPendingAction(
+                                state,
+                                match.playerIds,
+                                config,
+                                nameOf,
+                                { flip7Choice: 'self' }
+                              );
+                              void commitDigitalState(next, true);
+                            }}
+                          >
+                            <Sparkles size={15} />
+                            <span>+15 für mich</span>
+                          </button>
+                          <div className="chip-row">
+                            {match.playerIds
+                              .filter((pid) => pid !== pendingAction.actorId)
+                              .map((pid) => (
+                                <button
+                                  key={pid}
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  disabled={saving}
+                                  onClick={() => {
+                                    const next = resolveDigitalPendingAction(
+                                      state,
+                                      match.playerIds,
+                                      config,
+                                      nameOf,
+                                      {
+                                        flip7Choice: 'attack',
+                                        targetPlayerId: pid,
+                                      }
+                                    );
+                                    void commitDigitalState(next, true);
+                                  }}
+                                >
+                                  <Swords size={13} />
+                                  <span>{nameOf(pid)} (−15)</span>
+                                </button>
+                              ))}
                           </div>
                         </div>
-                        <strong
-                          className={`mono ${
-                            (res?.finalPoints ?? 0) > 0
-                              ? 'pos-text'
-                              : (res?.finalPoints ?? 0) < 0
-                              ? 'neg-text'
-                              : ''
-                          }`}
-                        >
-                          {(res?.finalPoints ?? 0) > 0
-                            ? `+${res?.finalPoints}`
-                            : res?.finalPoints ?? 0}
-                        </strong>
-                      </div>
-                    );
-                  })}
+                      )}
+                    </>
+                  )}
                 </div>
+              )}
 
-                <button
-                  type="button"
-                  className="btn btn-primary btn-full btn-lg"
-                  disabled={saving}
-                  onClick={() => {
-                    const next = startNextFlip7DigitalRound(
-                      state,
-                      match.playerIds,
-                      config,
-                      nameOf
-                    );
-                    void commitDigitalState(next);
-                  }}
-                >
-                  <Play size={18} />
-                  <span>Runde {state.roundNumber + 1} austeilen</span>
-                </button>
-              </div>
-            )}
-
-            {/* 6. OPEN TABLE: EVERY PLAYER'S CARDS & LIVE STATUS */}
-            <div className="stack-sm">
-              {match.playerIds.map((pid, idx) => {
-                const pSeat = state.seats[pid];
-                if (!pSeat) return null;
-                const isTurn =
-                  state.phase === 'playing' &&
-                  !pendingAction &&
-                  activeTurnPlayerId === pid;
-                const livePts = roundPreview?.data.results[pid]?.ownPoints ?? 0;
-                const totalPts = evaluation.totals[pid] ?? 0;
-                const isDealer = idx === state.dealerIdx;
-
-                return (
-                  <div
-                    key={pid}
-                    className={`surface-card f7d-seat-card stack-xs ${
-                      isTurn ? 'is-turn' : ''
-                    } ${pSeat.status === 'busted' ? 'is-busted' : ''} ${
-                      pSeat.status === 'stayed' ? 'is-stayed' : ''
-                    } ${pSeat.status === 'flip7' ? 'is-flip7' : ''}`}
+              {/* 3. Round Summary Overlay */}
+              {!isFinished && state.phase === 'round_summary' && roundPreview && (
+                <div className="sb-table-overlay-card stack-sm">
+                  <div className="section-row-head">
+                    <strong>Runde {state.roundNumber} beendet</strong>
+                    {evaluation.isOvertime && (
+                      <span className="tag tag-gold">Stechen!</span>
+                    )}
+                  </div>
+                  <div className="f7d-summary-chips">
+                    {match.playerIds.map((pid) => {
+                      const res = roundPreview.data.results[pid];
+                      const pts = res?.finalPoints ?? 0;
+                      return (
+                        <div key={pid} className="f7d-summary-mini">
+                          <strong>{nameOf(pid)}</strong>
+                          <strong
+                            className={`mono ${
+                              pts > 0 ? 'pos-text' : pts < 0 ? 'neg-text' : ''
+                            }`}
+                          >
+                            {pts > 0 ? `+${pts}` : pts}
+                          </strong>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm btn-full"
+                    disabled={saving}
+                    onClick={() => {
+                      const next = startNextFlip7DigitalRound(
+                        state,
+                        match.playerIds,
+                        config,
+                        nameOf
+                      );
+                      void commitDigitalState(next);
+                    }}
                   >
-                    <div className="section-row-head">
-                      <div className="player-ident" style={{ gap: 7 }}>
-                        <PlayerAvatarDot
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          color={colorOf(pid, idx)}
-                          size={24}
-                        />
-                        <StyledPlayerName
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          as="strong"
-                        />
-                        {isDealer && (
-                          <span className="tag" style={{ fontSize: '0.66rem' }}>
-                            Geber:in
-                          </span>
-                        )}
-                      </div>
+                    <Play size={15} />
+                    <span>Runde {state.roundNumber + 1} austeilen</span>
+                  </button>
+                </div>
+              )}
 
-                      <div className="row-actions" style={{ gap: 6 }}>
-                        <span
-                          className={`tag ${
-                            pSeat.status === 'flip7'
-                              ? 'tag-gold'
-                              : pSeat.status === 'busted'
-                              ? 'tag-danger'
-                              : pSeat.status === 'stayed'
-                              ? ''
-                              : 'tag-live'
-                          }`}
-                        >
-                          {pSeat.status === 'flip7'
-                            ? '✨ FLIP 7'
-                            : pSeat.status === 'busted'
-                            ? 'Verzockt'
-                            : pSeat.status === 'stayed'
-                            ? 'Stopp'
-                            : `${pSeat.numberCards.length}/7`}
+              {/* 4. Interactive 3D Digital Draw Deck & 3D Flip Reveal right on the Felt! */}
+              {!isFinished && state.phase === 'playing' && !pendingAction && (
+                <div className="f7d-felt-deck-center">
+                  <div className="f7d-deck-arena">
+                    {/* Stacked Digital Draw Pile */}
+                    <button
+                      type="button"
+                      className={`f7d-deck-stack-btn ${
+                        turnCanControl ? 'is-can-draw' : ''
+                      } ${deckPulling ? 'is-pulling' : ''}`}
+                      disabled={!turnCanControl || saving}
+                      onClick={() => {
+                        if (!turnCanControl || saving) return;
+                        triggerHit(state);
+                      }}
+                      aria-label={
+                        turnCanControl
+                          ? 'Karte vom Stapel ziehen'
+                          : `Nachziehstapel (${state.drawPile.length} Karten)`
+                      }
+                    >
+                      {state.drawPile.length > 2 && (
+                        <span className="f7d-deck-layer layer-3" aria-hidden="true">
+                          <PlayingCard card={deckBackCard} faceDown size="sm" />
                         </span>
-                        <span className="mono muted-xs">
-                          Rd: <strong>{livePts}</strong> · Σ{' '}
-                          <strong>{totalPts}</strong>
+                      )}
+                      {state.drawPile.length > 1 && (
+                        <span className="f7d-deck-layer layer-2" aria-hidden="true">
+                          <PlayingCard card={deckBackCard} faceDown size="sm" />
                         </span>
-                      </div>
-                    </div>
+                      )}
+                      <span className="f7d-deck-top">
+                        <PlayingCard card={deckBackCard} faceDown size="sm" />
+                      </span>
+                      <span className="f7d-deck-count-badge mono">
+                        {state.drawPile.length}
+                      </span>
+                    </button>
 
-                    {/* Special Status Badges (2. Chance, Geschenkkarte, Pending Wrap) */}
-                    {(pSeat.hasSecondChance ||
-                      pSeat.hasGiftCard ||
-                      pSeat.pendingGiftWraps > 0) && (
-                      <div className="chip-row">
-                        {pSeat.hasSecondChance && (
-                          <span className="tag tag-live">
-                            <Shield size={11} /> 2. Chance aktiv
-                          </span>
-                        )}
-                        {pSeat.hasGiftCard && (
-                          <span className="tag tag-gold">
-                            <Gift size={11} /> Geschenkkarte (+10)
-                          </span>
-                        )}
-                        {pSeat.pendingGiftWraps > 0 && (
-                          <span className="tag">
-                            <Gift size={11} /> Geschenkpapier bereit ({pSeat.pendingGiftWraps}×)
-                          </span>
-                        )}
+                    {/* 3D Flip Reveal Card */}
+                    {state.lastDrawnCard ? (
+                      <div
+                        key={`${state.roundNumber}-${state.drawPile.length}-${state.discardPile.length}-${state.lastDrawnCard.id}`}
+                        className="f7d-flip-reveal-wrap"
+                      >
+                        <div className="f7d-flip-card-3d">
+                          <div className="f7d-flip-face f7d-flip-front">
+                            <PlayingCard
+                              card={state.lastDrawnCard}
+                              size="sm"
+                              highlighted
+                            />
+                          </div>
+                          <div
+                            className="f7d-flip-face f7d-flip-back"
+                            aria-hidden="true"
+                          >
+                            <PlayingCard
+                              card={deckBackCard}
+                              faceDown
+                              size="sm"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="f7d-reveal-placeholder">
+                        <Sparkles size={16} />
                       </div>
                     )}
+                  </div>
 
-                    {/* Player's Card Row (rendered with the bespoke PlayingCard engine!) */}
-                    {pSeat.numberCards.length === 0 &&
-                    pSeat.modifierCards.length === 0 ? (
-                      <span className="muted-xs">Noch keine Karten ausliegen.</span>
+                  {state.eventLog[0] && (
+                    <div className="sb-table-toast">{state.eventLog[0]}</div>
+                  )}
+
+                  {/* Crisp Hit / Stay Controls right below the Deck! */}
+                  {turnCanControl ? (
+                    <div className="f7d-felt-controls">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={saving}
+                        onClick={() => triggerHit(state)}
+                      >
+                        <Play size={15} />
+                        <span>Noch eine!</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={saving}
+                        onClick={() => {
+                          const next = applyDigitalStay(
+                            state,
+                            match.playerIds,
+                            config,
+                            nameOf
+                          );
+                          void commitDigitalState(next);
+                        }}
+                      >
+                        <Hand size={15} />
+                        <span>Stopp</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="sb-table-toast">
+                      Am Zug: <strong>{nameOf(activeTurnPlayerId)}</strong>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* BOTTOM DOCK: YOUR OWN PROMINENT FLIP 7 TABLE ROW */}
+            <div className="sb-zone-bottom">
+              {mySeat && bottomPlayerId && (
+                <div
+                  className={`f7d-my-dock ${
+                    state.phase === 'playing' &&
+                    !pendingAction &&
+                    activeTurnPlayerId === bottomPlayerId
+                      ? 'is-turn'
+                      : ''
+                  }`}
+                >
+                  <div className="f7d-my-dock-head">
+                    <div className="player-ident" style={{ gap: 6 }}>
+                      <PlayerAvatarDot
+                        playerId={bottomPlayerId}
+                        players={players}
+                        name={nameOf(bottomPlayerId)}
+                        color={colorOf(
+                          bottomPlayerId,
+                          match.playerIds.indexOf(bottomPlayerId)
+                        )}
+                        size={20}
+                      />
+                      <StyledPlayerName
+                        playerId={bottomPlayerId}
+                        players={players}
+                        name={nameOf(bottomPlayerId)}
+                        as="strong"
+                      />
+                      <span className="f7d-my-status-chip">
+                        {mySeat.status === 'flip7'
+                          ? '✨ FLIP 7'
+                          : mySeat.status === 'busted'
+                          ? 'Verzockt'
+                          : mySeat.status === 'stayed'
+                          ? 'Stopp'
+                          : `${mySeat.numberCards.length}/7`}
+                      </span>
+                      {mySeat.hasSecondChance && (
+                        <span className="f7d-my-status-chip is-good">
+                          <Shield size={10} /> 2. Chance
+                        </span>
+                      )}
+                      {mySeat.hasGiftCard && (
+                        <span className="f7d-my-status-chip is-gold">
+                          <Gift size={10} /> +10
+                        </span>
+                      )}
+                      {mySeat.pendingGiftWraps > 0 && (
+                        <span className="f7d-my-status-chip">
+                          <Gift size={10} /> Papier ({mySeat.pendingGiftWraps}×)
+                        </span>
+                      )}
+                    </div>
+                    <span className="mono" style={{ fontSize: '0.78rem' }}>
+                      Rd: <strong>+{myLivePts}</strong> · Σ{' '}
+                      <strong>{myTotalPts}</strong>
+                    </span>
+                  </div>
+
+                  <div className="f7d-my-cards-scroll">
+                    {mySeat.numberCards.length === 0 &&
+                    mySeat.modifierCards.length === 0 ? (
+                      <span className="muted-xs" style={{ color: '#cbd5e1' }}>
+                        Noch keine Karten.
+                      </span>
                     ) : (
-                      <div className="f7d-card-row">
-                        {pSeat.numberCards.map((c) => {
+                      <div className="f7d-my-cards-row">
+                        {mySeat.numberCards.map((c) => {
                           const isNewest =
                             state.lastDrawnCard?.id === c.id &&
-                            state.lastDrawnByPlayerId === pid;
+                            state.lastDrawnByPlayerId === bottomPlayerId;
                           return (
                             <PlayingCard
                               key={c.id}
                               card={c}
-                              size="xs"
-                              faceDown={pSeat.status === 'busted'}
+                              size="sm"
+                              faceDown={mySeat.status === 'busted'}
                               highlighted={isNewest}
                               className={isNewest ? 'f7d-card-land' : ''}
                             />
                           );
                         })}
-                        {pSeat.modifierCards.map((c) => {
+                        {mySeat.modifierCards.map((c) => {
                           const isNewest =
                             state.lastDrawnCard?.id === c.id &&
-                            state.lastDrawnByPlayerId === pid;
+                            state.lastDrawnByPlayerId === bottomPlayerId;
                           return (
                             <PlayingCard
                               key={c.id}
                               card={c}
-                              size="xs"
+                              size="sm"
                               faceDown={
-                                pSeat.status === 'busted' &&
+                                mySeat.status === 'busted' &&
                                 !(isVengeance && config.difficulty === 'hard')
                               }
                               highlighted={isNewest}
@@ -1004,60 +929,8 @@ export const Flip7DigitalMatchView: React.FC<
                       </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
-
-            {/* 7. Collapsible Score Line Chart */}
-            {showChart && match.rounds.length > 0 && (
-              <div className="surface-card stack-sm">
-                <h3 className="card-title">Punkteverlauf</h3>
-                <ScoreLineChart
-                  match={match}
-                  players={players}
-                  targetScore={config.targetScore}
-                />
-              </div>
-            )}
-
-            {/* 8. Compact Overall Standings */}
-            <div className="surface-card stack-xs">
-              <div className="section-row-head">
-                <h3 className="card-title">Gesamtstand</h3>
-                <span className="muted-xs">Ziel: {config.targetScore} Pkt.</span>
-              </div>
-              <div className="scoreboard-list">
-                {sortedStandings.map((pid, rIdx) => {
-                  const sc = evaluation.totals[pid] ?? 0;
-                  const isLead =
-                    rIdx === 0 && match.rounds.length > 0 && sc > 0;
-                  return (
-                    <div
-                      key={pid}
-                      className={`score-row ${isLead ? 'leader-row' : ''}`}
-                    >
-                      <div className="player-ident" style={{ gap: 7 }}>
-                        <span className="muted-xs mono">{rIdx + 1}.</span>
-                        <PlayerAvatarDot
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          color={colorOf(pid, match.playerIds.indexOf(pid))}
-                          size={24}
-                        />
-                        <StyledPlayerName
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          as="strong"
-                        />
-                        {isLead && <Crown size={14} className="gold-icon" />}
-                      </div>
-                      <strong className="mono score-big">{sc}</strong>
-                    </div>
-                  );
-                })}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         );

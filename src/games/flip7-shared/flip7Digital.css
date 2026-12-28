@@ -1,91 +1,20 @@
 /* ==========================================================================
-   FLIP 7 DIGITAL PLAY TABLE STYLES (Classic, 12 Days of Flipmas & Echt fies)
+   FLIP 7 IMMERSIVE TABLETOP & 3D DRAW DECK ANIMATION (v2.3.2)
    ========================================================================== */
 
-.f7d-status-bar {
-  padding: 10px 12px;
-}
-
-.f7d-ticker-line {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text);
-  padding: 5px 9px;
-  border-radius: 9px;
-  background: var(--surface-elevated, rgba(148, 163, 184, 0.1));
-}
-
-.f7d-action-card {
-  border: 2px solid var(--gold, #f59e0b) !important;
-  background: color-mix(in srgb, var(--gold, #f59e0b) 10%, var(--surface, transparent));
-}
-
-.f7d-turn-bar {
-  border: 2px solid var(--primary, #0ea5e9) !important;
-  background: color-mix(in srgb, var(--primary, #0ea5e9) 9%, var(--surface, transparent));
-}
-
-.f7d-summary-card {
-  border: 2px solid #10b981 !important;
-}
-
-.f7d-summary-row {
+.f7d-felt-deck-center {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 10px;
-  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
-}
-
-.f7d-seat-card {
-  padding: 10px 12px;
-  transition: border-color 0.18s ease, opacity 0.18s ease;
-}
-
-.f7d-seat-card.is-turn {
-  border: 2px solid var(--primary, #0ea5e9) !important;
-}
-
-.f7d-seat-card.is-flip7 {
-  border: 2px solid var(--gold, #f59e0b) !important;
-}
-
-.f7d-seat-card.is-busted {
-  opacity: 0.72;
-}
-
-.f7d-seat-card.is-stayed {
-  border-color: rgba(16, 185, 129, 0.5);
-}
-
-.f7d-card-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  padding-top: 2px;
-}
-
-/* ---- Interactive Digital Card Deck & 3D Peel-and-Flip Draw Animation ---- */
-.f7d-deck-stage {
-  padding: 11px 12px;
 }
 
 .f7d-deck-arena {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 2px 2px;
-}
-
-.f7d-deck-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
+  justify-content: center;
+  gap: 18px;
 }
 
 .f7d-deck-stack-btn {
@@ -109,7 +38,7 @@
 }
 
 .f7d-deck-stack-btn.is-can-draw:hover {
-  transform: translateY(-3px) scale(1.03);
+  transform: translateY(-3px) scale(1.04);
 }
 
 .f7d-deck-stack-btn.is-can-draw:active,
@@ -156,15 +85,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
-
-.f7d-reveal-col {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  flex: 1;
-  min-width: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
 }
 
 .f7d-flip-reveal-wrap {
@@ -195,25 +116,114 @@
 }
 
 .f7d-reveal-placeholder {
-  width: 64px;
-  height: 92px;
+  width: 62px;
+  height: 88px;
   border-radius: 10px;
-  border: 1.5px dashed var(--border-strong, rgba(148, 163, 184, 0.4));
-  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.32);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.5);
 }
 
-.f7d-reveal-meta {
+.f7d-felt-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.f7d-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.f7d-null-swap-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.f7d-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.f7d-summary-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+}
+
+/* Bottom Own Seat Dock */
+.f7d-my-dock {
+  width: 100%;
+  max-width: 780px;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  min-width: 0;
-  flex: 1;
+  padding: 6px 10px 7px;
+  border-radius: 15px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+
+.f7d-my-dock.is-turn {
+  border-color: #facc15;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.35);
+}
+
+.f7d-my-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.f7d-my-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.f7d-my-status-chip.is-good {
+  background: rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+}
+
+.f7d-my-status-chip.is-gold {
+  background: rgba(245, 158, 11, 0.32);
+  color: #fde68a;
+}
+
+.f7d-my-cards-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.f7d-my-cards-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100%;
+  gap: 6px;
+  padding: 2px 2px;
 }
 
 .f7d-card-land {
@@ -240,10 +250,10 @@
 
 @keyframes f7dDeckReadyPulse {
   0%, 100% {
-    filter: drop-shadow(0 0 0 rgba(14, 165, 233, 0));
+    filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0));
   }
   50% {
-    filter: drop-shadow(0 0 10px rgba(14, 165, 233, 0.55));
+    filter: drop-shadow(0 0 11px rgba(250, 204, 21, 0.65));
   }
 }
 

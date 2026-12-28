@@ -16,6 +16,8 @@ interface CardHandProps {
   onConfirmPlay?: (selectedIds: string[]) => void;
   disabled?: boolean;
   size?: CardSize;
+  /** 'card' = boxed container (Settings showcase), 'table' = borderless floating hand docked on tabletop */
+  variant?: 'card' | 'table';
   /** Show 1-click privacy toggle to hide all cards face-down on trains/couches */
   allowPrivacyHide?: boolean;
   label?: string;
@@ -30,6 +32,7 @@ export const CardHand: React.FC<CardHandProps> = ({
   onConfirmPlay,
   disabled = false,
   size = 'md',
+  variant = 'card',
   allowPrivacyHide = true,
   label = 'Deine Handkarten',
 }) => {
@@ -38,56 +41,76 @@ export const CardHand: React.FC<CardHandProps> = ({
   const playableSet = playableIds ? new Set(playableIds) : null;
   const selectedSet = new Set(selectedIds);
   const count = cards.length;
+  const isTable = variant === 'table';
 
-  // Dynamic negative overlap so even 10-15 cards fan cleanly on mobile screens
-  const overlapPx =
-    count <= 4 ? -6 : count <= 7 ? -18 : count <= 11 ? -28 : -36;
+  // Slightly looser overlap on wide tabletop fans so every card portrait shines!
+  const overlapPx = isTable
+    ? count <= 6
+      ? -4
+      : count <= 10
+      ? -14
+      : count <= 14
+      ? -24
+      : -30
+    : count <= 4
+    ? -6
+    : count <= 7
+    ? -18
+    : count <= 11
+    ? -28
+    : -36;
 
   return (
-    <div className="sb-hand-shell stack-xs">
-      <div className="section-row-head">
-        <span className="player-ident" style={{ gap: 6, fontSize: '0.82rem' }}>
-          <Hand size={14} />
-          <strong>
-            {label} ({count})
-          </strong>
-        </span>
+    <div className={isTable ? 'sb-hand-table-dock' : 'sb-hand-shell stack-xs'}>
+      {!isTable && (
+        <div className="section-row-head">
+          <span className="player-ident" style={{ gap: 6, fontSize: '0.82rem' }}>
+            <Hand size={14} />
+            <strong>
+              {label} ({count})
+            </strong>
+          </span>
 
-        <div className="row-actions" style={{ gap: 6 }}>
-          {selectedIds.length > 0 && onConfirmPlay && !hidden && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ minHeight: 30, padding: '4px 10px' }}
-              disabled={disabled}
-              onClick={() => onConfirmPlay(selectedIds)}
-            >
-              <Check size={14} />
-              <span>{confirmLabel}</span>
-            </button>
-          )}
+          <div className="row-actions" style={{ gap: 6 }}>
+            {selectedIds.length > 0 && onConfirmPlay && !hidden && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ minHeight: 30, padding: '4px 10px' }}
+                disabled={disabled}
+                onClick={() => onConfirmPlay(selectedIds)}
+              >
+                <Check size={14} />
+                <span>{confirmLabel}</span>
+              </button>
+            )}
 
-          {allowPrivacyHide && count > 0 && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ minHeight: 30, padding: '4px 9px' }}
-              onClick={() => setHidden((h) => !h)}
-              aria-label={hidden ? 'Handkarten zeigen' : 'Handkarten verdecken'}
-            >
-              {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
-              <span>{hidden ? 'Zeigen' : 'Verdecken'}</span>
-            </button>
-          )}
+            {allowPrivacyHide && count > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ minHeight: 30, padding: '4px 9px' }}
+                onClick={() => setHidden((h) => !h)}
+                aria-label={hidden ? 'Handkarten zeigen' : 'Handkarten verdecken'}
+              >
+                {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                <span>{hidden ? 'Zeigen' : 'Verdecken'}</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {count === 0 ? (
-        <div className="empty-box" style={{ padding: '14px 10px' }}>
+        <div className={isTable ? 'sb-hand-table-empty' : 'empty-box'}>
           Keine Karten auf der Hand.
         </div>
       ) : (
-        <div className="sb-hand-fan-scroll" role="list" aria-label={label}>
+        <div
+          className={`sb-hand-fan-scroll ${isTable ? 'is-table' : ''}`}
+          role="list"
+          aria-label={label}
+        >
           <div className="sb-hand-fan-row">
             {cards.map((card, idx) => {
               const isSelected = !hidden && selectedSet.has(card.id);
@@ -96,8 +119,11 @@ export const CardHand: React.FC<CardHandProps> = ({
                 !hidden &&
                 (!playableSet || playableSet.has(card.id));
               const mid = (count - 1) / 2;
-              const angle = count <= 2 ? 0 : Math.max(-10, Math.min(10, (idx - mid) * 2.2));
-              const arcY = Math.abs(idx - mid) * (count > 8 ? 1.2 : 2.1);
+              const angle =
+                count <= 2
+                  ? 0
+                  : Math.max(-9, Math.min(9, (idx - mid) * (isTable ? 1.5 : 2.2)));
+              const arcY = Math.abs(idx - mid) * (count > 8 ? 0.9 : 1.7);
 
               return (
                 <div
@@ -107,7 +133,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                   style={{
                     marginLeft: idx === 0 ? 0 : overlapPx,
                     transform: isSelected
-                      ? 'translateY(-14px) rotate(0deg) scale(1.05)'
+                      ? 'translateY(-15px) rotate(0deg) scale(1.06)'
                       : `translateY(${arcY.toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`,
                     zIndex: isSelected ? 40 : idx + 1,
                   }}

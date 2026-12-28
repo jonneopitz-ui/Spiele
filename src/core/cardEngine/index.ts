@@ -5,6 +5,11 @@ export {
   loadSavedTableSeat,
   saveTableSeat,
 } from './CardTableShell';
+export {
+  OpponentSeatBadge,
+  distributeOpponentSeats,
+  type DistributedTableSeats,
+} from './OpponentSeatBadge';
 export { PlayModeSelector } from './PlayModeSelector';
 export { PlayingCard } from './PlayingCard';
 export { secureRandomInt, secureShuffle } from './rng';

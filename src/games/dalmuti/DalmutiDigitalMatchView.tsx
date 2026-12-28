@@ -8,7 +8,6 @@ import {
   RotateCcw,
   SkipForward,
   Sparkles,
-  TrendingUp,
   Trophy,
 } from 'lucide-react';
 import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
@@ -17,8 +16,11 @@ import { StyledPlayerName } from '../../components/StyledPlayerName';
 import {
   CardHand,
   CardTableShell,
+  OpponentSeatBadge,
   PlayingCard,
+  distributeOpponentSeats,
   loadSavedTableSeat,
+  type DalmutiCardSpec,
   type TableSeatIdentity,
 } from '../../core/cardEngine';
 import { createId } from '../../core/db';
@@ -46,6 +48,12 @@ import type {
   DalmutiRoundData,
 } from './types';
 
+const DALMUTI_BACK_SPEC: DalmutiCardSpec = {
+  deck: 'dalmuti',
+  id: 'dalmuti-card-back',
+  rank: 1,
+};
+
 export const DalmutiDigitalMatchView: React.FC<
   MatchViewProps<DalmutiConfig, DalmutiRoundData>
 > = ({ match, players, onSaveMatch, onBack, onRematch }) => {
@@ -59,7 +67,6 @@ export const DalmutiDigitalMatchView: React.FC<
   const [passPhoneRevealedFor, setPassPhoneRevealedFor] = useState<string | null>(
     null
   );
-  const [showChart, setShowChart] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const nameOf = (pid: string) => getPlayerName(pid, players, match);
@@ -189,34 +196,81 @@ export const DalmutiDigitalMatchView: React.FC<
     });
   }, [match.playerIds, isPointsMode, evaluation.totals, evaluation.avgRanks]);
 
+  // Collapsible on-demand scoreboard drawer (kept off the tabletop until tapped!)
+  const scoreboardDrawer = (
+    <div className="stack-md">
+      <div className="scoreboard-list">
+        {sortedStandings.map((pid, rIdx) => {
+          const sc = evaluation.totals[pid] ?? 0;
+          const avg = evaluation.avgRanks[pid];
+          return (
+            <div
+              key={pid}
+              className={`score-row ${
+                rIdx === 0 && match.rounds.length > 0 ? 'leader-row' : ''
+              }`}
+            >
+              <div className="player-ident" style={{ gap: 7 }}>
+                <span className="muted-xs mono">{rIdx + 1}.</span>
+                <PlayerAvatarDot
+                  playerId={pid}
+                  players={players}
+                  name={nameOf(pid)}
+                  color={colorOf(pid, match.playerIds.indexOf(pid))}
+                  size={24}
+                />
+                <StyledPlayerName
+                  playerId={pid}
+                  players={players}
+                  name={nameOf(pid)}
+                  as="strong"
+                />
+                {rIdx === 0 && match.rounds.length > 0 && (
+                  <Crown size={14} className="gold-icon" />
+                )}
+              </div>
+              <strong className="mono score-big">
+                {isPointsMode
+                  ? sc
+                  : avg !== null
+                  ? `Ø ${avg.toFixed(2)}`
+                  : '–'}
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+
+      {isPointsMode && match.rounds.length > 0 && (
+        <ScoreLineChart
+          match={match}
+          players={players}
+          targetScore={
+            config.endMode === 'target' ? config.targetScore : undefined
+          }
+        />
+      )}
+    </div>
+  );
+
   return (
     <CardTableShell
-      title="Große:r Dalmuti · Digital"
-      subtitle={state ? `Runde ${state.roundNumber} · 80 Karten` : '80 Karten'}
+      title="Große:r Dalmuti"
+      subtitle={state ? `Rd. ${state.roundNumber}` : '80 Karten'}
       match={match}
       players={players}
       seat={seat}
       onSelectSeat={setSeat}
       onBack={onBack}
-      headerActions={
-        match.rounds.length > 0 && isPointsMode ? (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setShowChart((v) => !v)}
-            aria-label="Punkteverlauf ein- oder ausblenden"
-            title="Punkteverlauf"
-          >
-            <TrendingUp size={18} />
-          </button>
-        ) : null
-      }
+      scoreboardDrawer={scoreboardDrawer}
     >
       {({ seat: activeSeat, privacyVeil }) => {
         if (!state) {
           return (
-            <div className="surface-card empty-box">
-              80 Karten werden gemischt &amp; ausgeteilt…
+            <div className="sb-zone-center">
+              <div className="sb-table-overlay-card" style={{ textAlign: 'center' }}>
+                80 Karten werden gemischt &amp; ausgeteilt…
+              </div>
             </div>
           );
         }
@@ -280,608 +334,530 @@ export const DalmutiDigitalMatchView: React.FC<
           });
         };
 
+        const distributed = distributeOpponentSeats(
+          state.seatOrder,
+          viewingPlayerId
+        );
+
+        const renderOpponent = (pid: string) => {
+          const seatIdx = state.seatOrder.indexOf(pid);
+          const handCount = state.hands[pid]?.length ?? 0;
+          const finishPos = state.finishOrder.indexOf(pid);
+          const isTurn = state.phase === 'playing' && activeActorId === pid;
+          const passed = state.passedIds.includes(pid);
+          const roleMeta = getDalmutiRoleMeta(
+            getRoleForPosition(seatIdx, state.seatOrder.length)
+          );
+          const statusLabel =
+            finishPos >= 0
+              ? `Platz ${finishPos + 1} ✓`
+              : passed
+              ? 'Passt'
+              : state.roundNumber > 1
+              ? roleMeta.shortLabel
+              : undefined;
+
+          return (
+            <OpponentSeatBadge
+              key={pid}
+              playerId={pid}
+              players={players}
+              name={nameOf(pid)}
+              color={colorOf(pid, match.playerIds.indexOf(pid))}
+              isTurn={isTurn}
+              dimmed={passed}
+              highlightTone={finishPos >= 0 ? 'success' : 'normal'}
+              statusLabel={statusLabel}
+              hiddenCardCount={handCount}
+              cardBackSpec={DALMUTI_BACK_SPEC}
+              compact={state.seatOrder.length >= 6}
+            />
+          );
+        };
+
+        const myRoleIdx = viewingPlayerId
+          ? state.seatOrder.indexOf(viewingPlayerId)
+          : -1;
+        const myRoleMeta =
+          myRoleIdx >= 0 && state.roundNumber > 1
+            ? getDalmutiRoleMeta(
+                getRoleForPosition(myRoleIdx, state.seatOrder.length)
+              )
+            : null;
+        const myFinishPos = viewingPlayerId
+          ? state.finishOrder.indexOf(viewingPlayerId)
+          : -1;
+
         return (
-          <div className="stack-md">
-            {/* 1. Final Match Victory Banner */}
-            {isFinished && (
-              <div className="surface-card banner-winner stack-md">
-                <div className="player-ident">
-                  <Trophy size={26} className="gold-icon" />
-                  <div>
-                    <h2 style={{ margin: 0 }}>
-                      {evaluation.leaderIds.length === 1
-                        ? `${nameOf(evaluation.leaderIds[0])} gewinnt!`
-                        : 'Geteilter Sieg!'}
-                    </h2>
-                    <span className="muted-xs">
-                      {match.rounds.length}{' '}
-                      {match.rounds.length === 1 ? 'Runde' : 'Runden'} gespielt
-                      {isPointsMode
-                        ? ` · Höchststand: ${evaluation.maxScore} Pkt.`
-                        : ''}
-                    </span>
-                  </div>
-                </div>
-                <div className="inline-form">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ flex: 1 }}
-                    onClick={() =>
-                      onRematch({
-                        ...match,
-                        config: { ...config, digitalState: undefined },
-                      })
-                    }
-                  >
-                    <RotateCcw size={16} />
-                    <span>Neue Partie</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={onBack}
-                  >
-                    Beenden
-                  </button>
-                </div>
-              </div>
-            )}
+          <div className="sb-table-board">
+            {/* TOP OPPONENTS */}
+            <div className="sb-zone-top">{distributed.top.map(renderOpponent)}</div>
 
-            {/* 2. Seating Hierarchy & Card Counts Strip */}
-            <div className="surface-card stack-xs">
-              <div className="section-row-head">
-                <span className="field-label" style={{ marginBottom: 0 }}>
-                  Hofstaat &amp; Handkarten (Runde {state.roundNumber})
-                </span>
-                <span className="muted-xs">
-                  {state.finishOrder.length}/{state.seatOrder.length} fertig
-                </span>
-              </div>
-
-              <div className="dmd-seat-strip">
-                {state.seatOrder.map((pid, idx) => {
-                  const cnt = state.hands[pid]?.length ?? 0;
-                  const finishPos = state.finishOrder.indexOf(pid);
-                  const isTurn =
-                    state.phase === 'playing' && activeActorId === pid;
-                  const passed = state.passedIds.includes(pid);
-                  const roleMeta = getDalmutiRoleMeta(
-                    getRoleForPosition(idx, state.seatOrder.length)
-                  );
-                  return (
-                    <div
-                      key={pid}
-                      className={`dmd-seat-pill ${isTurn ? 'is-turn' : ''} ${
-                        finishPos >= 0 ? 'is-out' : ''
-                      } ${passed ? 'is-passed' : ''}`}
-                    >
-                      <PlayerAvatarDot
-                        playerId={pid}
-                        players={players}
-                        name={nameOf(pid)}
-                        color={colorOf(pid, match.playerIds.indexOf(pid))}
-                        size={18}
-                      />
-                      <div className="dmd-seat-text">
-                        <StyledPlayerName
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          as="strong"
-                        />
-                        <span className="muted-xs" style={{ fontSize: '0.67rem' }}>
-                          {finishPos >= 0
-                            ? `Platz ${finishPos + 1} ✓`
-                            : passed
-                            ? `${cnt} K. · Passt`
-                            : state.roundNumber > 1
-                            ? `${roleMeta.shortLabel} · ${cnt} K.`
-                            : `${cnt} Karten`}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {state.eventLog[0] && (
-                <div className="dmd-ticker-line">{state.eventLog[0]}</div>
-              )}
+            {/* LEFT OPPONENTS */}
+            <div className="sb-zone-left">
+              {distributed.left.map(renderOpponent)}
             </div>
 
-            {/* 3. PASS-THE-PHONE ANTI-SPOILER HANDOFF SCREEN */}
-            {needsPassPhoneGate && viewingPlayerId && (
-              <div className="surface-card dmd-handoff-card stack-md">
-                <div className="player-ident" style={{ justifyContent: 'center', gap: 10 }}>
-                  <PlayerAvatarDot
-                    playerId={viewingPlayerId}
-                    players={players}
-                    name={nameOf(viewingPlayerId)}
-                    color={colorOf(
-                      viewingPlayerId,
-                      match.playerIds.indexOf(viewingPlayerId)
-                    )}
-                    size={34}
-                  />
-                  <div>
-                    <h3 style={{ margin: 0 }}>
-                      Handy an {nameOf(viewingPlayerId)} geben
-                    </h3>
-                    <span className="muted-xs">
-                      {state.phase === 'revolution'
-                        ? 'Du hast beide Narren – Revolution prüfen!'
-                        : state.phase === 'taxes'
-                        ? 'Steuer-Rückgabe wählen'
-                        : 'Du bist am Zug!'}
-                    </span>
+            {/* RIGHT OPPONENTS */}
+            <div className="sb-zone-right">
+              {distributed.right.map(renderOpponent)}
+            </div>
+
+            {/* CENTER TABLETOP ARENA */}
+            <div className="sb-zone-center">
+              {/* 1. Final Match Victory */}
+              {isFinished && (
+                <div className="sb-table-overlay-card stack-sm">
+                  <div className="player-ident" style={{ gap: 10 }}>
+                    <Trophy size={24} className="gold-icon" />
+                    <div>
+                      <strong style={{ fontSize: '1.05rem' }}>
+                        {evaluation.leaderIds.length === 1
+                          ? `${nameOf(evaluation.leaderIds[0])} gewinnt!`
+                          : 'Geteilter Sieg!'}
+                      </strong>
+                      <span className="muted-xs block">
+                        {match.rounds.length}{' '}
+                        {match.rounds.length === 1 ? 'Runde' : 'Runden'}
+                        {isPointsMode ? ` · ${evaluation.maxScore} Pkt.` : ''}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="inline-form">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1 }}
+                      onClick={() =>
+                        onRematch({
+                          ...match,
+                          config: { ...config, digitalState: undefined },
+                        })
+                      }
+                    >
+                      <RotateCcw size={15} />
+                      <span>Neue Partie</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={onBack}
+                    >
+                      Beenden
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-full btn-lg"
-                  onClick={() => setPassPhoneRevealedFor(viewingPlayerId)}
-                >
-                  <Hand size={18} />
-                  <span>Meine Handkarten anzeigen</span>
-                </button>
-              </div>
-            )}
+              )}
 
-            {/* 4. REVOLUTION PROMPT */}
-            {!isFinished &&
-              state.phase === 'revolution' &&
-              !needsPassPhoneGate && (
-                <div className="surface-card dmd-action-card stack-sm">
-                  <div className="player-ident" style={{ gap: 7 }}>
-                    <Flame size={18} className="gold-icon" />
-                    <strong>
-                      {state.seatOrder[state.seatOrder.length - 1] ===
-                      state.revolutionCandidateId
-                        ? 'Große Revolution möglich!'
-                        : 'Revolution möglich!'}
-                    </strong>
+              {/* 2. Pass-the-Phone Anti-Spoiler Gate */}
+              {needsPassPhoneGate && viewingPlayerId && (
+                <div
+                  className="sb-table-overlay-card stack-sm"
+                  style={{ textAlign: 'center' }}
+                >
+                  <div
+                    className="player-ident"
+                    style={{ justifyContent: 'center', gap: 8 }}
+                  >
+                    <PlayerAvatarDot
+                      playerId={viewingPlayerId}
+                      players={players}
+                      name={nameOf(viewingPlayerId)}
+                      color={colorOf(
+                        viewingPlayerId,
+                        match.playerIds.indexOf(viewingPlayerId)
+                      )}
+                      size={28}
+                    />
+                    <strong>Handy an {nameOf(viewingPlayerId)}</strong>
                   </div>
-                  {isMyRevolution ? (
-                    <>
-                      <p className="muted-xs" style={{ margin: 0 }}>
-                        Du hältst beide <strong>Narren</strong>!{' '}
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-full"
+                    onClick={() => setPassPhoneRevealedFor(viewingPlayerId)}
+                  >
+                    <Hand size={16} />
+                    <span>Handkarten zeigen</span>
+                  </button>
+                </div>
+              )}
+
+              {/* 3. Revolution Prompt */}
+              {!isFinished &&
+                state.phase === 'revolution' &&
+                !needsPassPhoneGate && (
+                  <div className="sb-table-overlay-card stack-sm">
+                    <div className="player-ident" style={{ gap: 7 }}>
+                      <Flame size={17} className="gold-icon" />
+                      <strong>
                         {state.seatOrder[state.seatOrder.length - 1] ===
                         state.revolutionCandidateId
-                          ? 'Als Große:r Diener:in kannst du die gesamte Rangfolge umdrehen und alle Steuern streichen!'
-                          : 'Du kannst eine Revolution ausrufen, sodass in dieser Runde keine Steuern gezahlt werden.'}
-                      </p>
-                      <div className="inline-form">
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          style={{ flex: 1 }}
-                          disabled={saving}
-                          onClick={() => {
-                            const next = resolveDalmutiRevolution(
-                              state,
-                              true,
-                              nameOf
-                            );
-                            void commitDigitalState(next);
-                          }}
-                        >
-                          <Flame size={16} />
-                          <span>Revolution ausrufen!</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          disabled={saving}
-                          onClick={() => {
-                            const next = resolveDalmutiRevolution(
-                              state,
-                              false,
-                              nameOf
-                            );
-                            void commitDigitalState(next);
-                          }}
-                        >
-                          Verzichten
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <span className="muted-xs">
-                      Warte, ob{' '}
-                      <strong>
-                        {nameOf(state.revolutionCandidateId ?? '')}
-                      </strong>{' '}
-                      eine Revolution ausruft…
-                    </span>
-                  )}
-                </div>
-              )}
-
-            {/* 5. TAX RETURN PROMPT */}
-            {!isFinished &&
-              state.phase === 'taxes' &&
-              !needsPassPhoneGate && (
-                <div className="surface-card dmd-action-card stack-sm">
-                  <div className="player-ident" style={{ gap: 7 }}>
-                    <Crown size={18} className="gold-icon" />
-                    <strong>Steuertausch</strong>
-                  </div>
-                  {myTaxReturn ? (
-                    <>
-                      <p className="muted-xs" style={{ margin: 0 }}>
-                        Du hast von{' '}
-                        <strong>{nameOf(myTaxReturn.receiverId)}</strong>{' '}
-                        automatisch{' '}
-                        <strong>
-                          {myTaxReturn.receivedRanks
-                            .map((r) => (r === 13 ? 'Narr' : String(r)))
-                            .join(' & ')}
-                        </strong>{' '}
-                        erhalten. Wähle unten genau{' '}
-                        <strong>
-                          {myTaxReturn.count}{' '}
-                          {myTaxReturn.count === 1 ? 'Karte' : 'Karten'}
-                        </strong>{' '}
-                        als Rückgabe aus:
-                      </p>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-full"
-                        disabled={
-                          saving ||
-                          selectedCardIds.length !== myTaxReturn.count
-                        }
-                        onClick={() => {
-                          const next = submitDalmutiTaxReturn(
-                            state,
-                            myTaxReturn.giverId,
-                            selectedCardIds,
-                            nameOf
-                          );
-                          setSelectedCardIds([]);
-                          void commitDigitalState(next);
-                        }}
-                      >
-                        <Check size={16} />
-                        <span>
-                          {selectedCardIds.length}/{myTaxReturn.count} Karten an{' '}
-                          {nameOf(myTaxReturn.receiverId)} zurückgeben
-                        </span>
-                      </button>
-                    </>
-                  ) : (
-                    <span className="muted-xs">
-                      Warte auf Steuer-Rückgabe von{' '}
-                      <strong>
-                        {state.pendingTaxReturns
-                          .map((t) => nameOf(t.giverId))
-                          .join(' & ')}
+                          ? 'Große Revolution!'
+                          : 'Revolution möglich!'}
                       </strong>
-                      …
-                    </span>
-                  )}
-                </div>
-              )}
-
-            {/* 6. CENTER PLAY TABLE */}
-            {!isFinished && state.phase === 'playing' && (
-              <div className="surface-card dmd-table-arena stack-sm">
-                <div className="section-row-head">
-                  <span className="field-label" style={{ marginBottom: 0 }}>
-                    Aktueller Stich auf dem Tisch
-                  </span>
-                  <span className="tag tag-live">
-                    Am Zug: {nameOf(activeActorId)}
-                  </span>
-                </div>
-
-                {state.tablePlay ? (
-                  <div className="stack-xs" style={{ alignItems: 'center' }}>
-                    <div className="dmd-table-cards">
-                      {state.tablePlay.cards.map((c) => (
-                        <PlayingCard key={c.id} card={c} size="sm" highlighted />
-                      ))}
                     </div>
-                    <span className="muted-xs">
-                      <strong>
-                        {state.tablePlay.count}×{' '}
-                        {state.tablePlay.effectiveRank === 13
-                          ? 'Narr'
-                          : state.tablePlay.effectiveRank}
-                      </strong>{' '}
-                      von{' '}
-                      <StyledPlayerName
-                        playerId={state.tablePlay.playerId}
-                        players={players}
-                        name={nameOf(state.tablePlay.playerId)}
-                        as="strong"
-                      />{' '}
-                      – zum Überstechen: {state.tablePlay.count}× unter{' '}
-                      {state.tablePlay.effectiveRank === 13
-                        ? 'Narr'
-                        : state.tablePlay.effectiveRank}{' '}
-                      oder mehr Karten ≤{' '}
-                      {state.tablePlay.effectiveRank === 13
-                        ? 'Narr'
-                        : state.tablePlay.effectiveRank}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="empty-box" style={{ padding: '14px 10px' }}>
-                    Freier Anspielzug!{' '}
-                    <strong>{nameOf(activeActorId)}</strong> darf eine beliebige Karten-Kombination eröffnen.
+                    {isMyRevolution ? (
+                      <>
+                        <p className="muted-xs" style={{ margin: 0, color: '#e2e8f0' }}>
+                          Beide Narren auf der Hand! Keine Steuern
+                          {state.seatOrder[state.seatOrder.length - 1] ===
+                          state.revolutionCandidateId
+                            ? ' & Rangfolge komplett umdrehen?'
+                            : ' in dieser Runde?'}
+                        </p>
+                        <div className="inline-form">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            style={{ flex: 1 }}
+                            disabled={saving}
+                            onClick={() => {
+                              const next = resolveDalmutiRevolution(
+                                state,
+                                true,
+                                nameOf
+                              );
+                              void commitDigitalState(next);
+                            }}
+                          >
+                            <Flame size={15} />
+                            <span>Ausrufen!</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={saving}
+                            onClick={() => {
+                              const next = resolveDalmutiRevolution(
+                                state,
+                                false,
+                                nameOf
+                              );
+                              void commitDigitalState(next);
+                            }}
+                          >
+                            Verzichten
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <span className="muted-xs" style={{ color: '#cbd5e1' }}>
+                        Warte auf{' '}
+                        <strong>
+                          {nameOf(state.revolutionCandidateId ?? '')}
+                        </strong>
+                        …
+                      </span>
+                    )}
                   </div>
                 )}
 
-                {isMyTurn && (
-                  <div className="stack-xs">
-                    {quickCombos.length > 0 && (
-                      <div className="stack-xs">
-                        <span className="muted-xs">Schnellwahl (1 Tipp):</span>
-                        <div className="chip-row">
-                          {quickCombos.map((combo) => (
-                            <button
-                              key={combo.cardIds.join(',')}
-                              type="button"
-                              className="pill-btn"
-                              onClick={() => setSelectedCardIds(combo.cardIds)}
-                            >
-                              {combo.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="inline-form">
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        style={{ flex: 1.4 }}
-                        disabled={saving || !playValidation.valid}
-                        onClick={() => {
-                          if (!viewingPlayerId || !playValidation.valid) return;
-                          const next = applyDalmutiPlay(
-                            state,
-                            viewingPlayerId,
-                            selectedCardIds,
-                            nameOf
-                          );
-                          setSelectedCardIds([]);
-                          void commitDigitalState(next);
-                        }}
-                      >
-                        <Play size={16} />
-                        <span>
-                          {selectedCards.length > 0 && playValidation.valid
-                            ? `${selectedCards.length}× ${
-                                playValidation.effectiveRank === 13
-                                  ? 'Narr'
-                                  : playValidation.effectiveRank
-                              } ausspielen`
-                            : 'Ausspielen'}
-                        </span>
-                      </button>
-
-                      {state.tablePlay && (
+              {/* 4. Tax Return Prompt */}
+              {!isFinished &&
+                state.phase === 'taxes' &&
+                !needsPassPhoneGate && (
+                  <div className="sb-table-overlay-card stack-sm">
+                    <div className="player-ident" style={{ gap: 7 }}>
+                      <Crown size={17} className="gold-icon" />
+                      <strong>Steuertausch</strong>
+                    </div>
+                    {myTaxReturn ? (
+                      <>
+                        <p className="muted-xs" style={{ margin: 0, color: '#e2e8f0' }}>
+                          Erhalten von{' '}
+                          <strong>{nameOf(myTaxReturn.receiverId)}</strong>:{' '}
+                          <strong>
+                            {myTaxReturn.receivedRanks
+                              .map((r) => (r === 13 ? 'Narr' : String(r)))
+                              .join(' & ')}
+                          </strong>
+                          . Wähle {myTaxReturn.count}{' '}
+                          {myTaxReturn.count === 1 ? 'Karte' : 'Karten'} unten zurück:
+                        </p>
                         <button
                           type="button"
-                          className="btn btn-secondary"
-                          style={{ flex: 1 }}
-                          disabled={saving}
+                          className="btn btn-primary btn-sm btn-full"
+                          disabled={
+                            saving ||
+                            selectedCardIds.length !== myTaxReturn.count
+                          }
                           onClick={() => {
-                            if (!viewingPlayerId) return;
-                            const next = applyDalmutiPass(
+                            const next = submitDalmutiTaxReturn(
                               state,
-                              viewingPlayerId,
+                              myTaxReturn.giverId,
+                              selectedCardIds,
                               nameOf
                             );
                             setSelectedCardIds([]);
                             void commitDigitalState(next);
                           }}
                         >
-                          <SkipForward size={16} />
-                          <span>Passen</span>
+                          <Check size={15} />
+                          <span>
+                            {selectedCardIds.length}/{myTaxReturn.count} an{' '}
+                            {nameOf(myTaxReturn.receiverId)} geben
+                          </span>
                         </button>
-                      )}
-                    </div>
-
-                    {selectedCards.length > 0 && !playValidation.valid && (
-                      <span className="muted-xs" style={{ color: '#f59e0b' }}>
-                        {playValidation.reason}
+                      </>
+                    ) : (
+                      <span className="muted-xs" style={{ color: '#cbd5e1' }}>
+                        Steuertausch durch{' '}
+                        <strong>
+                          {state.pendingTaxReturns
+                            .map((t) => nameOf(t.giverId))
+                            .join(' & ')}
+                        </strong>
+                        …
                       </span>
                     )}
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* 7. PRIVATE HAND FAN */}
-            {!isFinished &&
-              state.phase !== 'round_summary' &&
-              viewingPlayerId &&
-              !needsPassPhoneGate &&
-              !privacyVeil && (
-                <CardHand
-                  cards={myHand}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={
-                    isMyTurn || Boolean(myTaxReturn)
-                      ? toggleCardSelection
-                      : undefined
-                  }
-                  disabled={saving}
-                  size="md"
-                  label={`Handkarten von ${nameOf(viewingPlayerId)}`}
-                />
+              {/* 5. Active Play Trick on Felt */}
+              {!isFinished && state.phase === 'playing' && !needsPassPhoneGate && (
+                <div className="dmd-felt-center">
+                  {state.tablePlay ? (
+                    <div className="dmd-trick-pile">
+                      <div className="dmd-table-cards">
+                        {state.tablePlay.cards.map((c, i) => (
+                          <span
+                            key={c.id}
+                            className="dmd-trick-card-slot"
+                            style={{
+                              marginLeft: i === 0 ? 0 : -14,
+                              transform: `rotate(${((i - (state.tablePlay!.cards.length - 1) / 2) * 4).toFixed(1)}deg)`,
+                            }}
+                          >
+                            <PlayingCard card={c} size="md" highlighted />
+                          </span>
+                        ))}
+                      </div>
+                      <span className="sb-table-toast">
+                        <strong>
+                          {state.tablePlay.count}×{' '}
+                          {state.tablePlay.effectiveRank === 13
+                            ? 'Narr'
+                            : state.tablePlay.effectiveRank}
+                        </strong>{' '}
+                        ({nameOf(state.tablePlay.playerId)}) · schlagen mit{' '}
+                        {state.tablePlay.count}× &lt;{' '}
+                        {state.tablePlay.effectiveRank === 13
+                          ? 'N'
+                          : state.tablePlay.effectiveRank}{' '}
+                        oder mehr ≤{' '}
+                        {state.tablePlay.effectiveRank === 13
+                          ? 'N'
+                          : state.tablePlay.effectiveRank}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="dmd-open-lead-pill">
+                      Freies Anspiel ·{' '}
+                      <strong>{nameOf(activeActorId)}</strong> eröffnet
+                    </div>
+                  )}
+
+                  {!state.tablePlay && state.eventLog[0] && (
+                    <span className="sb-table-toast">{state.eventLog[0]}</span>
+                  )}
+                </div>
               )}
 
-            {privacyVeil && viewingPlayerId && !isFinished && (
-              <div className="surface-card empty-box">
-                Sichtschutz aktiv – tippe oben rechts auf das Auge, um deine Karten wieder anzuzeigen.
-              </div>
-            )}
-
-            {/* 8. ROUND SUMMARY & NEW HIERARCHY */}
-            {!isFinished && state.phase === 'round_summary' && (
-              <div className="surface-card dmd-summary-card stack-sm">
-                <div className="section-row-head">
-                  <h3 className="card-title">
-                    Runde {state.roundNumber} beendet – Neue Ämter
-                  </h3>
-                  <span className="tag tag-gold">Gespeichert</span>
-                </div>
-
-                {evaluation.goalReached && (
-                  <div className="inline-hint hint-success">
-                    <Sparkles size={15} />
-                    <span>
-                      Ziel erreicht! Ihr könnt die Partie jetzt beenden oder einfach weiterspielen.
-                    </span>
+              {/* 6. Round Summary Overlay */}
+              {!isFinished && state.phase === 'round_summary' && (
+                <div className="sb-table-overlay-card stack-sm">
+                  <div className="section-row-head">
+                    <strong>Runde {state.roundNumber} – Neue Ämter</strong>
+                    {evaluation.goalReached && (
+                      <span className="tag tag-gold">
+                        <Sparkles size={11} /> Ziel erreicht
+                      </span>
+                    )}
                   </div>
-                )}
 
-                <div className="stack-xs">
-                  {state.finishOrder.map((pid, posIdx) => {
-                    const roleMeta = getDalmutiRoleMeta(
-                      getRoleForPosition(posIdx, state.finishOrder.length)
-                    );
-                    const pts = isPointsMode
-                      ? Math.max(0, state.finishOrder.length - 1 - posIdx)
-                      : 0;
-                    return (
-                      <div key={pid} className="dmd-summary-row">
-                        <div className="player-ident" style={{ gap: 7 }}>
-                          <span className="mono muted-xs">{posIdx + 1}.</span>
-                          <PlayerAvatarDot
+                  <div className="dmd-summary-grid">
+                    {state.finishOrder.map((pid, posIdx) => {
+                      const roleMeta = getDalmutiRoleMeta(
+                        getRoleForPosition(posIdx, state.finishOrder.length)
+                      );
+                      const pts = isPointsMode
+                        ? Math.max(0, state.finishOrder.length - 1 - posIdx)
+                        : 0;
+                      return (
+                        <div key={pid} className="dmd-summary-chip">
+                          <span className="mono">{posIdx + 1}.</span>
+                          <StyledPlayerName
                             playerId={pid}
                             players={players}
                             name={nameOf(pid)}
-                            color={colorOf(pid, match.playerIds.indexOf(pid))}
-                            size={22}
+                            as="strong"
                           />
-                          <div>
-                            <StyledPlayerName
-                              playerId={pid}
-                              players={players}
-                              name={nameOf(pid)}
-                              as="strong"
-                            />
-                            <span
-                              className="muted-xs block"
-                              style={{ color: roleMeta.color, fontWeight: 700 }}
-                            >
-                              {roleMeta.label}
-                            </span>
-                          </div>
+                          <span style={{ color: roleMeta.color, fontSize: '0.7rem', fontWeight: 800 }}>
+                            {roleMeta.shortLabel}
+                          </span>
+                          {isPointsMode && (
+                            <strong className="mono pos-text">+{pts}</strong>
+                          )}
                         </div>
-                        {isPointsMode && (
-                          <strong className="mono pos-text">+{pts}</strong>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
 
-                <div className="inline-form">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ flex: 1 }}
-                    disabled={saving}
-                    onClick={() => {
-                      const next = startNextDalmutiDigitalRound(state, nameOf);
-                      void commitDigitalState(next);
-                    }}
-                  >
-                    <Play size={16} />
-                    <span>Runde {state.roundNumber + 1} austeilen</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={saving}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          'Diese Dalmuti-Partie jetzt beenden und die Sieger:innen festlegen?'
-                        )
-                      ) {
-                        void commitDigitalState(state, false, true);
-                      }
-                    }}
-                  >
-                    <Trophy size={15} />
-                    <span>Beenden</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* 9. Optional Line Chart & Overall Standings */}
-            {showChart && isPointsMode && match.rounds.length > 0 && (
-              <div className="surface-card stack-sm">
-                <h3 className="card-title">Punkteverlauf</h3>
-                <ScoreLineChart
-                  match={match}
-                  players={players}
-                  targetScore={
-                    config.endMode === 'target' ? config.targetScore : undefined
-                  }
-                />
-              </div>
-            )}
-
-            <div className="surface-card stack-xs">
-              <div className="section-row-head">
-                <h3 className="card-title">Gesamtstand</h3>
-                <span className="muted-xs">
-                  {match.rounds.length}{' '}
-                  {match.rounds.length === 1 ? 'Runde' : 'Runden'}
-                </span>
-              </div>
-              <div className="scoreboard-list">
-                {sortedStandings.map((pid, rIdx) => {
-                  const sc = evaluation.totals[pid] ?? 0;
-                  const avg = evaluation.avgRanks[pid];
-                  return (
-                    <div
-                      key={pid}
-                      className={`score-row ${
-                        rIdx === 0 && match.rounds.length > 0 ? 'leader-row' : ''
-                      }`}
+                  <div className="inline-form">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1 }}
+                      disabled={saving}
+                      onClick={() => {
+                        const next = startNextDalmutiDigitalRound(state, nameOf);
+                        void commitDigitalState(next);
+                      }}
                     >
-                      <div className="player-ident" style={{ gap: 7 }}>
-                        <span className="muted-xs mono">{rIdx + 1}.</span>
-                        <PlayerAvatarDot
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          color={colorOf(pid, match.playerIds.indexOf(pid))}
-                          size={24}
-                        />
-                        <StyledPlayerName
-                          playerId={pid}
-                          players={players}
-                          name={nameOf(pid)}
-                          as="strong"
-                        />
-                        {rIdx === 0 && match.rounds.length > 0 && (
-                          <Crown size={14} className="gold-icon" />
-                        )}
-                      </div>
-                      <strong className="mono score-big">
-                        {isPointsMode
-                          ? sc
-                          : avg !== null
-                          ? `Ø ${avg.toFixed(2)}`
-                          : '–'}
-                      </strong>
+                      <Play size={15} />
+                      <span>Runde {state.roundNumber + 1}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={saving}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            'Diese Dalmuti-Partie jetzt beenden und die Sieger:innen festlegen?'
+                          )
+                        ) {
+                          void commitDigitalState(state, false, true);
+                        }
+                      }}
+                    >
+                      <Trophy size={14} />
+                      <span>Beenden</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* BOTTOM DOCK: FLOATING ACTION BAR + YOUR FULL-WIDTH HAND FAN */}
+            <div className="sb-zone-bottom">
+              {/* Compact Floating Action Controls right above your cards */}
+              {isMyTurn && (
+                <div className="dmd-action-dock">
+                  {quickCombos.length > 0 && (
+                    <div className="dmd-quick-strip">
+                      {quickCombos.map((combo) => (
+                        <button
+                          key={combo.cardIds.join(',')}
+                          type="button"
+                          className="dmd-quick-chip"
+                          onClick={() => setSelectedCardIds(combo.cardIds)}
+                        >
+                          {combo.label}
+                        </button>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+
+                  <div className="dmd-btn-strip">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={saving || !playValidation.valid}
+                      onClick={() => {
+                        if (!viewingPlayerId || !playValidation.valid) return;
+                        const next = applyDalmutiPlay(
+                          state,
+                          viewingPlayerId,
+                          selectedCardIds,
+                          nameOf
+                        );
+                        setSelectedCardIds([]);
+                        void commitDigitalState(next);
+                      }}
+                    >
+                      <Play size={14} />
+                      <span>
+                        {selectedCards.length > 0 && playValidation.valid
+                          ? `${selectedCards.length}× ${
+                              playValidation.effectiveRank === 13
+                                ? 'Narr'
+                                : playValidation.effectiveRank
+                            } spielen`
+                          : 'Ausspielen'}
+                      </span>
+                    </button>
+
+                    {state.tablePlay && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={saving}
+                        onClick={() => {
+                          if (!viewingPlayerId) return;
+                          const next = applyDalmutiPass(
+                            state,
+                            viewingPlayerId,
+                            nameOf
+                          );
+                          setSelectedCardIds([]);
+                          void commitDigitalState(next);
+                        }}
+                      >
+                        <SkipForward size={14} />
+                        <span>Passen</span>
+                      </button>
+                    )}
+
+                    {selectedCards.length > 0 && !playValidation.valid && (
+                      <span className="dmd-error-pill">
+                        {playValidation.reason}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Subtle own-seat badge if waiting / finished */}
+              {!isFinished &&
+                state.phase === 'playing' &&
+                !isMyTurn &&
+                viewingPlayerId &&
+                !needsPassPhoneGate && (
+                  <div className="sb-table-toast">
+                    {myFinishPos >= 0
+                      ? `Du bist fertig (Platz ${myFinishPos + 1} ✓) · Am Zug: ${nameOf(activeActorId)}`
+                      : `${myRoleMeta ? `${myRoleMeta.shortLabel} · ` : ''}Am Zug: ${nameOf(activeActorId)}`}
+                  </div>
+                )}
+
+              {/* Full-Width Tabletop Hand Fan */}
+              {!isFinished &&
+                state.phase !== 'round_summary' &&
+                viewingPlayerId &&
+                !needsPassPhoneGate &&
+                !privacyVeil && (
+                  <CardHand
+                    cards={myHand}
+                    selectedIds={selectedCardIds}
+                    onToggleSelect={
+                      isMyTurn || Boolean(myTaxReturn)
+                        ? toggleCardSelection
+                        : undefined
+                    }
+                    disabled={saving}
+                    size="md"
+                    variant="table"
+                    allowPrivacyHide={false}
+                    label={`Handkarten von ${nameOf(viewingPlayerId)}`}
+                  />
+                )}
+
+              {privacyVeil && viewingPlayerId && !isFinished && (
+                <div className="sb-table-toast">
+                  Sichtschutz aktiv – tippe oben rechts aufs Auge.
+                </div>
+              )}
             </div>
           </div>
         );

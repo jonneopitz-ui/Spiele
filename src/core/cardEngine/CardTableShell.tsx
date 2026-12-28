@@ -1,14 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Eye,
   EyeOff,
+  Maximize2,
+  Minimize2,
   Monitor,
+  RotateCw,
   Smartphone,
+  Trophy,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { StyledPlayerName } from '../../components/StyledPlayerName';
+import { useDesign } from '../designContext';
 import { getPlayerColor, getPlayerName } from '../stats';
 import type { Match, Player } from '../types';
 import type { TableSeatIdentity } from './types';
@@ -36,6 +42,44 @@ export function saveTableSeat(
   else localStorage.setItem(key, JSON.stringify(seat));
 }
 
+async function enterLandscapeFullscreen(): Promise<void> {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    // Ignore on browsers without Fullscreen API (e.g. iOS Safari)
+  }
+  try {
+    const orient = screen.orientation as unknown as {
+      lock?: (orientation: string) => Promise<void>;
+    };
+    if (orient && typeof orient.lock === 'function') {
+      await orient.lock('landscape');
+    }
+  } catch {
+    // Ignore when orientation lock is unsupported or blocked
+  }
+}
+
+async function exitLandscapeFullscreen(): Promise<void> {
+  try {
+    const orient = screen.orientation as unknown as { unlock?: () => void };
+    if (orient && typeof orient.unlock === 'function') {
+      orient.unlock();
+    }
+  } catch {
+    // Ignore
+  }
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen();
+    }
+  } catch {
+    // Ignore
+  }
+}
+
 interface CardTableShellProps {
   title: string;
   subtitle: string;
@@ -47,6 +91,8 @@ interface CardTableShellProps {
   allowPassPhone?: boolean;
   allowTableMode?: boolean;
   headerActions?: React.ReactNode;
+  /** Optional collapsible scoreboard / standings drawer rendered ONLY when user taps the Trophy HUD button */
+  scoreboardDrawer?: React.ReactNode;
   children: (ctx: {
     seat: TableSeatIdentity;
     privacyVeil: boolean;
@@ -65,9 +111,30 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
   allowPassPhone = true,
   allowTableMode = true,
   headerActions,
+  scoreboardDrawer,
   children,
 }) => {
+  const { designStyle, resolvedTheme } = useDesign();
   const [privacyVeil, setPrivacyVeil] = useState(false);
+  const [showScoreDrawer, setShowScoreDrawer] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
+  );
+  const [dismissedRotateHint, setDismissedRotateHint] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      // Cleanly unlock orientation when leaving the digital table
+      if (document.fullscreenElement) {
+        void exitLandscapeFullscreen();
+      }
+    };
+  }, []);
 
   const nameOf = (pid: string) => getPlayerName(pid, players, match);
   const colorOf = (pid: string, idx = 0) => getPlayerColor(pid, players, idx);
@@ -75,83 +142,115 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
   const chooseSeat = (next: TableSeatIdentity | null) => {
     saveTableSeat(match.id, next);
     setPrivacyVeil(false);
+    setShowScoreDrawer(false);
     onSelectSeat(next);
   };
 
-  // Anti-Spoiler Seat Picker Gate before showing any private hand!
+  const handleToggleLandscape = () => {
+    if (isFullscreen) {
+      void exitLandscapeFullscreen();
+    } else {
+      void enterLandscapeFullscreen();
+    }
+  };
+
+  const handleBack = () => {
+    if (document.fullscreenElement) {
+      void exitLandscapeFullscreen();
+    }
+    onBack();
+  };
+
+  const stageClasses = `sb-table-stage sb-table-theme-${designStyle} sb-table-${resolvedTheme}`;
+
+  // Anti-Spoiler Seat Picker Gate rendered directly over the digital tabletop!
   if (!seat) {
     return (
-      <div className="page-stack">
-        <div className="top-bar">
+      <div className={stageClasses}>
+        <div className="sb-table-felt" aria-hidden="true" />
+
+        <div className="sb-table-hud">
           <button
             type="button"
-            className="icon-btn"
-            onClick={onBack}
+            className="sb-hud-btn"
+            onClick={handleBack}
             aria-label="Zurück"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={17} />
           </button>
-          <div className="top-bar-title">
+          <div className="sb-hud-pill">
             <strong>{title}</strong>
-            <span className="muted-xs">{subtitle}</span>
+            <span>{subtitle}</span>
           </div>
-          <div style={{ width: 40 }} />
+          <button
+            type="button"
+            className="sb-hud-btn"
+            onClick={handleToggleLandscape}
+            aria-label="Querformat / Vollbild umschalten"
+            title="Vollbild & Querformat"
+          >
+            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
         </div>
 
-        <div className="surface-card stack-md">
-          <div className="stack-xs">
-            <h3 className="card-title">Welcher Platz am Tisch bist du?</h3>
-            <p className="muted-xs" style={{ margin: 0 }}>
-              Wähle deinen Namen für den Multi-Handy-Modus (nur du siehst deine Handkarten) – oder spielt gemeinsam an einem Gerät.
-            </p>
-          </div>
+        <div className="sb-seat-gate-scroll">
+          <div className="surface-card sb-seat-gate-card stack-md">
+            <div className="stack-xs">
+              <h3 className="card-title">Platz am Spieltisch wählen</h3>
+              <p className="muted-xs" style={{ margin: 0 }}>
+                Wähle deinen Namen für den Multi-Handy-Modus – alle anderen sitzen dir rund um den Tisch gegenüber.
+              </p>
+            </div>
 
-          <div className="sb-seat-grid">
-            {match.playerIds.map((pid, idx) => (
-              <button
-                key={pid}
-                type="button"
-                className="sb-seat-card"
-                onClick={() => chooseSeat({ kind: 'player', playerId: pid })}
-              >
-                <PlayerAvatarDot
-                  playerId={pid}
-                  players={players}
-                  name={nameOf(pid)}
-                  color={colorOf(pid, idx)}
-                  size={28}
-                />
-                <StyledPlayerName
-                  playerId={pid}
-                  players={players}
-                  name={nameOf(pid)}
-                  as="strong"
-                />
-              </button>
-            ))}
-          </div>
+            <div className="sb-seat-grid">
+              {match.playerIds.map((pid, idx) => (
+                <button
+                  key={pid}
+                  type="button"
+                  className="sb-seat-card"
+                  onClick={() => chooseSeat({ kind: 'player', playerId: pid })}
+                >
+                  <PlayerAvatarDot
+                    playerId={pid}
+                    players={players}
+                    name={nameOf(pid)}
+                    color={colorOf(pid, idx)}
+                    size={26}
+                  />
+                  <StyledPlayerName
+                    playerId={pid}
+                    players={players}
+                    name={nameOf(pid)}
+                    as="strong"
+                  />
+                </button>
+              ))}
+            </div>
 
-          <div className="stack-xs">
-            {allowPassPhone && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-full"
-                onClick={() => chooseSeat({ kind: 'pass_phone' })}
-              >
-                <Smartphone size={16} />
-                <span>Ein Handy (rumgeben mit Sichtschutz)</span>
-              </button>
-            )}
-            {allowTableMode && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-full"
-                onClick={() => chooseSeat({ kind: 'table' })}
-              >
-                <Monitor size={16} />
-                <span>Tisch-Ansicht (nur offener Spieltisch)</span>
-              </button>
-            )}
+            <div className="inline-form">
+              {allowPassPhone && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => chooseSeat({ kind: 'pass_phone' })}
+                >
+                  <Smartphone size={15} />
+                  <span>Ein Handy</span>
+                </button>
+              )}
+              {allowTableMode && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => chooseSeat({ kind: 'table' })}
+                >
+                  <Monitor size={15} />
+                  <span>Tisch-Ansicht</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -163,53 +262,134 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
       ? nameOf(seat.playerId)
       : seat.kind === 'pass_phone'
       ? 'Ein Handy'
-      : 'Tisch-Ansicht';
+      : 'Tisch';
 
   return (
-    <div className="page-stack">
-      <div className="top-bar">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={onBack}
-          aria-label="Zurück"
-        >
-          <ArrowLeft size={20} />
-        </button>
+    <div className={stageClasses}>
+      {/* Atmospheric Tabletop Felt / Wood / Holo Surface */}
+      <div className="sb-table-felt" aria-hidden="true" />
 
-        <div className="top-bar-title">
-          <strong>{title}</strong>
-          <span className="muted-xs">
-            {subtitle} · {seatBadge}
-          </span>
+      {/* Minimal Floating Top HUD Bar */}
+      <div className="sb-table-hud">
+        <div className="row-actions" style={{ gap: 6 }}>
+          <button
+            type="button"
+            className="sb-hud-btn"
+            onClick={handleBack}
+            aria-label="Zurück"
+            title="Spieltisch verlassen"
+          >
+            <ArrowLeft size={17} />
+          </button>
+          <div className="sb-hud-pill">
+            <strong>{title}</strong>
+            <span>
+              {subtitle} · {seatBadge}
+            </span>
+          </div>
         </div>
 
-        <div className="row-actions" style={{ gap: 6 }}>
+        <div className="row-actions" style={{ gap: 5 }}>
           {headerActions}
-          {seat.kind !== 'table' && (
+          {scoreboardDrawer && (
             <button
               type="button"
-              className="icon-btn"
-              onClick={() => setPrivacyVeil((v) => !v)}
-              aria-label="Sichtschutz umschalten"
-              title={privacyVeil ? 'Karten wieder zeigen' : 'Sichtschutz'}
+              className={`sb-hud-btn ${showScoreDrawer ? 'active' : ''}`}
+              onClick={() => setShowScoreDrawer((v) => !v)}
+              aria-label="Punktestand öffnen"
+              title="Punktestand & Verlauf"
             >
-              {privacyVeil ? <EyeOff size={18} /> : <Eye size={18} />}
+              <Trophy size={16} />
             </button>
           )}
           <button
             type="button"
-            className="icon-btn"
+            className={`sb-hud-btn ${isFullscreen ? 'active' : ''}`}
+            onClick={handleToggleLandscape}
+            aria-label="Querformat / Vollbild umschalten"
+            title={isFullscreen ? 'Vollbild verlassen' : 'Vollbild & Querformat'}
+          >
+            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
+          {seat.kind !== 'table' && (
+            <button
+              type="button"
+              className={`sb-hud-btn ${privacyVeil ? 'active' : ''}`}
+              onClick={() => setPrivacyVeil((v) => !v)}
+              aria-label="Sichtschutz umschalten"
+              title={privacyVeil ? 'Karten zeigen' : 'Sichtschutz'}
+            >
+              {privacyVeil ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          )}
+          <button
+            type="button"
+            className="sb-hud-btn"
             onClick={() => chooseSeat(null)}
-            aria-label="Sitzplatz wechseln"
+            aria-label="Platz wechseln"
             title="Sitzplatz / Modus wechseln"
           >
-            <UserCheck size={18} />
+            <UserCheck size={16} />
           </button>
         </div>
       </div>
 
-      {children({ seat, privacyVeil, setPrivacyVeil })}
+      {/* Gentle Portrait-Only Rotate Tip (automatically hidden in Landscape!) */}
+      {!dismissedRotateHint && (
+        <div className="sb-rotate-hint">
+          <RotateCw size={13} />
+          <span>Im Querformat hast du den vollen Spieltisch!</span>
+          <button
+            type="button"
+            className="sb-rotate-action"
+            onClick={handleToggleLandscape}
+          >
+            Drehen
+          </button>
+          <button
+            type="button"
+            className="sb-rotate-close"
+            onClick={() => setDismissedRotateHint(true)}
+            aria-label="Hinweis ausblenden"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Main Immersive Tabletop Workspace */}
+      <div className="sb-table-body">
+        {children({ seat, privacyVeil, setPrivacyVeil })}
+      </div>
+
+      {/* Collapsible On-Demand Scoreboard Overlay (Zero clutter during play!) */}
+      {scoreboardDrawer && showScoreDrawer && (
+        <div
+          className="sb-drawer-backdrop"
+          onClick={() => setShowScoreDrawer(false)}
+        >
+          <div
+            className="surface-card sb-drawer-modal stack-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="section-row-head">
+              <div className="player-ident" style={{ gap: 7 }}>
+                <Trophy size={17} className="gold-icon" />
+                <strong>Punktestand</strong>
+              </div>
+              <button
+                type="button"
+                className="mini-icon-btn"
+                onClick={() => setShowScoreDrawer(false)}
+                aria-label="Schließen"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            {scoreboardDrawer}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
