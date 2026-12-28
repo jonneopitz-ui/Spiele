@@ -813,3 +813,123 @@
   text-align: center;
   max-width: 96%;
 }
+
+/* ==========================================================================
+   REUSABLE TRICK-TAKING ARENA (Phase 4 Wizard + Phase 5 Skat & Doppelkopf)
+   ========================================================================== */
+.sb-trick-empty-pill {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--tbl-turn-glow, #facc15);
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.56));
+  color: #fef9c3;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sb-trick-arena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.sb-trick-cards-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 4px 6px;
+}
+
+.sb-trick-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.sb-trick-slot.from-bottom { animation-name: sbTrickFromBottom; }
+.sb-trick-slot.from-top { animation-name: sbTrickFromTop; }
+.sb-trick-slot.from-left { animation-name: sbTrickFromLeft; }
+.sb-trick-slot.from-right { animation-name: sbTrickFromRight; }
+
+.sb-trick-slot.is-winner .sb-trick-owner-tag {
+  border-color: var(--tbl-turn-glow, #facc15);
+  color: #fef08a;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.sb-trick-card-tilt {
+  transition: transform 0.16s ease;
+}
+
+.sb-trick-owner-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 0.66rem;
+  font-weight: 800;
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-trick-declared-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.34);
+  border: 1px solid rgba(165, 180, 252, 0.65);
+  color: #e0e7ff;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.sb-trick-nullified-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.28);
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+@keyframes sbTrickFromBottom {
+  0% { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.86); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes sbTrickFromTop {
+  0% { opacity: 0; transform: translate3d(0, -28px, 0) scale(0.86); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes sbTrickFromLeft {
+  0% { opacity: 0; transform: translate3d(-34px, 0, 0) scale(0.86); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes sbTrickFromRight {
+  0% { opacity: 0; transform: translate3d(34px, 0, 0) scale(0.86); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-trick-slot {
+    animation: none !important;
+  }
+}

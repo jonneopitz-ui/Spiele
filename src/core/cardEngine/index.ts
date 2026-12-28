@@ -13,6 +13,14 @@ export {
 export { PlayModeSelector } from './PlayModeSelector';
 export { PlayingCard } from './PlayingCard';
 export { TabletopBackdrop } from './TabletopBackdrop';
+export { TrickArena } from './TrickArena';
+export {
+  buildSeatEdgeMap,
+  getClockwiseOrderFrom,
+  getNextClockwisePlayer,
+  type TableEdge,
+  type TrickPlayEntry,
+} from './trickEngine';
 export { secureRandomInt, secureShuffle } from './rng';
 export { getCardShellPalette, type CardShellPalette } from './themePalette';
 export type {

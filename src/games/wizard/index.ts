@@ -18,6 +18,7 @@ export const wizardModule: GameModule<WizardConfig, WizardRoundData> = {
   minPlayers: 3,
   maxPlayers: 6,
   defaultConfig: () => ({
+    playMode: 'scoring',
     edition: 'basic',
     specialCards: [...ALL_WIZARD_SPECIAL_IDS],
     forbidEqualBids: true,
@@ -25,13 +26,14 @@ export const wizardModule: GameModule<WizardConfig, WizardRoundData> = {
     variant: 'standard',
   }),
   getMatchSubtitle: (config) => {
+    const dig = config.playMode === 'digital' ? 'Digital · ' : '';
     const ed =
       config.edition === 'anniversary'
         ? `Jubiläum (${config.specialCards.length})`
         : 'Grundspiel';
     const rule = config.forbidEqualBids ? '≠ Stiche' : 'Frei';
     const mode = config.variant === 'maximus' ? ' · Maximus' : '';
-    return `${ed} · ${rule}${mode}`;
+    return `${dig}${ed} · ${rule}${mode}`;
   },
   SetupForm: WizardSetupForm,
   MatchView: WizardMatchView,

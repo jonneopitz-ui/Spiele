@@ -20,6 +20,7 @@ import {
 import { CozyOnlyAvatar, PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { StyledPlayerName } from '../../components/StyledPlayerName';
 import { createId } from '../../core/db';
+import { WizardDigitalMatchView } from './WizardDigitalMatchView';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, MatchViewProps, RoundRecord } from '../../core/types';
 import {
@@ -43,6 +44,15 @@ import type {
 type RoundEntryPhase = 'idle' | 'bidding' | 'tricks';
 
 export const WizardMatchView: React.FC<
+  MatchViewProps<WizardConfig, WizardRoundData>
+> = (props) => {
+  if (props.match.config.playMode === 'digital') {
+    return <WizardDigitalMatchView {...props} />;
+  }
+  return <WizardScoringMatchView {...props} />;
+};
+
+const WizardScoringMatchView: React.FC<
   MatchViewProps<WizardConfig, WizardRoundData>
 > = ({
   match,

@@ -7,6 +7,7 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
+import { PlayModeSelector } from '../../core/cardEngine';
 import type { SetupFormProps } from '../../core/types';
 import {
   ALL_WIZARD_SPECIAL_IDS,
@@ -33,6 +34,13 @@ export const WizardSetupForm: React.FC<SetupFormProps<WizardConfig>> = ({
 
   return (
     <div className="stack-md">
+      <PlayModeSelector
+        value={config.playMode ?? 'scoring'}
+        onChange={(nextMode) => onChange({ ...config, playMode: nextMode })}
+        scoringDescription="Mit echten Wizard-Karten spielen – die App führt den Wahrheitsblock & alle Statistiken."
+        digitalDescription="Komplett digital am Spieltisch inkl. Stich-Engine, Bedienzwang & allen 9 Sonderkarten."
+      />
+
       {/* 1. Edition: Grundspiel vs Jubiläumsausgabe */}
       <div className="field-group">
         <label className="field-label">Ausgabe</label>
