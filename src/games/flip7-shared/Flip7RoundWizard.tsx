@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   Edit3,
+  Gift,
   Keyboard,
   LayoutGrid,
   Sparkles,
@@ -22,6 +23,7 @@ import {
   calculateFullRound,
   calculatePlayerOwnScore,
   createEmptyPlayerInput,
+  isFlipmas,
   isPlayerFlip7,
   isVengeanceHard,
 } from './scoring';
@@ -55,6 +57,7 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
   const config = match.config;
   const isVengeance = config.edition === 'vengeance';
   const isHard = isVengeanceHard(config);
+  const isChristmas = isFlipmas(config);
 
   const [inputs, setInputs] = useState<Record<string, Flip7PlayerRoundInput>>(() => {
     const map: Record<string, Flip7PlayerRoundInput> = {};
@@ -143,6 +146,32 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
     });
   };
 
+  /** Flipmas Geschenkpapier: add one wrapped duplicate of an already-held number card (1..12) */
+  const addFlipmasWrappedCopy = (num: number) => {
+    if (!isChristmas || currentInput.isBust || num <= 0) return;
+    updateCurrent((prev) => {
+      if (prev.numberCards.length >= 7) return prev;
+      const existingCount = prev.numberCards.filter((c) => c === num).length;
+      // Max 4 copies (1 original + up to 3 Geschenkpapier cards in the deck) and never more than exist in deck
+      if (existingCount === 0 || existingCount >= Math.min(4, num)) return prev;
+      return {
+        ...prev,
+        numberCards: [...prev.numberCards, num].sort((a, b) => a - b),
+      };
+    });
+  };
+
+  const removeOneNumberCopy = (num: number) => {
+    if (currentInput.isBust) return;
+    updateCurrent((prev) => {
+      const idx = prev.numberCards.indexOf(num);
+      if (idx < 0) return prev;
+      const next = [...prev.numberCards];
+      next.splice(idx, 1);
+      return { ...prev, numberCards: next };
+    });
+  };
+
   const toggleModifierCard = (val: number) => {
     // In Classic & Vengeance Normal, modifiers are locked when busted
     if (currentInput.isBust && !isHard) return;
@@ -166,6 +195,7 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
           hasMultiplier: false,
           // Keep negative penalty cards in Vengeance Hard!
           modifierCards: isHard ? prev.modifierCards : [],
+          hasGiftCard: false,
           directIsFlip7: false,
           directBasePoints: isHard ? Math.min(0, prev.directBasePoints) : 0,
         };
@@ -446,7 +476,7 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                       type="button"
                       disabled={disabled}
                       className={`num-card-btn ${count > 0 ? 'selected' : ''} ${
-                        count === 2 ? 'lucky-double' : ''
+                        count >= 2 ? 'lucky-double' : ''
                       } ${isVengeance && num === 0 && count > 0 ? 'zero-warn' : ''}`}
                       onClick={() => toggleNumberCard(num)}
                     >
@@ -456,6 +486,12 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                           {count === 2 ? '2× Lucky!' : count === 1 ? '1× (+1)' : 'Lucky'}
                         </span>
                       )}
+                      {isChristmas && count >= 2 && (
+                        <span className="num-card-sub">🎁 {count}×</span>
+                      )}
+                      {isChristmas && num === 0 && count === 0 && (
+                        <span className="num-card-sub">Tausch</span>
+                      )}
                       {isVengeance && num === 0 && (
                         <span className="num-card-sub">Null</span>
                       )}
@@ -463,6 +499,50 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                   );
                 })}
               </div>
+
+              {/* 12 Days of Flipmas: Geschenkpapier quick-duplicate pills for held numbers */}
+              {isChristmas &&
+                !currentInput.isBust &&
+                currentInput.numberCards.some((n) => n >= 2) && (
+                  <div className="stack-xs" style={{ marginTop: 8 }}>
+                    <span className="muted-xs">
+                      <Gift size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                      Geschenkpapier – verpackte Zahl doppelt zählen:
+                    </span>
+                    <div className="chip-row">
+                      {Array.from(
+                        new Set(currentInput.numberCards.filter((n) => n >= 2))
+                      ).map((num) => {
+                        const cnt = countOfCard(num);
+                        const canAddMore =
+                          currentInput.numberCards.length < 7 &&
+                          cnt < Math.min(4, num);
+                        return (
+                          <span key={num} className="row-actions" style={{ gap: 4 }}>
+                            <button
+                              type="button"
+                              className="pill-btn"
+                              disabled={!canAddMore}
+                              onClick={() => addFlipmasWrappedCopy(num)}
+                            >
+                              +🎁 {num} ({cnt}×)
+                            </button>
+                            {cnt > 1 && (
+                              <button
+                                type="button"
+                                className="mini-icon-btn"
+                                onClick={() => removeOneNumberCopy(num)}
+                                aria-label={`Eine ${num} entfernen`}
+                              >
+                                <X size={12} />
+                              </button>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
               {isVengeance && hasZeroCard && !currentInput.isBust && (
                 <div className={`inline-hint ${currentFlip7 ? 'hint-success' : 'hint-warn'}`}>
@@ -522,6 +602,29 @@ export const Flip7RoundWizard: React.FC<Flip7RoundWizardProps> = ({
                   );
                 })}
               </div>
+
+              {/* 12 Days of Flipmas: Geschenkkarte (+10 extra, NOT doubled by x2!) */}
+              {isChristmas && !currentInput.isBust && (
+                <button
+                  type="button"
+                  className={`toggle-row-btn ${
+                    currentInput.hasGiftCard ? 'selected' : ''
+                  }`}
+                  style={{ marginTop: 8 }}
+                  onClick={() =>
+                    updateCurrent((p) => ({
+                      ...p,
+                      hasGiftCard: !p.hasGiftCard,
+                    }))
+                  }
+                >
+                  <Gift size={17} />
+                  <span>Geschenkkarte (+10 extra · nicht ×2)</span>
+                  <span className="toggle-check">
+                    {currentInput.hasGiftCard ? '+10' : 'Aus'}
+                  </span>
+                </button>
+              )}
             </div>
           </>
         ) : (

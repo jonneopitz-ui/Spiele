@@ -22,6 +22,7 @@ export function createEmptyPlayerInput(playerId: string): Flip7PlayerRoundInput 
     numberCards: [],
     hasMultiplier: false,
     modifierCards: [],
+    hasGiftCard: false,
     directBasePoints: 0,
     directIsFlip7: false,
     flip7Choice: 'self',
@@ -31,6 +32,10 @@ export function createEmptyPlayerInput(playerId: string): Flip7PlayerRoundInput 
 
 export function isVengeanceHard(config: Flip7Config): boolean {
   return config.edition === 'vengeance' && config.difficulty === 'hard';
+}
+
+export function isFlipmas(config: Flip7Config): boolean {
+  return config.edition === 'classic' && config.variant === 'flipmas';
 }
 
 export function isPlayerFlip7(input: Flip7PlayerRoundInput): boolean {
@@ -118,8 +123,10 @@ export function calculatePlayerOwnScore(
     const numSum = sum(input.numberCards);
     const afterMult = input.hasMultiplier ? numSum * 2 : numSum;
     const modSum = sum(input.modifierCards);
+    // Flipmas rule: Geschenkkarte gives +10 extra points and is NOT doubled by x2!
+    const giftBonus = isFlipmas(config) && input.hasGiftCard ? 10 : 0;
     const f7Bonus = flip7 ? 15 : 0;
-    const ownPoints = Math.max(0, afterMult + modSum + f7Bonus);
+    const ownPoints = Math.max(0, afterMult + modSum + giftBonus + f7Bonus);
 
     const parts: string[] = [];
     if (input.hasMultiplier) {
@@ -128,6 +135,7 @@ export function calculatePlayerOwnScore(
       parts.push(`${numSum}`);
     }
     if (modSum > 0) parts.push(`+ ${modSum}`);
+    if (giftBonus > 0) parts.push(`+ 10 (Geschenkkarte)`);
     if (f7Bonus > 0) parts.push(`+ 15 (Flip 7)`);
 
     return {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Shield } from 'lucide-react';
+import { Flame, Gift, Shield, Sparkles } from 'lucide-react';
 import type { SetupFormProps } from '../../core/types';
 import type { Flip7Config } from './types';
 
@@ -10,9 +10,45 @@ export const Flip7SetupForm: React.FC<SetupFormProps<Flip7Config>> = ({
   onChange,
 }) => {
   const isVengeance = config.edition === 'vengeance';
+  const classicVariant = config.variant ?? 'classic';
 
   return (
     <div className="stack-md">
+      {!isVengeance && (
+        <div className="field-group">
+          <label className="field-label">Edition</label>
+          <div className="mode-cards-grid">
+            <button
+              type="button"
+              className={`mode-choice-card ${classicVariant === 'classic' ? 'selected' : ''}`}
+              onClick={() => onChange({ ...config, variant: 'classic' })}
+            >
+              <div className="mode-choice-head">
+                <Sparkles size={17} />
+                <strong>Klassisch</strong>
+              </div>
+              <p className="muted-xs">
+                Zahlenkarten 0–12, ×2, Bonuskarten +2 bis +10 &amp; +15 bei Flip 7.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              className={`mode-choice-card ${classicVariant === 'flipmas' ? 'selected' : ''}`}
+              onClick={() => onChange({ ...config, variant: 'flipmas' })}
+            >
+              <div className="mode-choice-head">
+                <Gift size={17} />
+                <strong>12 Days of Flipmas</strong>
+              </div>
+              <p className="muted-xs">
+                Weihnachtsedition: Geschenkpapier (doppelte Zahlen erlaubt!), Geschenkkarte (+10, nicht verdoppelt) &amp; Null-Tausch.
+              </p>
+            </button>
+          </div>
+        </div>
+      )}
+
       {isVengeance && (
         <div className="field-group">
           <label className="field-label">Schwierigkeitsmodus</label>

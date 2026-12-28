@@ -1,0 +1,150 @@
+/* ==========================================================================
+   WIZARD MODULE STYLES (Grundspiel & Jubiläumsausgabe)
+   ========================================================================== */
+
+.wiz-special-box {
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1.5px dashed var(--primary, #6366f1);
+  background: color-mix(in srgb, var(--primary, #6366f1) 8%, var(--surface-elevated, transparent));
+}
+
+.wiz-btn-lit {
+  border-color: var(--primary, #6366f1) !important;
+  color: var(--primary, #6366f1) !important;
+}
+
+.wiz-ref-row {
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  font-size: 0.8rem;
+}
+
+.wiz-trump-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.wiz-trump-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.32));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.wiz-bid-row,
+.wiz-trick-row {
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+}
+
+.wiz-hidden-bid-box {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  border: 1.5px dashed var(--primary, #6366f1);
+}
+
+.wiz-num-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.wiz-num-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface, #1e293b);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wiz-num-btn.selected {
+  background: var(--primary, #6366f1);
+  border-color: var(--primary, #6366f1);
+  color: var(--primary-fg, #ffffff);
+}
+
+.wiz-num-btn.forbidden {
+  opacity: 0.42;
+  border-color: rgba(239, 68, 68, 0.65);
+  color: #ef4444;
+  cursor: not-allowed;
+}
+
+.wiz-stepper-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wiz-trick-val {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 1rem;
+}
+
+.wiz-cell {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.wiz-cell-delta {
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.wiz-awards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.wiz-award-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border, rgba(148, 163, 184, 0.22));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.wiz-award-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wiz-award-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.wiz-award-val {
+  font-size: 0.82rem;
+  color: var(--gold, #f59e0b);
+}

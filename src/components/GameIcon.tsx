@@ -10,6 +10,7 @@ export type KnownGameIconKey =
   | 'werwolf'
   | 'codenames'
   | 'activity'
+  | 'wizard'
   | 'generic';
 
 interface GameIconProps {
@@ -47,6 +48,9 @@ export function resolveGameIconKey(gameId: string, gameName?: string): KnownGame
   if (norm.includes('activity') || norm.includes('aktivity')) {
     return 'activity';
   }
+  if (norm.includes('wizard')) {
+    return 'wizard';
+  }
   return 'generic';
 }
 
@@ -62,6 +66,7 @@ export const GAME_ICON_SHOWCASE: readonly {
   { id: 'werwolf', label: 'Werwolf' },
   { id: 'codenames', label: 'Codenames' },
   { id: 'activity', label: 'Activity' },
+  { id: 'wizard', label: 'Wizard' },
 ];
 
 export const GameIcon: React.FC<GameIconProps> = ({
@@ -977,6 +982,115 @@ export const GameIcon: React.FC<GameIconProps> = ({
           />
           <polygon points="31.2,37.2 33.3,37.2 32.25,39.5" fill={outlineStroke} />
         </g>
+      </svg>
+    );
+  }
+
+  if (key === 'wizard') {
+    const bgFill = isCozy
+      ? isDark
+        ? '#2d2240'
+        : '#eef2ff'
+      : isSteampunk
+      ? isDark
+        ? '#251a13'
+        : '#f6f1e4'
+      : isCyberpunk
+      ? isDark
+        ? '#0d132c'
+        : '#ecfeff'
+      : isDark
+      ? '#171b3a'
+      : '#eef2ff';
+    const hatFill = isCozy
+      ? '#6b5ca5'
+      : isSteampunk
+      ? isDark
+        ? '#5b3921'
+        : '#2b3b5c'
+      : isCyberpunk
+      ? isDark
+        ? '#1e1b4b'
+        : '#0f172a'
+      : '#4f46e5';
+    const hatBand = isCyberpunk
+      ? '#ec4899'
+      : isSteampunk
+      ? '#e6ad4e'
+      : isCozy
+      ? '#f7da7c'
+      : '#f59e0b';
+    const ringStroke = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#d99b43'
+        : '#c59b3e'
+      : isCozy
+      ? outlineStroke
+      : '#6366f1';
+    const starFill = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk && !isDark
+      ? '#38bdf8'
+      : '#fde047';
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`game-icon-svg ${className}`.trim()}
+        aria-hidden="true"
+      >
+        {isIllustrated && (
+          <circle
+            cx="25"
+            cy="26"
+            r="19"
+            fill={shadowFill}
+            opacity={isCyberpunk ? 0.3 : isDark ? 0.55 : 0.7}
+          />
+        )}
+        <circle
+          cx="24"
+          cy="24"
+          r="19"
+          fill={bgFill}
+          stroke={ringStroke}
+          strokeWidth={strokeW}
+        />
+        {/* 4 Element Suit Gems around the hat (Red, Yellow, Green, Blue) */}
+        <circle cx="12.5" cy="18.5" r="2.1" fill="#ef4444" />
+        <circle cx="35.5" cy="18.5" r="2.1" fill="#eab308" />
+        <circle cx="14.5" cy="36.5" r="2.1" fill="#10b981" />
+        <circle cx="33.5" cy="36.5" r="2.1" fill="#3b82f6" />
+        {/* Pointed Wizard Hat */}
+        <path
+          d="M11 32 C15 28.5 33 28.5 37 32 C33.5 34.8 14.5 34.8 11 32 Z"
+          fill={hatFill}
+          stroke={isIllustrated ? outlineStroke : '#312e81'}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M16 30.2 L23.5 9.5 L31.5 30.2 Z"
+          fill={hatFill}
+          stroke={isIllustrated ? outlineStroke : '#312e81'}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        {/* Golden / Neon Hat Band */}
+        <path
+          d="M16.9 27.6 Q24 25.5 30.6 27.6 L31.2 29.8 Q24 28 16.3 29.8 Z"
+          fill={hatBand}
+        />
+        {/* Magic Spark Star on Hat */}
+        <path
+          d="M23.8 16.5 L24.7 19.2 L27.4 20 L24.7 20.8 L23.8 23.5 L22.9 20.8 L20.2 20 L22.9 19.2 Z"
+          fill={starFill}
+        />
       </svg>
     );
   }

@@ -1,10 +1,13 @@
 export type Flip7Edition = 'classic' | 'vengeance';
+export type Flip7ClassicVariant = 'classic' | 'flipmas';
 export type VengeanceDifficulty = 'normal' | 'hard';
 export type Flip7EntryMode = 'cards' | 'direct';
 export type Flip7Choice = 'self' | 'attack';
 
 export interface Flip7Config {
   edition: Flip7Edition;
+  /** Classic sub-variant: standard Flip 7 or 12 Days of Flipmas (Christmas edition) */
+  variant?: Flip7ClassicVariant;
   difficulty: VengeanceDifficulty;
   targetScore: number;
 }
@@ -17,8 +20,10 @@ export interface Flip7PlayerRoundInput {
   numberCards: number[];
   /** true = x2 in classic, true = ÷2 (floor) in vengeance */
   hasMultiplier: boolean;
-  /** +2..+10 in classic; -2..-10 in vengeance */
+  /** +2..+10 in classic/flipmas; -2..-10 in vengeance */
   modifierCards: number[];
+  /** Flipmas: received Geschenkkarte (+10 extra points, NOT doubled by x2) */
+  hasGiftCard?: boolean;
   /** Direct entry base score (excluding Flip 7 +15 bonus if directIsFlip7 is toggled) */
   directBasePoints: number;
   directIsFlip7: boolean;

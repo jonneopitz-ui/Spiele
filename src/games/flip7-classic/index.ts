@@ -11,19 +11,23 @@ export const flip7ClassicModule: GameModule<Flip7Config, Flip7RoundData> = {
   id: 'flip7-classic',
   name: 'Flip 7',
   shortName: 'Flip 7',
-  subtitle: 'Basisspiel (0–12, ×2, +2 bis +10)',
+  subtitle: 'Basisspiel & 12 Days of Flipmas (0–12, ×2, Bonus)',
   description:
-    'Zahlenkarten 0–12, Verdoppler ×2, Bonuskarten und +15 Punkte bei 7 verschiedenen Zahlen.',
+    'Klassisches Flip 7 und die Weihnachtsedition „12 Days of Flipmas“ mit Geschenkpapier & Geschenkkarte (+10).',
   accentColor: '#0ea5e9',
   badge: 'Basis',
   minPlayers: 2,
   maxPlayers: 18,
   defaultConfig: () => ({
     edition: 'classic',
+    variant: 'classic',
     difficulty: 'normal',
     targetScore: 200,
   }),
-  getMatchSubtitle: (config) => `Ziel ${config.targetScore} Pkt.`,
+  getMatchSubtitle: (config) =>
+    config.variant === 'flipmas'
+      ? `12 Days of Flipmas · Ziel ${config.targetScore} Pkt.`
+      : `Ziel ${config.targetScore} Pkt.`,
   SetupForm: Flip7SetupForm,
   MatchView: Flip7MatchView,
   statColumns: FLIP7_CLASSIC_STAT_COLUMNS,
