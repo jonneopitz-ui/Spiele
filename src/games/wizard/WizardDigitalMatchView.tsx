@@ -354,7 +354,7 @@ export const WizardDigitalMatchView: React.FC<
 
         const isMyBidTurn =
           state.phase === 'bidding' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           !state.bidSubmittedIds.includes(viewingPlayerId) &&
           (config.hiddenBids || state.activePlayerId === viewingPlayerId) &&
           !needsPassPhoneGate;
@@ -373,7 +373,7 @@ export const WizardDigitalMatchView: React.FC<
 
         const isMyJongleurTurn =
           state.phase === 'jongleur_pass' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           !state.jongleurPicks[viewingPlayerId] &&
           !needsPassPhoneGate;
 
