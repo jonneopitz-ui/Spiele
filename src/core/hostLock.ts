@@ -12,6 +12,11 @@ export function isMatchHost(
  * Notice: In normal player mode (`adminModeActive === false`), even the Super-Admin respects
  * another host's write-protection until they explicitly unlock Admin Mode with their password.
  */
+export function isDigitalPlayMatch(match: Match): boolean {
+  const cfg = match.config as { playMode?: string } | undefined;
+  return cfg?.playMode === 'digital';
+}
+
 export function isMatchReadOnly(
   match: Match,
   currentUid: string | null,
@@ -19,6 +24,8 @@ export function isMatchReadOnly(
   isCloudWorkspace: boolean
 ): boolean {
   if (!isCloudWorkspace) return false;
+  // Digital multi-phone card games always let players play their own turns
+  if (isDigitalPlayMatch(match)) return false;
   if (!match.writeProtected) return false;
   if (adminModeActive) return false;
   if (isMatchHost(match, currentUid)) return false;
@@ -55,5 +62,8 @@ export function canDeleteMatch(
   adminModeActive: boolean,
   isCloudWorkspace: boolean
 ): boolean {
-  return !isMatchReadOnly(match, currentUid, adminModeActive, isCloudWorkspace);
+  if (!isCloudWorkspace) return true;
+  if (!match.writeProtected) return true;
+  if (adminModeActive) return true;
+  return isMatchHost(match, currentUid);
 }

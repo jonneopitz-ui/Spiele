@@ -1,0 +1,137 @@
+/* ==========================================================================
+   SHARED PLAYING CARD ENGINE & TABLE SHELL (Phase 2 — All 4 Themes x Light/Dark)
+   ========================================================================== */
+
+.sb-playing-card {
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  line-height: 0;
+  flex-shrink: 0;
+  user-select: none;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.sb-playing-card-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+}
+
+/* Responsive Card Sizes */
+.sb-card-xs { width: 46px; }
+.sb-card-sm { width: 64px; }
+.sb-card-md { width: 82px; }
+.sb-card-lg { width: 104px; }
+
+@media (min-width: 520px) {
+  .sb-card-sm { width: 72px; }
+  .sb-card-md { width: 92px; }
+  .sb-card-lg { width: 116px; }
+}
+
+.sb-playing-card.is-interactive {
+  cursor: pointer;
+}
+
+.sb-playing-card.is-interactive:active {
+  transform: scale(0.96);
+}
+
+.sb-playing-card.is-disabled {
+  opacity: 0.48;
+  filter: grayscale(0.35);
+  cursor: not-allowed;
+}
+
+.sb-playing-card.is-selected .sb-playing-card-svg {
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42));
+}
+
+.sb-playing-card.is-highlighted .sb-playing-card-svg {
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.6));
+}
+
+/* Theme-specific card sheen & glow */
+.sb-card-theme-cozy .sb-playing-card-svg {
+  filter: drop-shadow(0 3px 0 rgba(88, 43, 39, 0.28));
+}
+
+.sb-card-theme-steampunk .sb-playing-card-svg {
+  filter: drop-shadow(0 5px 10px rgba(20, 11, 5, 0.46));
+}
+
+.sb-card-theme-cyberpunk.is-selected .sb-playing-card-svg,
+.sb-card-theme-cyberpunk.is-highlighted .sb-playing-card-svg {
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.65));
+}
+
+/* ---- Interactive Hand Fan ---- */
+.sb-hand-shell {
+  padding: 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border, rgba(148, 163, 184, 0.22));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+}
+
+.sb-hand-fan-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 20px 10px 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sb-hand-fan-row {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 100%;
+}
+
+.sb-hand-fan-slot {
+  position: relative;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), margin 0.18s ease;
+  transform-origin: bottom center;
+}
+
+.sb-showcase-backs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+/* ---- Multi-Handy Seat Picker Grid ---- */
+.sb-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 8px;
+}
+
+.sb-seat-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.08));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.sb-seat-card:hover {
+  border-color: var(--primary, #0ea5e9);
+}
+
+.sb-seat-card:active {
+  transform: scale(0.97);
+}

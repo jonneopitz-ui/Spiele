@@ -26,6 +26,7 @@ import {
 import type { CloudSyncStatus, SavedGroupEntry } from '../core/sync';
 import { TOFU_DESIGNS, type TofuDesignId } from '../core/tofuShop';
 import type { Player, ThemePreference } from '../core/types';
+import { CardDeckShowcase } from '../core/cardEngine';
 import { CloudSyncCard } from './CloudSyncCard';
 import { CozyAvatar } from './CozyAvatar';
 import { GAME_ICON_SHOWCASE, GameIcon } from './GameIcon';
@@ -614,6 +615,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       </div>
 
+      {/* Shared Playing Card Designs Preview (Phase 2) */}
+      <CardDeckShowcase />
+
       {/* Black-Forest-Tofu-Shop */}
       <TofuShopCard
         players={players}
@@ -733,7 +737,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.1.0 · 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
+          Spieleblock v2.2.0 · Karten- &amp; Tisch-Engine (5 Decks inkl. Deutsches Blatt), 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
         </p>
       </div>
     </div>
