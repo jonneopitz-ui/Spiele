@@ -87,6 +87,11 @@ export const Flip7DigitalMatchView: React.FC<
     : flipmas
     ? 'Flipmas'
     : 'Flip 7';
+  const tableTheme = isVengeance
+    ? 'flip7-vengeance'
+    : flipmas
+    ? 'flip7-flipmas'
+    : 'flip7-classic';
 
   const initRef = useRef(false);
   useEffect(() => {
@@ -264,6 +269,7 @@ export const Flip7DigitalMatchView: React.FC<
   return (
     <CardTableShell
       title={editionTitle}
+      tableTheme={tableTheme}
       subtitle={
         state
           ? `Rd. ${state.roundNumber} · Ziel ${config.targetScore}`
@@ -709,116 +715,120 @@ export const Flip7DigitalMatchView: React.FC<
                 </div>
               )}
 
-              {/* 4. Interactive 3D Digital Draw Deck & 3D Flip Reveal right on the Felt! */}
+              {/* 4. Interactive 3D Digital Draw Deck, 3D Flip Reveal & Side-Docked Controls */}
               {!isFinished && state.phase === 'playing' && !pendingAction && (
                 <div className="f7d-felt-deck-center">
-                  <div className="f7d-deck-arena">
-                    {/* Stacked Digital Draw Pile */}
-                    <button
-                      type="button"
-                      className={`f7d-deck-stack-btn ${
-                        turnCanControl ? 'is-can-draw' : ''
-                      } ${deckPulling ? 'is-pulling' : ''}`}
-                      disabled={!turnCanControl || saving}
-                      onClick={() => {
-                        if (!turnCanControl || saving) return;
-                        triggerHit(state);
-                      }}
-                      aria-label={
-                        turnCanControl
-                          ? 'Karte vom Stapel ziehen'
-                          : `Nachziehstapel (${state.drawPile.length} Karten)`
-                      }
-                    >
-                      {state.drawPile.length > 2 && (
-                        <span className="f7d-deck-layer layer-3" aria-hidden="true">
-                          <PlayingCard card={deckBackCard} faceDown size="sm" />
-                        </span>
-                      )}
-                      {state.drawPile.length > 1 && (
-                        <span className="f7d-deck-layer layer-2" aria-hidden="true">
-                          <PlayingCard card={deckBackCard} faceDown size="sm" />
-                        </span>
-                      )}
-                      <span className="f7d-deck-top">
-                        <PlayingCard card={deckBackCard} faceDown size="sm" />
-                      </span>
-                      <span className="f7d-deck-count-badge mono">
-                        {state.drawPile.length}
-                      </span>
-                    </button>
-
-                    {/* 3D Flip Reveal Card */}
-                    {state.lastDrawnCard ? (
-                      <div
-                        key={`${state.roundNumber}-${state.drawPile.length}-${state.discardPile.length}-${state.lastDrawnCard.id}`}
-                        className="f7d-flip-reveal-wrap"
+                  <div className="f7d-deck-row">
+                    <div className="f7d-deck-arena">
+                      {/* Stacked Digital Draw Pile */}
+                      <button
+                        type="button"
+                        className={`f7d-deck-stack-btn ${
+                          turnCanControl ? 'is-can-draw' : ''
+                        } ${deckPulling ? 'is-pulling' : ''}`}
+                        disabled={!turnCanControl || saving}
+                        onClick={() => {
+                          if (!turnCanControl || saving) return;
+                          triggerHit(state);
+                        }}
+                        aria-label={
+                          turnCanControl
+                            ? 'Karte vom Stapel ziehen'
+                            : `Nachziehstapel (${state.drawPile.length} Karten)`
+                        }
                       >
-                        <div className="f7d-flip-card-3d">
-                          <div className="f7d-flip-face f7d-flip-front">
-                            <PlayingCard
-                              card={state.lastDrawnCard}
-                              size="sm"
-                              highlighted
-                            />
-                          </div>
-                          <div
-                            className="f7d-flip-face f7d-flip-back"
-                            aria-hidden="true"
-                          >
-                            <PlayingCard
-                              card={deckBackCard}
-                              faceDown
-                              size="sm"
-                            />
+                        {state.drawPile.length > 2 && (
+                          <span className="f7d-deck-layer layer-3" aria-hidden="true">
+                            <PlayingCard card={deckBackCard} faceDown size="sm" />
+                          </span>
+                        )}
+                        {state.drawPile.length > 1 && (
+                          <span className="f7d-deck-layer layer-2" aria-hidden="true">
+                            <PlayingCard card={deckBackCard} faceDown size="sm" />
+                          </span>
+                        )}
+                        <span className="f7d-deck-top">
+                          <PlayingCard card={deckBackCard} faceDown size="sm" />
+                        </span>
+                        <span className="f7d-deck-count-badge mono">
+                          {state.drawPile.length}
+                        </span>
+                      </button>
+
+                      {/* 3D Flip Reveal Card */}
+                      {state.lastDrawnCard ? (
+                        <div
+                          key={`${state.roundNumber}-${state.drawPile.length}-${state.discardPile.length}-${state.lastDrawnCard.id}`}
+                          className="f7d-flip-reveal-wrap"
+                        >
+                          <div className="f7d-flip-card-3d">
+                            <div className="f7d-flip-face f7d-flip-front">
+                              <PlayingCard
+                                card={state.lastDrawnCard}
+                                size="sm"
+                                highlighted
+                              />
+                            </div>
+                            <div
+                              className="f7d-flip-face f7d-flip-back"
+                              aria-hidden="true"
+                            >
+                              <PlayingCard
+                                card={deckBackCard}
+                                faceDown
+                                size="sm"
+                              />
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="f7d-reveal-placeholder">
-                        <Sparkles size={16} />
-                      </div>
-                    )}
+                      ) : (
+                        <div className="f7d-reveal-placeholder">
+                          <Sparkles size={16} />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Side-by-Side Hit / Stay Controls (zero vertical overlap with bottom hand dock!) */}
+                    <div className="f7d-side-controls">
+                      {turnCanControl ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm f7d-ctrl-btn"
+                            disabled={saving}
+                            onClick={() => triggerHit(state)}
+                          >
+                            <Play size={15} />
+                            <span>Noch eine!</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm f7d-ctrl-btn"
+                            disabled={saving}
+                            onClick={() => {
+                              const next = applyDigitalStay(
+                                state,
+                                match.playerIds,
+                                config,
+                                nameOf
+                              );
+                              void commitDigitalState(next);
+                            }}
+                          >
+                            <Hand size={15} />
+                            <span>Stopp</span>
+                          </button>
+                        </>
+                      ) : (
+                        <div className="sb-table-toast">
+                          Am Zug: <strong>{nameOf(activeTurnPlayerId)}</strong>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {state.eventLog[0] && (
                     <div className="sb-table-toast">{state.eventLog[0]}</div>
-                  )}
-
-                  {/* Crisp Hit / Stay Controls right below the Deck! */}
-                  {turnCanControl ? (
-                    <div className="f7d-felt-controls">
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={saving}
-                        onClick={() => triggerHit(state)}
-                      >
-                        <Play size={15} />
-                        <span>Noch eine!</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={saving}
-                        onClick={() => {
-                          const next = applyDigitalStay(
-                            state,
-                            match.playerIds,
-                            config,
-                            nameOf
-                          );
-                          void commitDigitalState(next);
-                        }}
-                      >
-                        <Hand size={15} />
-                        <span>Stopp</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="sb-table-toast">
-                      Am Zug: <strong>{nameOf(activeTurnPlayerId)}</strong>
-                    </div>
                   )}
                 </div>
               )}

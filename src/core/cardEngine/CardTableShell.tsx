@@ -17,7 +17,8 @@ import { StyledPlayerName } from '../../components/StyledPlayerName';
 import { useDesign } from '../designContext';
 import { getPlayerColor, getPlayerName } from '../stats';
 import type { Match, Player } from '../types';
-import type { TableSeatIdentity } from './types';
+import { TabletopBackdrop } from './TabletopBackdrop';
+import type { TableSeatIdentity, TableThemeId } from './types';
 
 const SEAT_STORAGE_PREFIX = 'spieleblock_card_seat_v1_';
 
@@ -83,6 +84,8 @@ async function exitLandscapeFullscreen(): Promise<void> {
 interface CardTableShellProps {
   title: string;
   subtitle: string;
+  /** Game-specific tabletop atmosphere & center emblem */
+  tableTheme?: TableThemeId;
   match: Match;
   players: Player[];
   seat: TableSeatIdentity | null;
@@ -103,6 +106,7 @@ interface CardTableShellProps {
 export const CardTableShell: React.FC<CardTableShellProps> = ({
   title,
   subtitle,
+  tableTheme = 'flip7-classic',
   match,
   players,
   seat,
@@ -161,13 +165,18 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
     onBack();
   };
 
-  const stageClasses = `sb-table-stage sb-table-theme-${designStyle} sb-table-${resolvedTheme}`;
+  const stageClasses = `sb-table-stage sb-table-theme-${designStyle} sb-table-${resolvedTheme} sb-game-${tableTheme}`;
 
   // Anti-Spoiler Seat Picker Gate rendered directly over the digital tabletop!
   if (!seat) {
     return (
       <div className={stageClasses}>
         <div className="sb-table-felt" aria-hidden="true" />
+        <TabletopBackdrop
+          designStyle={designStyle}
+          resolvedTheme={resolvedTheme}
+          tableTheme={tableTheme}
+        />
 
         <div className="sb-table-hud">
           <button
@@ -266,8 +275,13 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
 
   return (
     <div className={stageClasses}>
-      {/* Atmospheric Tabletop Felt / Wood / Holo Surface */}
+      {/* Atmospheric Tabletop Felt / Wood / Holo Surface + Ornate Game & Theme Emblems */}
       <div className="sb-table-felt" aria-hidden="true" />
+      <TabletopBackdrop
+        designStyle={designStyle}
+        resolvedTheme={resolvedTheme}
+        tableTheme={tableTheme}
+      />
 
       {/* Minimal Floating Top HUD Bar */}
       <div className="sb-table-hud">

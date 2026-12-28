@@ -256,6 +256,7 @@ export const DalmutiDigitalMatchView: React.FC<
   return (
     <CardTableShell
       title="Große:r Dalmuti"
+      tableTheme="dalmuti"
       subtitle={state ? `Rd. ${state.roundNumber}` : '80 Karten'}
       match={match}
       players={players}

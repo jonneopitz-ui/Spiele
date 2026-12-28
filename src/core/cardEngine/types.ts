@@ -12,6 +12,15 @@ export type CardDeckId =
 
 export type CardSize = 'xs' | 'sm' | 'md' | 'lg';
 
+export type TableThemeId =
+  | 'flip7-classic'
+  | 'flip7-flipmas'
+  | 'flip7-vengeance'
+  | 'dalmuti'
+  | 'wizard'
+  | 'german'
+  | 'seven-wonders';
+
 // ---- 1. Flip 7 Card Spec (Classic, Echt fies & 12 Days of Flipmas) ----
 export type Flip7CardVariant = 'classic' | 'vengeance' | 'flipmas';
 export type Flip7ActionKind =

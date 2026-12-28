@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DALMUTI IMMERSIVE DIGITAL TABLETOP STYLES (v2.3.2)
+   DALMUTI IMMERSIVE ROYAL TABLETOP STYLES (v2.3.3)
    ========================================================================== */
 
 .dmd-felt-center {
@@ -7,21 +7,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .dmd-trick-pile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .dmd-table-cards {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
+  padding: 2px 8px;
 }
 
 .dmd-trick-card-slot {
@@ -30,12 +30,12 @@
 }
 
 .dmd-open-lead-pill {
-  padding: 9px 16px;
+  padding: 8px 16px;
   border-radius: 999px;
-  border: 1.5px dashed rgba(250, 204, 21, 0.55);
-  background: rgba(15, 23, 42, 0.48);
+  border: 1.5px dashed var(--tbl-turn-glow, #facc15);
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.56));
   color: #fef9c3;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   text-align: center;
 }
 
@@ -43,9 +43,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
 }
 
 .dmd-quick-strip {
@@ -57,18 +57,18 @@
 }
 
 .dmd-quick-chip {
-  padding: 4px 9px;
+  padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid var(--tbl-hud-border, rgba(255, 255, 255, 0.25));
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.65));
   color: #f8fafc;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 800;
   cursor: pointer;
 }
 
 .dmd-quick-chip:hover {
-  border-color: #facc15;
+  border-color: var(--tbl-turn-glow, #facc15);
   color: #fef08a;
 }
 
@@ -77,16 +77,16 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px;
 }
 
 .dmd-error-pill {
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.22);
-  border: 1px solid rgba(245, 158, 11, 0.65);
+  background: rgba(245, 158, 11, 0.24);
+  border: 1px solid rgba(245, 158, 11, 0.7);
   color: #fde68a;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 700;
 }
 
@@ -103,5 +103,17 @@
   padding: 5px 8px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.08);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+  .dmd-table-cards .sb-playing-card {
+    width: 52px !important;
+  }
+  .dmd-action-dock {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px 8px;
+  }
 }

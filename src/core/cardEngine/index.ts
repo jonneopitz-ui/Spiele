@@ -12,6 +12,7 @@ export {
 } from './OpponentSeatBadge';
 export { PlayModeSelector } from './PlayModeSelector';
 export { PlayingCard } from './PlayingCard';
+export { TabletopBackdrop } from './TabletopBackdrop';
 export { secureRandomInt, secureShuffle } from './rng';
 export { getCardShellPalette, type CardShellPalette } from './themePalette';
 export type {
@@ -29,6 +30,7 @@ export type {
   SevenWondersCardColor,
   SevenWondersCardSpec,
   TableSeatIdentity,
+  TableThemeId,
   WizardCardSpec,
   WizardCardSuit,
 } from './types';
