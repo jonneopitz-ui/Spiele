@@ -8,7 +8,7 @@ const DECK_TABS: readonly { id: CardDeckId; label: string; note: string }[] = [
   {
     id: 'german',
     label: 'Altenburger Blatt',
-    note: 'Sächsisches Bild: Eichel, Grün, Herz & Schellen mit Zahlen-Pips, Daus & Hof-Figuren',
+    note: 'Sächsisches Bild: Eichel, Grün, Herz & Schellen mit Zahlen-Pips, Ass & Hof-Figuren',
   },
   {
     id: 'flip7',
@@ -18,7 +18,7 @@ const DECK_TABS: readonly { id: CardDeckId; label: string; note: string }[] = [
   {
     id: 'wizard',
     label: 'Wizard',
-    note: '4-Ecken-Indizes, Zunftsymbole, Zauberer, Narr & alle 9 Jubiläums-Sonderkarten',
+    note: 'Charakterkarten mit Namen (Menschen, Zwerge, Elfen, Riesen), Wizard, Narr & 9 Sonderkarten',
   },
   {
     id: 'seven-wonders',
@@ -50,12 +50,12 @@ const SAMPLE_DECK_CARDS: Record<CardDeckId, PlayingCardSpec[]> = {
     { deck: 'flip7', id: 'f7-6', variant: 'vengeance', kind: 'number', value: 13 },
   ],
   wizard: [
-    { deck: 'wizard', id: 'wz-1', kind: 'wizard' },
-    { deck: 'wizard', id: 'wz-2', kind: 'number', suit: 'blue', value: 13 },
-    { deck: 'wizard', id: 'wz-3', kind: 'special', specialId: 'drache' },
-    { deck: 'wizard', id: 'wz-4', kind: 'special', specialId: 'wolke' },
-    { deck: 'wizard', id: 'wz-5', kind: 'special', specialId: 'bombe' },
-    { deck: 'wizard', id: 'wz-6', kind: 'jester' },
+    { deck: 'wizard', id: 'wz-1', kind: 'number', suit: 'blue', value: 7 },
+    { deck: 'wizard', id: 'wz-2', kind: 'number', suit: 'red', value: 6 },
+    { deck: 'wizard', id: 'wz-3', kind: 'number', suit: 'green', value: 11 },
+    { deck: 'wizard', id: 'wz-4', kind: 'number', suit: 'yellow', value: 4 },
+    { deck: 'wizard', id: 'wz-5', kind: 'wizard' },
+    { deck: 'wizard', id: 'wz-6', kind: 'special', specialId: 'drache' },
   ],
   'seven-wonders': [
     { deck: 'seven-wonders', id: 'sw-1', age: 1, color: 'brown', name: 'Holzplatz', effectLabel: 'Holz' },

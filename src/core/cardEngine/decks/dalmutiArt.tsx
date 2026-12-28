@@ -4,21 +4,21 @@ import type { DalmutiCardSpec } from '../types';
 
 const DALMUTI_META: Record<
   number,
-  { title: string; count: string; color: string }
+  { title: string; color: string }
 > = {
-  1: { title: 'Große:r Dalmuti', count: '1×', color: '#b45309' },
-  2: { title: 'Erzbischof', count: '2×', color: '#7e22ce' },
-  3: { title: 'Hofmarschall', count: '3×', color: '#b91c1c' },
-  4: { title: 'Baronin', count: '4×', color: '#be185d' },
-  5: { title: 'Äbtissin', count: '5×', color: '#0369a1' },
-  6: { title: 'Ritter:in', count: '6×', color: '#1d4ed8' },
-  7: { title: 'Schneider:in', count: '7×', color: '#0f766e' },
-  8: { title: 'Steinmetz', count: '8×', color: '#475569' },
-  9: { title: 'Köchin / Koch', count: '9×', color: '#c2410c' },
-  10: { title: 'Schäfer:in', count: '10×', color: '#15803d' },
-  11: { title: 'Bergmann', count: '11×', color: '#57534e' },
-  12: { title: 'Tagelöhner:in', count: '12×', color: '#78350f' },
-  13: { title: 'Narr', count: '2×', color: '#db2777' },
+  1: { title: 'Große:r Dalmuti', color: '#b45309' },
+  2: { title: 'Erzbischof', color: '#7e22ce' },
+  3: { title: 'Hofmarschall', color: '#b91c1c' },
+  4: { title: 'Baronin', color: '#be185d' },
+  5: { title: 'Äbtissin', color: '#0369a1' },
+  6: { title: 'Ritter:in', color: '#1d4ed8' },
+  7: { title: 'Schneider:in', color: '#0f766e' },
+  8: { title: 'Steinmetz', color: '#475569' },
+  9: { title: 'Köchin / Koch', color: '#c2410c' },
+  10: { title: 'Schäfer:in', color: '#15803d' },
+  11: { title: 'Bergmann', color: '#57534e' },
+  12: { title: 'Tagelöhner:in', color: '#78350f' },
+  13: { title: 'Narr', color: '#db2777' },
 };
 
 /** 13 Bespoke Medieval Role / Guild Emblems for Dalmuti */
@@ -164,13 +164,9 @@ export function renderDalmutiFront(
       <rect x="8" y="8" width="104" height="156" rx="8" fill={shell.innerBg} stroke={m.color} strokeWidth="2" />
       <rect x="12.5" y="12.5" width="95" height="147" rx="5" fill="none" stroke={m.color} strokeWidth="0.9" opacity="0.45" />
 
-      {/* Top-Left Rank & Top-Right Deck Count */}
+      {/* Top-Left Rank Index */}
       <text x="17" y="30" fill={m.color} fontSize="18" fontWeight="900">
         {isNarr ? 'N' : card.rank}
-      </text>
-      <rect x="81" y="16" width="24" height="14" rx="7" fill={m.color} opacity="0.16" />
-      <text x="93" y="26.2" textAnchor="middle" fill={m.color} fontSize="9.2" fontWeight="900">
-        {m.count}
       </text>
 
       {/* Ornate Medieval Arch & Guild Illustration */}

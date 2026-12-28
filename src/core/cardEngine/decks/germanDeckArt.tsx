@@ -44,7 +44,7 @@ const RANK_LABELS: Record<GermanDeckCardSpec['rank'], string> = {
   U: 'Unter',
   O: 'Ober',
   K: 'König',
-  A: 'Daus',
+  A: 'Ass',
 };
 
 /** Authentic Altenburger German suit pip centered at (cx, cy) */
@@ -341,8 +341,8 @@ function renderAltenburgerDaus(suit: GermanSuit, ink: string): React.ReactNode {
       {renderGermanPip(suit, 60, 116, 1.42, ink, true)}
       {/* Center Ribbon Scroll */}
       <rect x="33" y="77" width="54" height="18" rx="9" fill="#fffaf0" stroke={m.primary} strokeWidth="1.5" />
-      <text x="60" y="89.5" textAnchor="middle" fill={m.primary} fontSize="10.2" fontWeight="900" letterSpacing="0.8">
-        DAUS
+      <text x="60" y="89.5" textAnchor="middle" fill={m.primary} fontSize="10.8" fontWeight="900" letterSpacing="1.2">
+        ASS
       </text>
     </g>
   );
