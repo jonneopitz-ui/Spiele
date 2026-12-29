@@ -12,6 +12,12 @@ export {
 } from './OpponentSeatBadge';
 export { PlayModeSelector } from './PlayModeSelector';
 export { PlayingCard } from './PlayingCard';
+export {
+  SeatDragOverlay,
+  swapPlayerIdsInOrder,
+  useSeatDragSwap,
+  type SeatDragController,
+} from './useSeatDragSwap';
 export { TabletopBackdrop } from './TabletopBackdrop';
 export { TrickArena } from './TrickArena';
 export {

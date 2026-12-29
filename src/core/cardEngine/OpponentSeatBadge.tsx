@@ -2,7 +2,9 @@ import React from 'react';
 import { PlayerAvatarDot } from '../../components/PlayerAvatarDot';
 import { StyledPlayerName } from '../../components/StyledPlayerName';
 import type { Player } from '../types';
+import { ArrowLeftRight } from 'lucide-react';
 import { PlayingCard } from './PlayingCard';
+import type { SeatDragController } from './useSeatDragSwap';
 import type { PlayingCardSpec } from './types';
 
 export interface DistributedTableSeats {
@@ -88,6 +90,8 @@ interface OpponentSeatBadgeProps {
   prominentOpenCards?: boolean;
   newestCardId?: string | null;
   compact?: boolean;
+  /** Optional Long-Press & Drag seat swap controller */
+  seatDrag?: SeatDragController;
 }
 
 export const OpponentSeatBadge: React.FC<OpponentSeatBadgeProps> = ({
@@ -107,18 +111,45 @@ export const OpponentSeatBadge: React.FC<OpponentSeatBadgeProps> = ({
   prominentOpenCards = false,
   newestCardId = null,
   compact = false,
+  seatDrag,
 }) => {
   const visibleBacks =
     typeof hiddenCardCount === 'number'
       ? Math.min(hiddenCardCount, compact ? 6 : 8)
       : 0;
 
+  const dragEnabled = Boolean(seatDrag?.enabled);
+  const isHolding = dragEnabled && seatDrag?.holdingPlayerId === playerId;
+  const isDragSource = dragEnabled && seatDrag?.draggingPlayerId === playerId;
+  const isDropTarget = dragEnabled && seatDrag?.hoverTargetId === playerId;
+  const isJustSwapped =
+    dragEnabled && Boolean(seatDrag?.recentlySwappedIds.includes(playerId));
+
   return (
     <div
+      data-seat-drop-id={dragEnabled ? playerId : undefined}
+      onPointerDown={
+        dragEnabled && seatDrag
+          ? (e) => seatDrag.beginHold(playerId, name, e)
+          : undefined
+      }
       className={`sb-opp-seat ${isTurn ? 'is-turn' : ''} ${
         dimmed ? 'is-dimmed' : ''
-      } tone-${highlightTone} ${compact ? 'is-compact' : ''}`}
+      } tone-${highlightTone} ${compact ? 'is-compact' : ''} ${
+        dragEnabled ? 'is-seat-draggable' : ''
+      } ${isHolding ? 'is-seat-holding' : ''} ${
+        isDragSource ? 'is-seat-dragging-source' : ''
+      } ${isDropTarget ? 'is-seat-drop-target' : ''} ${
+        isJustSwapped ? 'is-seat-just-swapped' : ''
+      }`}
     >
+      {isHolding && <span className="sb-seat-hold-bar" aria-hidden="true" />}
+      {isDropTarget && (
+        <span className="sb-seat-drop-pill" aria-hidden="true">
+          <ArrowLeftRight size={11} />
+          <span>Tauschen</span>
+        </span>
+      )}
       <div className="sb-opp-header">
         <PlayerAvatarDot
           playerId={playerId}

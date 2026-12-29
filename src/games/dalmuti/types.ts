@@ -31,7 +31,7 @@ export interface DalmutiPendingTaxReturn {
 
 export interface DalmutiDigitalState {
   roundNumber: number;
-  phase: 'revolution' | 'taxes' | 'playing' | 'round_summary' | 'finished';
+  phase: 'seating' | 'revolution' | 'taxes' | 'playing' | 'round_summary' | 'finished';
   /** Current seating order from Große:r Dalmuti (index 0) down to Große:r Diener:in */
   seatOrder: string[];
   /** Cards currently held in each player's private hand (sorted ascending by rank) */

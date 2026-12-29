@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Crown,
   Gift,
+  GripVertical,
   Hand,
   Play,
   RotateCcw,
@@ -18,8 +19,11 @@ import {
   CardTableShell,
   OpponentSeatBadge,
   PlayingCard,
+  SeatDragOverlay,
   distributeOpponentSeats,
   loadSavedTableSeat,
+  swapPlayerIdsInOrder,
+  useSeatDragSwap,
   type Flip7CardSpec,
   type TableSeatIdentity,
 } from '../../core/cardEngine';
@@ -200,6 +204,56 @@ export const Flip7DigitalMatchView: React.FC<
     [match.playerIds, evaluation.totals]
   );
 
+  const handleSwapSeats = async (playerA: string, playerB: string) => {
+    if (saving || !state) return;
+    const nextOrder = swapPlayerIdsInOrder(match.playerIds, playerA, playerB);
+    if (nextOrder.every((id, i) => id === match.playerIds[i])) return;
+
+    const curTurnPid = match.playerIds[state.currentTurnIdx];
+    const curDealerPid = match.playerIds[state.dealerIdx];
+    const nextTurnIdx = curTurnPid ? Math.max(0, nextOrder.indexOf(curTurnPid)) : 0;
+    const nextDealerIdx = curDealerPid
+      ? Math.max(0, nextOrder.indexOf(curDealerPid))
+      : 0;
+
+    setSaving(true);
+    try {
+      await onSaveMatch({
+        ...match,
+        playerIds: nextOrder,
+        updatedAt: Date.now(),
+        config: {
+          ...config,
+          digitalState: {
+            ...state,
+            currentTurnIdx: nextTurnIdx,
+            dealerIdx: nextDealerIdx,
+          },
+        },
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentBottomSeatId =
+    seat?.kind === 'player'
+      ? seat.playerId
+      : seat?.kind === 'pass_phone'
+      ? pendingAction?.actorId ?? activeTurnPlayerId
+      : null;
+
+  const isMatchFinished =
+    match.status === 'finished' || state?.phase === 'finished';
+
+  const seatDrag = useSeatDragSwap({
+    enabled: Boolean(state && !isMatchFinished && !saving),
+    bottomPlayerId: currentBottomSeatId,
+    onSwapPlayers: (a, b) => {
+      void handleSwapSeats(a, b);
+    },
+  });
+
   const canActFor = (actorId: string, currentSeat: TableSeatIdentity): boolean => {
     if (saving) return false;
     if (currentSeat.kind === 'pass_phone') return true;
@@ -361,6 +415,7 @@ export const Flip7DigitalMatchView: React.FC<
                   : null
               }
               compact={match.playerIds.length >= 6}
+              seatDrag={seatDrag}
             />
           );
         };
@@ -373,8 +428,18 @@ export const Flip7DigitalMatchView: React.FC<
           ? evaluation.totals[bottomPlayerId] ?? 0
           : 0;
 
+        const selfDragProps =
+          bottomPlayerId !== null
+            ? seatDrag.getSelfSeatProps(bottomPlayerId, nameOf(bottomPlayerId))
+            : null;
+
         return (
-          <div className="sb-table-board">
+          <div
+            className={`sb-table-board ${
+              seatDrag.isTableRotating ? 'is-table-rotating' : ''
+            }`}
+          >
+            <SeatDragOverlay controller={seatDrag} nameOf={nameOf} />
             {/* TOP OPPONENTS */}
             <div className="sb-zone-top">
               {distributed.top.map(renderOpponentSeat)}
@@ -838,16 +903,22 @@ export const Flip7DigitalMatchView: React.FC<
             <div className="sb-zone-bottom">
               {mySeat && bottomPlayerId && (
                 <div
+                  data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
+                  onPointerDown={selfDragProps?.onPointerDown}
                   className={`f7d-my-dock ${
                     state.phase === 'playing' &&
                     !pendingAction &&
                     activeTurnPlayerId === bottomPlayerId
                       ? 'is-turn'
                       : ''
-                  }`}
+                  } ${selfDragProps?.className ?? ''}`}
+                  title="Kurz gedrückt halten & auf einen anderen Platz ziehen zum Tauschen"
                 >
                   <div className="f7d-my-dock-head">
                     <div className="player-ident" style={{ gap: 6 }}>
+                      {seatDrag.enabled && (
+                        <GripVertical size={12} style={{ opacity: 0.72 }} />
+                      )}
                       <PlayerAvatarDot
                         playerId={bottomPlayerId}
                         players={players}

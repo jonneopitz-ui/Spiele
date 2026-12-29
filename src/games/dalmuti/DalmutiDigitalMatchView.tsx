@@ -3,6 +3,7 @@ import {
   Check,
   Crown,
   Flame,
+  GripVertical,
   Hand,
   Play,
   RotateCcw,
@@ -18,8 +19,11 @@ import {
   CardTableShell,
   OpponentSeatBadge,
   PlayingCard,
+  SeatDragOverlay,
   distributeOpponentSeats,
   loadSavedTableSeat,
+  swapPlayerIdsInOrder,
+  useSeatDragSwap,
   type DalmutiCardSpec,
   type TableSeatIdentity,
 } from '../../core/cardEngine';
@@ -32,6 +36,7 @@ import {
   createInitialDalmutiDigitalState,
   getLegalDalmutiQuickCombos,
   resolveDalmutiRevolution,
+  startDalmutiRound1,
   startNextDalmutiDigitalRound,
   submitDalmutiTaxReturn,
   validateDalmutiPlay,
@@ -185,6 +190,46 @@ export const DalmutiDigitalMatchView: React.FC<
     void commitDigitalState(state, true, false);
   }, [state?.phase, state?.roundNumber, state?.lastCommittedRoundNumber]);
 
+  const handleSwapPreGameSeats = async (playerA: string, playerB: string) => {
+    if (saving || !state || state.phase !== 'seating') return;
+    const nextOrder = swapPlayerIdsInOrder(match.playerIds, playerA, playerB);
+    if (nextOrder.every((id, i) => id === match.playerIds[i])) return;
+    setSaving(true);
+    try {
+      await onSaveMatch({
+        ...match,
+        playerIds: nextOrder,
+        updatedAt: Date.now(),
+        config: {
+          ...config,
+          digitalState: {
+            ...state,
+            seatOrder: nextOrder,
+          },
+        },
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentBottomSeatId =
+    seat?.kind === 'player'
+      ? seat.playerId
+      : seat?.kind === 'pass_phone'
+      ? state?.phase === 'seating'
+        ? match.playerIds[0] ?? null
+        : activeActorId || null
+      : null;
+
+  const seatDrag = useSeatDragSwap({
+    enabled: Boolean(state?.phase === 'seating' && !saving),
+    bottomPlayerId: currentBottomSeatId,
+    onSwapPlayers: (a, b) => {
+      void handleSwapPreGameSeats(a, b);
+    },
+  });
+
   const sortedStandings = useMemo(() => {
     return [...match.playerIds].sort((a, b) => {
       if (isPointsMode) {
@@ -283,13 +328,16 @@ export const DalmutiDigitalMatchView: React.FC<
           activeSeat.kind === 'player'
             ? activeSeat.playerId
             : activeSeat.kind === 'pass_phone'
-            ? activeActorId || null
+            ? state.phase === 'seating'
+              ? match.playerIds[0] ?? null
+              : activeActorId || null
             : null;
 
         const needsPassPhoneGate =
           activeSeat.kind === 'pass_phone' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           passPhoneRevealedFor !== viewingPlayerId &&
+          state.phase !== 'seating' &&
           state.phase !== 'round_summary' &&
           !isFinished;
 
@@ -299,12 +347,12 @@ export const DalmutiDigitalMatchView: React.FC<
 
         const isMyRevolution =
           state.phase === 'revolution' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           state.revolutionCandidateId === viewingPlayerId;
 
         const isMyTurn =
           state.phase === 'playing' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           activeActorId === viewingPlayerId &&
           !needsPassPhoneGate;
 
@@ -335,8 +383,10 @@ export const DalmutiDigitalMatchView: React.FC<
           });
         };
 
+        const activeSeatRing =
+          state.phase === 'seating' ? match.playerIds : state.seatOrder;
         const distributed = distributeOpponentSeats(
-          state.seatOrder,
+          activeSeatRing,
           viewingPlayerId
         );
 
@@ -349,14 +399,16 @@ export const DalmutiDigitalMatchView: React.FC<
           const roleMeta = getDalmutiRoleMeta(
             getRoleForPosition(seatIdx, state.seatOrder.length)
           );
-          const statusLabel =
-            finishPos >= 0
-              ? `Platz ${finishPos + 1} ✓`
-              : passed
-              ? 'Passt'
-              : state.roundNumber > 1
-              ? roleMeta.shortLabel
-              : undefined;
+          const isSeating = state.phase === 'seating';
+          const statusLabel = isSeating
+            ? 'Halten zum Tauschen'
+            : finishPos >= 0
+            ? `Platz ${finishPos + 1} ✓`
+            : passed
+            ? 'Passt'
+            : state.roundNumber > 1
+            ? roleMeta.shortLabel
+            : undefined;
 
           return (
             <OpponentSeatBadge
@@ -369,9 +421,10 @@ export const DalmutiDigitalMatchView: React.FC<
               dimmed={passed}
               highlightTone={finishPos >= 0 ? 'success' : 'normal'}
               statusLabel={statusLabel}
-              hiddenCardCount={handCount}
-              cardBackSpec={DALMUTI_BACK_SPEC}
-              compact={state.seatOrder.length >= 6}
+              hiddenCardCount={isSeating ? undefined : handCount}
+              cardBackSpec={isSeating ? undefined : DALMUTI_BACK_SPEC}
+              compact={activeSeatRing.length >= 6}
+              seatDrag={seatDrag}
             />
           );
         };
@@ -389,8 +442,18 @@ export const DalmutiDigitalMatchView: React.FC<
           ? state.finishOrder.indexOf(viewingPlayerId)
           : -1;
 
+        const selfDragProps =
+          state.phase === 'seating' && viewingPlayerId !== null
+            ? seatDrag.getSelfSeatProps(viewingPlayerId, nameOf(viewingPlayerId))
+            : null;
+
         return (
-          <div className="sb-table-board">
+          <div
+            className={`sb-table-board ${
+              seatDrag.isTableRotating ? 'is-table-rotating' : ''
+            }`}
+          >
+            <SeatDragOverlay controller={seatDrag} nameOf={nameOf} />
             {/* TOP OPPONENTS */}
             <div className="sb-zone-top">{distributed.top.map(renderOpponent)}</div>
 
@@ -447,6 +510,41 @@ export const DalmutiDigitalMatchView: React.FC<
                       Beenden
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* 1b. Pre-Game Seating Arrangement before Round 1 */}
+              {!isFinished && state.phase === 'seating' && (
+                <div
+                  className="sb-table-overlay-card stack-sm"
+                  style={{ textAlign: 'center' }}
+                >
+                  <div
+                    className="player-ident"
+                    style={{ justifyContent: 'center', gap: 7 }}
+                  >
+                    <Crown size={18} className="gold-icon" />
+                    <strong>Sitzordnung vor Runde 1</strong>
+                  </div>
+                  <p className="muted-xs" style={{ margin: 0, color: '#e2e8f0' }}>
+                    Halte einen Platz kurz gedrückt &amp; ziehe ihn auf einen anderen, bis alle digital dort sitzen, wo sie am Tisch sitzen. Wer die <strong>1</strong> erhält, eröffnet Runde 1!
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-full"
+                    disabled={saving}
+                    onClick={() => {
+                      const next = startDalmutiRound1(
+                        state,
+                        match.playerIds,
+                        nameOf
+                      );
+                      void commitDigitalState(next);
+                    }}
+                  >
+                    <Play size={16} />
+                    <span>Runde 1 austeilen &amp; starten</span>
+                  </button>
                 </div>
               )}
 
@@ -832,8 +930,33 @@ export const DalmutiDigitalMatchView: React.FC<
                   </div>
                 )}
 
+              {/* Draggable Own Bottom Seat Pill during Pre-Game Seating */}
+              {!isFinished &&
+                state.phase === 'seating' &&
+                viewingPlayerId !== null && (
+                  <div
+                    data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
+                    onPointerDown={selfDragProps?.onPointerDown}
+                    className={`sb-table-toast ${selfDragProps?.className ?? ''}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 14px',
+                    }}
+                    title="Kurz gedrückt halten & auf einen anderen Platz ziehen zum Tauschen"
+                  >
+                    <GripVertical size={13} style={{ opacity: 0.78 }} />
+                    <strong>{nameOf(viewingPlayerId)}</strong>
+                    <span style={{ opacity: 0.8 }}>
+                      · Dein Platz (halten zum Umsetzen)
+                    </span>
+                  </div>
+                )}
+
               {/* Full-Width Tabletop Hand Fan */}
               {!isFinished &&
+                state.phase !== 'seating' &&
                 state.phase !== 'round_summary' &&
                 viewingPlayerId &&
                 !needsPassPhoneGate &&

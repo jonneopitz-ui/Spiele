@@ -5,6 +5,7 @@ import {
   Cloud,
   Crown,
   Eye,
+  GripVertical,
   Hand,
   Play,
   RotateCcw,
@@ -20,10 +21,13 @@ import {
   CardTableShell,
   OpponentSeatBadge,
   PlayingCard,
+  SeatDragOverlay,
   TrickArena,
   buildSeatEdgeMap,
   distributeOpponentSeats,
   loadSavedTableSeat,
+  swapPlayerIdsInOrder,
+  useSeatDragSwap,
   type TableSeatIdentity,
   type TrickPlayEntry,
   type WizardCardSpec,
@@ -245,6 +249,40 @@ export const WizardDigitalMatchView: React.FC<
     [match.playerIds, totals]
   );
 
+  const handleSwapSeats = async (playerA: string, playerB: string) => {
+    if (saving) return;
+    const nextOrder = swapPlayerIdsInOrder(match.playerIds, playerA, playerB);
+    if (nextOrder.every((id, i) => id === match.playerIds[i])) return;
+    setSaving(true);
+    try {
+      await onSaveMatch({
+        ...match,
+        playerIds: nextOrder,
+        updatedAt: Date.now(),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentBottomSeatId =
+    seat?.kind === 'player'
+      ? seat.playerId
+      : seat?.kind === 'pass_phone'
+      ? activeActorId || null
+      : null;
+
+  const isMatchFinished =
+    match.status === 'finished' || state?.phase === 'finished';
+
+  const seatDrag = useSeatDragSwap({
+    enabled: Boolean(state && !isMatchFinished && !saving),
+    bottomPlayerId: currentBottomSeatId,
+    onSwapPlayers: (a, b) => {
+      void handleSwapSeats(a, b);
+    },
+  });
+
   const scoreboardDrawer = (
     <div className="stack-md">
       <div className="scoreboard-list">
@@ -420,7 +458,7 @@ export const WizardDigitalMatchView: React.FC<
               state,
               viewingPlayerId,
               selectedCardId,
-              match.playerIds,
+              state.biddingOrder,
               nameOf
             );
             setSelectedCardId(null);
@@ -442,7 +480,7 @@ export const WizardDigitalMatchView: React.FC<
             state,
             viewingPlayerId,
             selectedCardId,
-            match.playerIds,
+            state.biddingOrder,
             nameOf
           );
           setSelectedCardId(null);
@@ -531,6 +569,7 @@ export const WizardDigitalMatchView: React.FC<
               openCardsFaceDown={false}
               prominentOpenCards={showOpenForeheadCard}
               compact={match.playerIds.length >= 5}
+              seatDrag={seatDrag}
             />
           );
         };
@@ -559,8 +598,18 @@ export const WizardDigitalMatchView: React.FC<
           ? myHand.find((c) => c.id === selectedCardId) ?? null
           : null;
 
+        const selfDragProps =
+          viewingPlayerId !== null
+            ? seatDrag.getSelfSeatProps(viewingPlayerId, nameOf(viewingPlayerId))
+            : null;
+
         return (
-          <div className="sb-table-board">
+          <div
+            className={`sb-table-board ${
+              seatDrag.isTableRotating ? 'is-table-rotating' : ''
+            }`}
+          >
+            <SeatDragOverlay controller={seatDrag} nameOf={nameOf} />
             {/* TOP OPPONENTS */}
             <div className="sb-zone-top">{distributed.top.map(renderOpponent)}</div>
 
@@ -692,7 +741,7 @@ export const WizardDigitalMatchView: React.FC<
                                 state,
                                 viewingPlayerId,
                                 s.id,
-                                match.playerIds,
+                                state.biddingOrder,
                                 nameOf
                               );
                               void commitDigitalState(next);
@@ -715,7 +764,7 @@ export const WizardDigitalMatchView: React.FC<
                                 state,
                                 viewingPlayerId,
                                 'none',
-                                match.playerIds,
+                                state.biddingOrder,
                                 nameOf
                               );
                               void commitDigitalState(next);
@@ -881,7 +930,7 @@ export const WizardDigitalMatchView: React.FC<
                               state,
                               viewingPlayerId,
                               pendingPlayCard.id,
-                              match.playerIds,
+                              state.biddingOrder,
                               nameOf,
                               { declaredRole: 'wizard' }
                             );
@@ -902,7 +951,7 @@ export const WizardDigitalMatchView: React.FC<
                               state,
                               viewingPlayerId,
                               pendingPlayCard.id,
-                              match.playerIds,
+                              state.biddingOrder,
                               nameOf,
                               { declaredRole: 'jester' }
                             );
@@ -928,7 +977,7 @@ export const WizardDigitalMatchView: React.FC<
                                 state,
                                 viewingPlayerId,
                                 pendingPlayCard.id,
-                                match.playerIds,
+                                state.biddingOrder,
                                 nameOf,
                                 { declaredSuit: s.id }
                               );
@@ -1214,7 +1263,7 @@ export const WizardDigitalMatchView: React.FC<
                       state,
                       viewingPlayerId,
                       blindCard.id,
-                      match.playerIds,
+                      state.biddingOrder,
                       nameOf
                     );
                     setSelectedCardId(null);
@@ -1251,7 +1300,15 @@ export const WizardDigitalMatchView: React.FC<
                 viewingPlayerId &&
                 !needsPassPhoneGate &&
                 state.phase !== 'round_summary' && (
-                  <div className="wizd-my-meta-bar">
+                  <div
+                    data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
+                    onPointerDown={selfDragProps?.onPointerDown}
+                    className={`wizd-my-meta-bar ${selfDragProps?.className ?? ''}`}
+                    title="Kurz gedrückt halten & auf einen anderen Platz ziehen zum Tauschen"
+                  >
+                    {seatDrag.enabled && (
+                      <GripVertical size={12} style={{ opacity: 0.72 }} />
+                    )}
                     <strong>{nameOf(viewingPlayerId)}</strong>
                     {myBidVal !== null && (
                       <span className="mono">

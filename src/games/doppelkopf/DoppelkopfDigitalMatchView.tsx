@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Coffee,
   Crown,
+  GripVertical,
   Hand,
   Megaphone,
   Play,
@@ -16,10 +18,13 @@ import {
   CardHand,
   CardTableShell,
   OpponentSeatBadge,
+  SeatDragOverlay,
   TrickArena,
   buildSeatEdgeMap,
   distributeOpponentSeats,
   loadSavedTableSeat,
+  swapPlayerIdsInOrder,
+  useSeatDragSwap,
   type GermanDeckCardSpec,
   type TableSeatIdentity,
   type TrickPlayEntry,
@@ -200,6 +205,70 @@ export const DoppelkopfDigitalMatchView: React.FC<
     [match.playerIds, evaluation.totals]
   );
 
+  const pausedIds = config.pausedPlayerIds ?? [];
+  const pausedSet = useMemo(() => new Set(pausedIds), [pausedIds]);
+
+  const handleTogglePausePlayer = async (pid: string) => {
+    if (saving) return;
+    const isCurrentlyPaused = pausedSet.has(pid);
+    const activeAfter = match.playerIds.filter((id) =>
+      id === pid ? isCurrentlyPaused : !pausedSet.has(id)
+    );
+    if (!isCurrentlyPaused && activeAfter.length < 4) return;
+
+    const nextPaused = isCurrentlyPaused
+      ? pausedIds.filter((id) => id !== pid)
+      : [...pausedIds, pid];
+
+    setSaving(true);
+    try {
+      await onSaveMatch({
+        ...match,
+        updatedAt: Date.now(),
+        config: {
+          ...config,
+          pausedPlayerIds: nextPaused,
+        },
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSwapSeats = async (playerA: string, playerB: string) => {
+    if (saving) return;
+    const nextOrder = swapPlayerIdsInOrder(match.playerIds, playerA, playerB);
+    if (nextOrder.every((id, i) => id === match.playerIds[i])) return;
+    setSaving(true);
+    try {
+      await onSaveMatch({
+        ...match,
+        playerIds: nextOrder,
+        updatedAt: Date.now(),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentBottomSeatId =
+    seat?.kind === 'player'
+      ? seat.playerId
+      : seat?.kind === 'pass_phone'
+      ? activeActorId || null
+      : null;
+
+  const isMatchFinished =
+    match.status === 'finished' || state?.phase === 'finished';
+
+  const seatDrag = useSeatDragSwap({
+    enabled: Boolean(state && !isMatchFinished && !saving),
+    bottomPlayerId: currentBottomSeatId,
+    onSwapPlayers: (a, b) => {
+      void handleSwapSeats(a, b);
+    },
+  });
+
   const scoreboardDrawer = (
     <div className="stack-md">
       <div className="scoreboard-list">
@@ -234,6 +303,73 @@ export const DoppelkopfDigitalMatchView: React.FC<
             </div>
           );
         })}
+      </div>
+
+      {/* Pause & Mid-Round Returning Players */}
+      <div className="sb-pause-section stack-xs">
+        <div className="section-row-head">
+          <span className="field-label" style={{ marginBottom: 0 }}>
+            <Coffee size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+            Tisch &amp; Pause
+          </span>
+          <span className="muted-xs">Mind. 4 aktiv</span>
+        </div>
+        <span className="muted-xs">
+          Tipp: Halte am Tisch ein Deck kurz gedrückt &amp; ziehe es auf ein anderes, um Sitzplätze zu tauschen (auch deinen eigenen Platz unten).
+        </span>
+        <div className="stack-xs">
+          {match.playerIds.map((pid, idx) => {
+            const isPaused = pausedSet.has(pid);
+            const inRunningHand = Boolean(state?.activeOrder.includes(pid));
+            const activeCount = match.playerIds.filter(
+              (id) => !pausedSet.has(id)
+            ).length;
+            const cantPause = !isPaused && activeCount <= 4;
+
+            return (
+              <div key={pid} className="sb-pause-row">
+                <div className="player-ident" style={{ gap: 7 }}>
+                  <PlayerAvatarDot
+                    playerId={pid}
+                    players={players}
+                    name={nameOf(pid)}
+                    color={colorOf(pid, idx)}
+                    size={20}
+                  />
+                  <div>
+                    <StyledPlayerName
+                      playerId={pid}
+                      players={players}
+                      name={nameOf(pid)}
+                      as="strong"
+                    />
+                    <span className="muted-xs block">
+                      {isPaused
+                        ? inRunningHand
+                          ? 'Pausiert ab nächstem Spiel'
+                          : 'Pausiert'
+                        : inRunningHand
+                        ? 'Spielt gerade'
+                        : 'Am Tisch (ab nächstem Spiel)'}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    isPaused ? 'btn-primary' : 'btn-secondary'
+                  }`}
+                  style={{ minHeight: 28, padding: '3px 9px' }}
+                  disabled={saving || cantPause}
+                  onClick={() => void handleTogglePausePlayer(pid)}
+                >
+                  <Coffee size={12} />
+                  <span>{isPaused ? 'Wieder da' : 'Pause'}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {match.rounds.length > 0 && (
@@ -296,14 +432,18 @@ export const DoppelkopfDigitalMatchView: React.FC<
             ? state.hands[viewingPlayerId] ?? []
             : [];
 
-        const tableOrder = [...state.activeOrder];
+        const tableOrder = match.playerIds.filter(
+          (pid) => !pausedSet.has(pid) || state.activeOrder.includes(pid)
+        );
+        const viewerAtTable =
+          viewingPlayerId !== null && tableOrder.includes(viewingPlayerId);
         const distributed = distributeOpponentSeats(
           tableOrder,
-          isViewerPlaying ? viewingPlayerId : null
+          viewerAtTable ? viewingPlayerId : null
         );
         const seatEdges = buildSeatEdgeMap(
           tableOrder,
-          isViewerPlaying ? viewingPlayerId : null
+          viewerAtTable ? viewingPlayerId : null
         );
 
         const isMyTurn =
@@ -375,30 +515,38 @@ export const DoppelkopfDigitalMatchView: React.FC<
         }
 
         const renderOpponent = (pid: string) => {
-          const handCount = state.hands[pid]?.length ?? 0;
+          const isPlayingThisHand = state.activeOrder.includes(pid);
+          const handCount = isPlayingThisHand ? state.hands[pid]?.length ?? 0 : 0;
           const isTurn =
+            isPlayingThisHand &&
             !isFinished &&
             state.phase !== 'trick_review' &&
             state.phase !== 'round_summary' &&
             state.activePlayerId === pid;
-          const isRevealedRe = state.revealedReIds.includes(pid);
+          const isRevealedRe =
+            isPlayingThisHand && state.revealedReIds.includes(pid);
           const allReKnown =
             state.revealedReIds.length >= state.rePlayerIds.length &&
             !state.hochzeitPendingPartner;
-          const statusLbl =
-            state.phase === 'vorbehalt'
-              ? state.vorbehalte[pid]
-                ? state.vorbehalte[pid] === 'gesund'
-                  ? 'Gesund'
-                  : 'Vorbehalt!'
-                : 'Wartet'
-              : isRevealedRe
-              ? pid === state.declarerId && state.gameMode !== 'normal'
-                ? formatDokoGameMode(state.gameMode)
-                : 'Re'
-              : allReKnown
-              ? 'Kontra'
-              : 'Offen';
+          const willPauseNext = pausedSet.has(pid) && isPlayingThisHand;
+          const baseStatusLbl = !isPlayingThisHand
+            ? 'Ab nächstem Spiel'
+            : state.phase === 'vorbehalt'
+            ? state.vorbehalte[pid]
+              ? state.vorbehalte[pid] === 'gesund'
+                ? 'Gesund'
+                : 'Vorbehalt!'
+              : 'Wartet'
+            : isRevealedRe
+            ? pid === state.declarerId && state.gameMode !== 'normal'
+              ? formatDokoGameMode(state.gameMode)
+              : 'Re'
+            : allReKnown
+            ? 'Kontra'
+            : 'Offen';
+          const statusLbl = willPauseNext
+            ? `${baseStatusLbl} · Pause`
+            : baseStatusLbl;
 
           return (
             <OpponentSeatBadge
@@ -408,11 +556,16 @@ export const DoppelkopfDigitalMatchView: React.FC<
               name={nameOf(pid)}
               color={colorOf(pid, match.playerIds.indexOf(pid))}
               isTurn={isTurn}
+              dimmed={!isPlayingThisHand}
               highlightTone={isRevealedRe ? 'gold' : 'normal'}
               statusLabel={statusLbl}
-              scoreLabel={`${state.eyesWon[pid] ?? 0} Aug.`}
-              hiddenCardCount={handCount}
-              cardBackSpec={GERMAN_BACK_SPEC}
+              scoreLabel={
+                isPlayingThisHand ? `${state.eyesWon[pid] ?? 0} Aug.` : undefined
+              }
+              hiddenCardCount={isPlayingThisHand ? handCount : undefined}
+              cardBackSpec={isPlayingThisHand ? GERMAN_BACK_SPEC : undefined}
+              compact={tableOrder.length >= 6}
+              seatDrag={seatDrag}
             />
           );
         };
@@ -426,8 +579,18 @@ export const DoppelkopfDigitalMatchView: React.FC<
           ? myHand.find((c) => c.id === selectedCardId) ?? null
           : null;
 
+        const selfDragProps =
+          viewingPlayerId !== null && viewerAtTable
+            ? seatDrag.getSelfSeatProps(viewingPlayerId, nameOf(viewingPlayerId))
+            : null;
+
         return (
-          <div className="sb-table-board">
+          <div
+            className={`sb-table-board ${
+              seatDrag.isTableRotating ? 'is-table-rotating' : ''
+            }`}
+          >
+            <SeatDragOverlay controller={seatDrag} nameOf={nameOf} />
             {/* TOP / LEFT / RIGHT OPPONENTS */}
             <div className="sb-zone-top">{distributed.top.map(renderOpponent)}</div>
             <div className="sb-zone-left">
@@ -855,7 +1018,15 @@ export const DoppelkopfDigitalMatchView: React.FC<
                 viewingPlayerId !== null &&
                 !needsPassPhoneGate &&
                 state.phase !== 'round_summary' && (
-                  <div className="dokod-my-meta-bar">
+                  <div
+                    data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
+                    onPointerDown={selfDragProps?.onPointerDown}
+                    className={`dokod-my-meta-bar ${selfDragProps?.className ?? ''}`}
+                    title="Kurz gedrückt halten & auf einen anderen Platz ziehen zum Tauschen"
+                  >
+                    {seatDrag.enabled && viewerAtTable && (
+                      <GripVertical size={12} style={{ opacity: 0.72 }} />
+                    )}
                     <strong>{nameOf(viewingPlayerId)}</strong>
                     {isViewerPlaying ? (
                       <>

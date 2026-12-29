@@ -136,16 +136,22 @@ function beginTaxPhase(
   state.currentTurnIdx = 0;
 }
 
+/**
+ * Initializes Dalmuti in the pre-game 'seating' phase so everyone can arrange seats
+ * around the digital table to match their real-world seating before Round 1 starts!
+ */
 export function createInitialDalmutiDigitalState(
   playerIds: string[],
-  nameOf: (pid: string) => string
+  _nameOf: (pid: string) => string
 ): DalmutiDigitalState {
-  // Shuffle initial Round-1 seating so the opening throne & extra card (if 80 % N !== 0) are truly fair!
-  const seatOrder = secureShuffle(playerIds);
-  const hands = dealHands(seatOrder);
+  const seatOrder = [...playerIds];
+  const hands: Record<string, DalmutiCardSpec[]> = {};
+  for (const pid of seatOrder) {
+    hands[pid] = [];
+  }
   return {
     roundNumber: 1,
-    phase: 'playing',
+    phase: 'seating',
     seatOrder,
     hands,
     currentTurnIdx: 0,
@@ -155,9 +161,48 @@ export function createInitialDalmutiDigitalState(
     revolutionCandidateId: null,
     pendingTaxReturns: [],
     eventLog: [
-      `Runde 1 gestartet (80 Karten verteilt) – ${nameOf(seatOrder[0])} eröffnet!`,
+      'Sitzordnung festlegen – Plätze kurz gedrückt halten & ziehen, dann Runde 1 starten.',
     ],
     lastCommittedRoundNumber: 0,
+  };
+}
+
+/**
+ * Deals Round 1 to `orderedPlayerIds` (preserving real-world seating!).
+ * Official rule: whoever is dealt the 1 (Große:r Dalmuti) starts Round 1!
+ */
+export function startDalmutiRound1(
+  prevState: DalmutiDigitalState,
+  orderedPlayerIds: string[],
+  nameOf: (pid: string) => string
+): DalmutiDigitalState {
+  const seatOrder = [...orderedPlayerIds];
+  const hands = dealHands(seatOrder);
+
+  // Find who holds rank 1 (Große:r Dalmuti card) -> they open Round 1!
+  const starterIdx = Math.max(
+    0,
+    seatOrder.findIndex((pid) =>
+      (hands[pid] ?? []).some((c) => c.rank === 1)
+    )
+  );
+  const starterId = seatOrder[starterIdx] ?? seatOrder[0] ?? '';
+
+  return {
+    ...prevState,
+    roundNumber: 1,
+    phase: 'playing',
+    seatOrder,
+    hands,
+    currentTurnIdx: starterIdx,
+    tablePlay: null,
+    passedIds: [],
+    finishOrder: [],
+    revolutionCandidateId: null,
+    pendingTaxReturns: [],
+    eventLog: [
+      `Runde 1 gestartet (80 Karten verteilt) – ${nameOf(starterId)} hat die 1 und eröffnet!`,
+    ],
   };
 }
 
