@@ -1048,8 +1048,8 @@ function markColorDead(
   return next;
 }
 
-function finalizeMultiGameIfOver(state: MultiChessLiveState): void {
-  if (state.status === 'finished') return;
+function finalizeMultiGameIfOver(state: MultiChessLiveState): boolean {
+  if (state.status === 'finished') return true;
 
   if (state.isTeams) {
     // If either team lost a king, opposing team wins!
@@ -1061,8 +1061,9 @@ function finalizeMultiGameIfOver(state: MultiChessLiveState): void {
       state.status = 'finished';
       state.winnerColors = ryAlive ? ['r', 'y'] : ['u', 'g'];
       state.endReason = state.endReason ?? 'checkmate';
+      return true;
     }
-    return;
+    return false;
   }
 
   // FFA (3P or 4P): finishes when <= 1 active color remains
@@ -1083,7 +1084,9 @@ function finalizeMultiGameIfOver(state: MultiChessLiveState): void {
         state.aliveColors.length === 1 ? [state.aliveColors[0]] : [];
       state.endReason = 'last_king_standing';
     }
+    return true;
   }
+  return false;
 }
 
 /**
@@ -1099,8 +1102,7 @@ function advanceAndCheckEliminations(
   let guard = 0;
 
   while (state.status === 'playing' && guard++ < n + 1) {
-    finalizeMultiGameIfOver(state);
-    if (state.status === 'finished') return;
+    if (finalizeMultiGameIfOver(state)) return;
 
     const curIdx = state.colorOrder.indexOf(state.turn);
     let nextColor: MultiChessColor | null = null;
@@ -1352,8 +1354,8 @@ export function applyMultiChessResign(
     MULTI_CHESS_COLOR_META[resigningColor].shortLabel
   }) hat aufgegeben.`;
 
-  finalizeMultiGameIfOver(state);
-  if (state.status === 'playing' && state.turn === resigningColor) {
+  const ended = finalizeMultiGameIfOver(state);
+  if (!ended && state.turn === resigningColor) {
     advanceAndCheckEliminations(state, resigningColor, nameOf);
   }
   return state;
