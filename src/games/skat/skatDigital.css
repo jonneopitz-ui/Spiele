@@ -1,0 +1,100 @@
+/* ==========================================================================
+   SKAT DIGITAL IMMERSIVE TABLETOP STYLES (v2.5.0)
+   ========================================================================== */
+
+.skatd-felt-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.skatd-status-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.skatd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.64));
+  border: 1px solid var(--tbl-hud-border, rgba(255, 255, 255, 0.22));
+  color: #f8fafc;
+  font-size: 0.71rem;
+  font-weight: 800;
+}
+
+.skatd-skat-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skatd-game-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.skatd-game-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.skatd-game-btn.selected {
+  background: rgba(245, 158, 11, 0.26);
+  box-shadow: 0 0 0 1.5px #facc15;
+}
+
+.skatd-review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skatd-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skatd-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+}
+
+.skatd-my-meta-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.58));
+  border: 1px solid var(--tbl-hud-border, rgba(255, 255, 255, 0.2));
+  color: #f8fafc;
+  font-size: 0.73rem;
+}

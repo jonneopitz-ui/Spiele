@@ -24,6 +24,7 @@ import { useDesign } from '../../core/designContext';
 import { createId, pickNextColor } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, MatchViewProps, Player, RoundRecord } from '../../core/types';
+import { SkatDigitalMatchView } from './SkatDigitalMatchView';
 import { SkatRoundEntry } from './SkatRoundEntry';
 import {
   computeSkatSeats,
@@ -33,7 +34,16 @@ import {
 } from './scoring';
 import type { SkatConfig, SkatRoundData } from './types';
 
-export const SkatMatchView: React.FC<MatchViewProps<SkatConfig, SkatRoundData>> = ({
+export const SkatMatchView: React.FC<MatchViewProps<SkatConfig, SkatRoundData>> = (
+  props
+) => {
+  if (props.match.config.playMode === 'digital') {
+    return <SkatDigitalMatchView {...props} />;
+  }
+  return <SkatScoringMatchView {...props} />;
+};
+
+const SkatScoringMatchView: React.FC<MatchViewProps<SkatConfig, SkatRoundData>> = ({
   match,
   players,
   onSaveMatch,

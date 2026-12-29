@@ -17,15 +17,18 @@ export const doppelkopfModule: GameModule<DokoConfig, DokoRoundData> = {
   minPlayers: 4,
   maxPlayers: 16,
   defaultConfig: () => ({
+    playMode: 'scoring',
+    withNines: true,
     endMode: 'open',
     targetGames: 24,
     pausedPlayerIds: [],
   }),
   getMatchSubtitle: (config) => {
+    const dig = config.playMode === 'digital' ? 'Digital · ' : '';
     if (config.endMode === 'games') {
-      return `Turnier · ${config.targetGames} Spiele`;
+      return `${dig}Turnier · ${config.targetGames} Spiele`;
     }
-    return 'Turnier · Offene Liste';
+    return `${dig}Turnier · Offene Liste`;
   },
   SetupForm: DoppelkopfSetupForm,
   MatchView: DoppelkopfMatchView,

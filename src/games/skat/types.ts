@@ -1,3 +1,5 @@
+import type { GamePlayMode, GermanDeckCardSpec } from '../../core/cardEngine';
+
 export type SkatEndMode = 'open' | 'games';
 export type SkatEntryMode = 'direct' | 'calculator';
 export type SkatRoundKind = 'solo' | 'ramsch';
@@ -10,13 +12,90 @@ export type SkatGameType =
   | 'grand'
   | 'null';
 
+export type SkatDigitalPhase =
+  | 'bidding'
+  | 'skat_decision'
+  | 'skat_discard'
+  | 'declare'
+  | 'playing'
+  | 'trick_review'
+  | 'round_summary'
+  | 'finished';
+
+export type SkatBiddingStage =
+  | 'mh_vs_vh'
+  | 'hh_vs_winner'
+  | 'vh_solo_18';
+
+export interface SkatTrickPlay {
+  playerId: string;
+  card: GermanDeckCardSpec;
+}
+
+export interface SkatCompletedTrick {
+  cards: SkatTrickPlay[];
+  winnerId: string;
+  eyes: number;
+}
+
+export interface SkatDigitalState {
+  roundNumber: number;
+  seats: SkatSeatAssignment;
+  /** The 3 active players at the table in play order: [vorhand, mittelhand, hinterhand] */
+  activeOrder: [string, string, string];
+  phase: SkatDigitalPhase;
+  /** 10 cards per active player (12 temporarily during skat_discard) */
+  hands: Record<string, GermanDeckCardSpec[]>;
+  /** The 2 Skat cards (initial dealt Skat, or the 2 pressed/discarded cards) */
+  skatCards: GermanDeckCardSpec[];
+  /** Snapshot of declarer's original 10 hand cards + 2 Skat cards for exact Spitzen calculation */
+  declarerAll12Cards: GermanDeckCardSpec[];
+  /** Bidding state */
+  biddingStage: SkatBiddingStage;
+  bidAskerId: string;
+  bidResponderId: string;
+  /** Whose turn it is right now in bidding (either asker offers/passes, or responder holds/passes) */
+  biddingTurnRole: 'asker' | 'responder';
+  /** Current highest accepted bid value (0 before 18 is accepted) */
+  currentBid: number;
+  /** Next candidate bid value being offered (index into SKAT_BID_VALUES) */
+  nextBidIndex: number;
+  /** Player who won the bidding (null in Ramsch) */
+  soloPlayerId: string | null;
+  /** True when all 3 passed -> Ramsch */
+  isRamsch: boolean;
+  /** Declared game parameters */
+  gameType: SkatGameType | null;
+  isHandGame: boolean;
+  schneiderAnnounced: boolean;
+  schwarzAnnounced: boolean;
+  ouvert: boolean;
+  /** Trick play state */
+  currentTrickNumber: number;
+  trickLeadPlayerId: string;
+  activePlayerId: string;
+  currentTrick: SkatTrickPlay[];
+  completedTrick: SkatCompletedTrick | null;
+  /** Accumulated eyes & tricks won per active player in this round */
+  eyesWon: Record<string, number>;
+  tricksWon: Record<string, number>;
+  lastTrickWinnerId: string | null;
+  /** Event ticker */
+  eventLog: string[];
+  /** Round number already saved into match.rounds */
+  lastCommittedRoundNumber: number;
+}
+
 export interface SkatConfig {
+  playMode?: GamePlayMode;
   endMode: SkatEndMode;
   targetGames: number;
   /** Currently designated dealer player ID */
   currentDealerId?: string;
   /** Player IDs temporarily paused (e.g., cooking / stepping away) */
   pausedPlayerIds?: string[];
+  /** Live synchronized state when playMode === 'digital' */
+  digitalState?: SkatDigitalState;
 }
 
 export interface SkatSeatAssignment {

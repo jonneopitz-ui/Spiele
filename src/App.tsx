@@ -11,6 +11,8 @@ import './core/cardEngine/cardEngine.css';
 import './games/flip7-shared/flip7Digital.css';
 import './games/dalmuti/dalmutiDigital.css';
 import './games/wizard/wizardDigital.css';
+import './games/skat/skatDigital.css';
+import './games/doppelkopf/doppelkopfDigital.css';
 import { DesignPreviewBanner } from './components/DesignPreviewBanner';
 import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
 import { ThemeVisitorsLayer } from './components/ThemeVisitorsLayer';

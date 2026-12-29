@@ -23,6 +23,7 @@ export const wizardModule: GameModule<WizardConfig, WizardRoundData> = {
     specialCards: [...ALL_WIZARD_SPECIAL_IDS],
     forbidEqualBids: true,
     hiddenBids: false,
+    blindRound1: true,
     variant: 'standard',
   }),
   getMatchSubtitle: (config) => {

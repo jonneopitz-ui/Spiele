@@ -660,9 +660,18 @@
   width: 28px !important;
 }
 
+.sb-forehead-open-card {
+  width: 44px !important;
+}
+
 @media (min-width: 720px) and (min-height: 520px) {
   .sb-mini-back-card { width: 27px !important; }
   .sb-mini-open-card { width: 34px !important; }
+  .sb-forehead-open-card { width: 52px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+  .sb-forehead-open-card { width: 38px !important; }
 }
 
 /* ---- Interactive Hand Fan (Card Showcase vs Table Dock) ---- */

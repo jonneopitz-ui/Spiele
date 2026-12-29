@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Hash, Infinity as InfinityIcon } from 'lucide-react';
+import { PlayModeSelector } from '../../core/cardEngine';
 import type { SetupFormProps } from '../../core/types';
 import type { DokoConfig } from './types';
 
@@ -9,8 +10,40 @@ export const DoppelkopfSetupForm: React.FC<SetupFormProps<DokoConfig>> = ({
   config,
   onChange,
 }) => {
+  const playMode = config.playMode ?? 'scoring';
+  const withNines = config.withNines !== false;
+
   return (
     <div className="stack-md">
+      <PlayModeSelector
+        value={playMode}
+        onChange={(nextMode) => onChange({ ...config, playMode: nextMode })}
+        scoringDescription="Mit echtem Doppelkopf-Blatt am Tisch spielen – die App zählt Turnierpunkte & Sonderpunkte."
+        digitalDescription="Komplett digital mit Altenburger Blatt: Vorbehalte, Hochzeit, Soli, Ansagen & automatische Sonderpunkte."
+      />
+
+      {playMode === 'digital' && (
+        <div className="field-group">
+          <label className="field-label">Blattgröße (Digital)</label>
+          <div className="segmented-control">
+            <button
+              type="button"
+              className={withNines ? 'active' : ''}
+              onClick={() => onChange({ ...config, withNines: true })}
+            >
+              Mit Neunen (48 K.)
+            </button>
+            <button
+              type="button"
+              className={!withNines ? 'active' : ''}
+              onClick={() => onChange({ ...config, withNines: false })}
+            >
+              Ohne Neunen (40 K.)
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="skat-rule-summary">
         <div className="mode-choice-head">
           <Award size={17} />

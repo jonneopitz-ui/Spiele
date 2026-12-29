@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Ban,
+  Eye,
   EyeOff,
   Flame,
   Layers,
@@ -173,6 +174,34 @@ export const WizardSetupForm: React.FC<SetupFormProps<WizardConfig>> = ({
               onChange({
                 ...config,
                 forbidEqualBids: !config.forbidEqualBids,
+              })
+            }
+          >
+            <span className="theme-switch-thumb" />
+          </button>
+        </div>
+
+        <div className="theme-toggle-row">
+          <div className="player-ident">
+            <Eye size={16} />
+            <div>
+              <div className="theme-preset-title">
+                Stirn-Runde in Runde 1 (Hellsehen)
+              </div>
+              <div className="theme-preset-sub">
+                In der ersten Runde siehst du deine eigene Karte nicht – alle anderen sehen sie offen (wie an der Stirn gehalten)
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.blindRound1 !== false}
+            className={`theme-switch-btn ${config.blindRound1 !== false ? 'on' : ''}`}
+            onClick={() =>
+              onChange({
+                ...config,
+                blindRound1: config.blindRound1 === false,
               })
             }
           >

@@ -134,3 +134,16 @@
   color: #f8fafc;
   font-size: 0.73rem;
 }
+
+.wizd-blind-banner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.24);
+  border: 1px solid rgba(165, 180, 252, 0.55);
+  color: #e0e7ff;
+  font-size: 0.72rem;
+  line-height: 1.25;
+}

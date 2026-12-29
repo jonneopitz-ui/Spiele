@@ -17,15 +17,17 @@ export const skatModule: GameModule<SkatConfig, SkatRoundData> = {
   minPlayers: 3,
   maxPlayers: 16,
   defaultConfig: () => ({
+    playMode: 'scoring',
     endMode: 'open',
     targetGames: 24,
     pausedPlayerIds: [],
   }),
   getMatchSubtitle: (config) => {
+    const dig = config.playMode === 'digital' ? 'Digital · ' : '';
     if (config.endMode === 'games') {
-      return `Klassisch · ${config.targetGames} Spiele`;
+      return `${dig}Klassisch · ${config.targetGames} Spiele`;
     }
-    return 'Klassisch · Offene Liste';
+    return `${dig}Klassisch · Offene Liste`;
   },
   SetupForm: SkatSetupForm,
   MatchView: SkatMatchView,

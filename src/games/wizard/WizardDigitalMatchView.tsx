@@ -4,6 +4,7 @@ import {
   Check,
   Cloud,
   Crown,
+  Eye,
   Hand,
   Play,
   RotateCcw,
@@ -325,11 +326,19 @@ export const WizardDigitalMatchView: React.FC<
 
         const needsPassPhoneGate =
           activeSeat.kind === 'pass_phone' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           passPhoneRevealedFor !== viewingPlayerId &&
           state.phase !== 'trick_review' &&
           state.phase !== 'round_summary' &&
           !isFinished;
+
+        // Round 1 Forehead Rule ("Hellsehen"): own single card stays face-down, all opponents' cards are shown face-up!
+        const isBlindRound1 =
+          config.blindRound1 !== false &&
+          state.roundNumber === 1 &&
+          state.tricksInRound === 1 &&
+          !isFinished &&
+          state.phase !== 'round_summary';
 
         const myHand = viewingPlayerId ? state.hands[viewingPlayerId] ?? [] : [];
         const seatOrder = match.playerIds;
@@ -348,7 +357,7 @@ export const WizardDigitalMatchView: React.FC<
 
         const isMyTrumpTurn =
           (state.phase === 'choose_trump' || state.phase === 'werwolf_swap') &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           state.trumpChooserId === viewingPlayerId &&
           !needsPassPhoneGate;
 
@@ -361,13 +370,13 @@ export const WizardDigitalMatchView: React.FC<
 
         const isMyPlayTurn =
           state.phase === 'playing' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           state.activePlayerId === viewingPlayerId &&
           !needsPassPhoneGate;
 
         const isMyWolkeTurn =
           state.phase === 'wolke_adjust' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           state.pendingWolkePlayerId === viewingPlayerId &&
           !needsPassPhoneGate;
 
@@ -379,7 +388,7 @@ export const WizardDigitalMatchView: React.FC<
 
         const isMyHexeTurn =
           state.phase === 'hexe_swap' &&
-          Boolean(viewingPlayerId) &&
+          viewingPlayerId !== null &&
           state.pendingHexePlayerId === viewingPlayerId &&
           !needsPassPhoneGate;
 
@@ -499,6 +508,12 @@ export const WizardDigitalMatchView: React.FC<
                 : 'normal'
               : 'normal';
 
+          const showOpenForeheadCard =
+            isBlindRound1 &&
+            activeSeat.kind !== 'table' &&
+            !needsPassPhoneGate &&
+            handCount > 0;
+
           return (
             <OpponentSeatBadge
               key={pid}
@@ -510,8 +525,11 @@ export const WizardDigitalMatchView: React.FC<
               highlightTone={tone}
               statusLabel={statusLabel}
               scoreLabel={`${totals[pid] ?? 0} Pkt.`}
-              hiddenCardCount={handCount}
-              cardBackSpec={WIZARD_BACK_SPEC}
+              hiddenCardCount={showOpenForeheadCard ? undefined : handCount}
+              cardBackSpec={showOpenForeheadCard ? undefined : WIZARD_BACK_SPEC}
+              openCards={showOpenForeheadCard ? state.hands[pid] : undefined}
+              openCardsFaceDown={false}
+              prominentOpenCards={showOpenForeheadCard}
               compact={match.playerIds.length >= 5}
             />
           );
@@ -743,6 +761,15 @@ export const WizardDigitalMatchView: React.FC<
                         {trumpMeta?.shortLabel ?? 'Ohne'}
                       </span>
                     </div>
+
+                    {isBlindRound1 && (
+                      <div className="wizd-blind-banner">
+                        <Eye size={14} />
+                        <span>
+                          <strong>Stirn-Runde:</strong> Du siehst oben die Karten der anderen – deine eigene bleibt verdeckt!
+                        </span>
+                      </div>
+                    )}
 
                     {state.trumpCard && (
                       <div className="wizd-trump-preview-row">
@@ -1162,8 +1189,43 @@ export const WizardDigitalMatchView: React.FC<
 
             {/* BOTTOM DOCK: COMPACT OWN STATUS + ACTION BUTTON + FULL-WIDTH HAND FAN */}
             <div className="sb-zone-bottom">
-              {/* Floating Confirm Play / Jongleur Bar */}
-              {(isMyPlayTurn || isMyJongleurTurn) &&
+              {/* Floating Confirm Play / Blind Forehead Play / Jongleur Bar */}
+              {isMyPlayTurn &&
+              isBlindRound1 &&
+              !pendingPlayCard &&
+              viewingPlayerId !== null &&
+              myHand.length === 1 ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={saving}
+                  onClick={() => {
+                    const blindCard = myHand[0];
+                    if (!blindCard || saving) return;
+                    const prompt = getWizardCardPlayPrompt(
+                      blindCard,
+                      state.trumpCard
+                    );
+                    if (prompt) {
+                      setPendingPlayCard(blindCard);
+                      return;
+                    }
+                    const next = playWizardCard(
+                      state,
+                      viewingPlayerId,
+                      blindCard.id,
+                      match.playerIds,
+                      nameOf
+                    );
+                    setSelectedCardId(null);
+                    void commitDigitalState(next);
+                  }}
+                >
+                  <Play size={15} />
+                  <span>Stirn-Karte ausspielen</span>
+                </button>
+              ) : (
+                (isMyPlayTurn || isMyJongleurTurn) &&
                 !pendingPlayCard &&
                 selectedCardObj && (
                   <button
@@ -1176,10 +1238,13 @@ export const WizardDigitalMatchView: React.FC<
                     <span>
                       {isMyJongleurTurn
                         ? `${formatWizardCardShort(selectedCardObj)} weitergeben`
+                        : isBlindRound1
+                        ? 'Stirn-Karte ausspielen'
                         : `${formatWizardCardShort(selectedCardObj)} spielen`}
                     </span>
                   </button>
-                )}
+                )
+              )}
 
               {/* Compact Own Bid / Tricks Status Strip */}
               {!isFinished &&
@@ -1226,6 +1291,7 @@ export const WizardDigitalMatchView: React.FC<
                     disabled={saving}
                     size="md"
                     variant="table"
+                    forceFaceDown={isBlindRound1}
                     allowPrivacyHide={false}
                     label={`Handkarten von ${nameOf(viewingPlayerId)}`}
                   />

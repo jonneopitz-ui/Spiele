@@ -18,6 +18,8 @@ interface CardHandProps {
   size?: CardSize;
   /** 'card' = boxed container (Settings showcase), 'table' = borderless floating hand docked on tabletop */
   variant?: 'card' | 'table';
+  /** Forces all cards in hand to stay face-down (e.g. Wizard Round 1 "Hellsehen" forehead round) */
+  forceFaceDown?: boolean;
   /** Show 1-click privacy toggle to hide all cards face-down on trains/couches */
   allowPrivacyHide?: boolean;
   label?: string;
@@ -33,6 +35,7 @@ export const CardHand: React.FC<CardHandProps> = ({
   disabled = false,
   size = 'md',
   variant = 'card',
+  forceFaceDown = false,
   allowPrivacyHide = true,
   label = 'Deine Handkarten',
 }) => {
@@ -85,7 +88,7 @@ export const CardHand: React.FC<CardHandProps> = ({
               </button>
             )}
 
-            {allowPrivacyHide && count > 0 && (
+            {allowPrivacyHide && !forceFaceDown && count > 0 && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -140,13 +143,13 @@ export const CardHand: React.FC<CardHandProps> = ({
                 >
                   <PlayingCard
                     card={card}
-                    faceDown={hidden}
+                    faceDown={forceFaceDown || hidden}
                     size={size}
                     selected={isSelected}
                     playable={isPlayable && Boolean(onToggleSelect)}
                     disabled={disabled || (!isPlayable && !hidden)}
                     onClick={
-                      hidden
+                      hidden && !forceFaceDown
                         ? () => setHidden(false)
                         : onToggleSelect
                         ? () => onToggleSelect(card.id)

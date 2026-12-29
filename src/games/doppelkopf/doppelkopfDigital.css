@@ -1,0 +1,122 @@
+/* ==========================================================================
+   DOPPELKOPF DIGITAL IMMERSIVE TABLETOP STYLES (v2.5.0)
+   ========================================================================== */
+
+.dokod-felt-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.dokod-status-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dokod-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.64));
+  border: 1px solid var(--tbl-hud-border, rgba(255, 255, 255, 0.22));
+  color: #f8fafc;
+  font-size: 0.71rem;
+  font-weight: 800;
+}
+
+.dokod-pill.is-re {
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+.dokod-pill.is-kontra {
+  border-color: #60a5fa;
+  color: #dbeafe;
+}
+
+.dokod-solo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dokod-solo-btn {
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(250, 204, 21, 0.5);
+  background: rgba(15, 23, 42, 0.76);
+  color: #fef9c3;
+  font-size: 0.77rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dokod-solo-btn:hover {
+  background: rgba(245, 158, 11, 0.25);
+}
+
+.dokod-review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dokod-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dokod-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+}
+
+.dokod-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dokod-announce-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #facc15;
+  background: rgba(245, 158, 11, 0.25);
+  color: #fef08a;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.dokod-my-meta-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--tbl-hud-bg, rgba(15, 23, 42, 0.58));
+  border: 1px solid var(--tbl-hud-border, rgba(255, 255, 255, 0.2));
+  color: #f8fafc;
+  font-size: 0.73rem;
+}

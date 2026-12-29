@@ -27,6 +27,7 @@ import { useDesign } from '../../core/designContext';
 import { createId, pickNextColor } from '../../core/db';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { Match, MatchViewProps, Player, RoundRecord } from '../../core/types';
+import { DoppelkopfDigitalMatchView } from './DoppelkopfDigitalMatchView';
 import { DoppelkopfRoundEntry } from './DoppelkopfRoundEntry';
 import { DOKO_GAME_PRESETS } from './DoppelkopfSetupForm';
 import {
@@ -37,6 +38,15 @@ import {
 import type { DokoConfig, DokoEndMode, DokoRoundData } from './types';
 
 export const DoppelkopfMatchView: React.FC<
+  MatchViewProps<DokoConfig, DokoRoundData>
+> = (props) => {
+  if (props.match.config.playMode === 'digital') {
+    return <DoppelkopfDigitalMatchView {...props} />;
+  }
+  return <DoppelkopfScoringMatchView {...props} />;
+};
+
+const DoppelkopfScoringMatchView: React.FC<
   MatchViewProps<DokoConfig, DokoRoundData>
 > = ({ match, players, onSaveMatch, onAddPlayer, onBack, onRematch, readOnly = false }) => {
   const { designStyle, resolvedTheme } = useDesign();

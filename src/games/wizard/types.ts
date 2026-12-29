@@ -113,6 +113,8 @@ export interface WizardConfig {
   forbidEqualBids: boolean;
   /** Optional: players enter bids secretly before revealing them together */
   hiddenBids: boolean;
+  /** Standard: true ("Hellsehen" / Stirn-Runde in Runde 1: eigene Karte verdeckt, Gegner-Karten offen) */
+  blindRound1?: boolean;
   /** Standard (3->20, 4->15, 5->12, 6->10), Wizard Maximus (5 full-hand rounds), or Custom */
   variant: WizardVariant;
   customTotalRounds?: number;

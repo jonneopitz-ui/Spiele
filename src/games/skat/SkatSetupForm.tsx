@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Hash, Infinity as InfinityIcon } from 'lucide-react';
+import { PlayModeSelector } from '../../core/cardEngine';
 import type { SetupFormProps } from '../../core/types';
 import type { SkatConfig } from './types';
 
@@ -11,6 +12,13 @@ export const SkatSetupForm: React.FC<SetupFormProps<SkatConfig>> = ({
 }) => {
   return (
     <div className="stack-md">
+      <PlayModeSelector
+        value={config.playMode ?? 'scoring'}
+        onChange={(nextMode) => onChange({ ...config, playMode: nextMode })}
+        scoringDescription="Mit echtem Skatblatt am Tisch spielen – die App führt die Liste & den Skat-Rechner."
+        digitalDescription="Komplett digital mit Altenburger Blatt: Reizen, Skat drücken, Ramsch & automatische Abrechnung."
+      />
+
       {/* Scoring Info Banner */}
       <div className="skat-rule-summary">
         <div className="mode-choice-head">

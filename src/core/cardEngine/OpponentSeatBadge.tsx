@@ -84,6 +84,8 @@ interface OpponentSeatBadgeProps {
   /** Open cards mode (Flip 7): renders miniature actual cards spread at the opponent's seat */
   openCards?: PlayingCardSpec[];
   openCardsFaceDown?: boolean;
+  /** Larger, crisp card display for single open cards like Wizard Round 1 forehead card */
+  prominentOpenCards?: boolean;
   newestCardId?: string | null;
   compact?: boolean;
 }
@@ -102,6 +104,7 @@ export const OpponentSeatBadge: React.FC<OpponentSeatBadgeProps> = ({
   cardBackSpec,
   openCards,
   openCardsFaceDown = false,
+  prominentOpenCards = false,
   newestCardId = null,
   compact = false,
 }) => {
@@ -198,7 +201,9 @@ export const OpponentSeatBadge: React.FC<OpponentSeatBadgeProps> = ({
                   faceDown={openCardsFaceDown}
                   size="xs"
                   highlighted={isNewest}
-                  className={`sb-mini-open-card ${isNewest ? 'f7d-card-land' : ''}`}
+                  className={`${
+                    prominentOpenCards ? 'sb-forehead-open-card' : 'sb-mini-open-card'
+                  } ${isNewest ? 'f7d-card-land' : ''}`}
                 />
               </span>
             );
