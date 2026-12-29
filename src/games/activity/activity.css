@@ -423,3 +423,36 @@
 .act-diff-card.compact {
   padding: 10px 6px;
 }
+
+/* Compact Drawing Stage: keeps Timer, Begriff, Canvas & "Erraten / Weiter" visible WITHOUT scrolling! */
+.act-active-stage {
+  scroll-margin-top: 64px;
+}
+
+.act-draw-compact .act-timer-panel {
+  padding: 6px 10px;
+}
+
+.act-draw-compact .act-timer-digits {
+  font-size: 1.12rem;
+}
+
+.act-secret-word-card.compact-draw {
+  padding: 7px 10px;
+  gap: 2px;
+}
+
+.act-secret-word-card.compact-draw .act-secret-word-text {
+  font-size: 1.2rem;
+  padding: 0;
+}
+
+.act-draw-compact .act-canvas-frame {
+  aspect-ratio: auto;
+  height: clamp(165px, 34dvh, 225px);
+}
+
+.act-draw-compact .act-canvas-toolbar {
+  padding: 5px 8px;
+  gap: 6px;
+}

@@ -51,6 +51,10 @@ interface TofuShopCardProps {
   adminModeActive: boolean;
   unlockedDesigns: TofuDesignId[];
   initialPlayerId?: string | null;
+  /** When set (and !adminModeActive), locks the shop strictly to this own profile so nobody can spend another player's Tofu! */
+  lockedPlayerId?: string | null;
+  /** True when the locked profile has a 4-digit PIN that hasn't been unlocked on this device yet */
+  pinLocked?: boolean;
   initialTab?: ShopTab;
   onSavePlayer: (player: Player) => Promise<void>;
   onUnlockDeviceDesign: (designId: TofuDesignId) => Promise<void>;
@@ -125,6 +129,8 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
   adminModeActive,
   unlockedDesigns,
   initialPlayerId = null,
+  lockedPlayerId,
+  pinLocked = false,
   initialTab,
   onSavePlayer,
   onUnlockDeviceDesign,
@@ -136,8 +142,11 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
   activePreviewDesignId = null,
 }) => {
   const activePlayers = players.filter((p) => !p.archived);
-  const [selectedPlayerId, setSelectedPlayerId] = useState<string>(
-    () => initialPlayerId ?? activePlayers[0]?.id ?? ''
+  const isLockedToOwnProfile = !adminModeActive && lockedPlayerId !== undefined;
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string>(() =>
+    isLockedToOwnProfile
+      ? lockedPlayerId ?? ''
+      : initialPlayerId ?? activePlayers[0]?.id ?? ''
   );
   const [tab, setTab] = useState<ShopTab>(initialTab ?? 'avatars');
 
@@ -154,6 +163,10 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    if (isLockedToOwnProfile) {
+      setSelectedPlayerId(lockedPlayerId ?? '');
+      return;
+    }
     if (initialPlayerId && activePlayers.some((p) => p.id === initialPlayerId)) {
       setSelectedPlayerId(initialPlayerId);
     } else if (
@@ -162,7 +175,7 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
     ) {
       setSelectedPlayerId(activePlayers[0].id);
     }
-  }, [initialPlayerId, activePlayers, selectedPlayerId]);
+  }, [isLockedToOwnProfile, lockedPlayerId, initialPlayerId, activePlayers, selectedPlayerId]);
 
   // Reset admin direct mode when leaving Admin Mode
   useEffect(() => {
@@ -171,8 +184,10 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
     }
   }, [adminModeActive, adminDirectUnlock]);
 
-  const selectedPlayer =
-    activePlayers.find((p) => p.id === selectedPlayerId) ?? activePlayers[0];
+  const selectedPlayer = isLockedToOwnProfile
+    ? activePlayers.find((p) => p.id === lockedPlayerId)
+    : activePlayers.find((p) => p.id === selectedPlayerId) ?? activePlayers[0];
+  const isSpendingBlockedByPin = !adminModeActive && pinLocked;
   const balance = getPlayerTofuBalance(selectedPlayer);
   const currentAvatarId = getPlayerCozyAvatarId(selectedPlayer);
   const currentFrameId = getPlayerActiveFrame(selectedPlayer);
@@ -228,6 +243,14 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
           text: !unlocked
             ? `Admin: „${av.label}“ direkt für ${selectedPlayer.name} freigeschaltet & ausgerüstet.`
             : `Admin: „${av.label}“ für ${selectedPlayer.name} wieder gesperrt.`,
+        });
+        return;
+      }
+
+      if (isSpendingBlockedByPin) {
+        setFeedback({
+          type: 'err',
+          text: 'Entsperre zuerst oben deine 4-stellige Profil-PIN, um dein Profil oder Tofu zu nutzen.',
         });
         return;
       }
@@ -290,6 +313,14 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
         return;
       }
 
+      if (isSpendingBlockedByPin) {
+        setFeedback({
+          type: 'err',
+          text: 'Entsperre zuerst oben deine 4-stellige Profil-PIN, um dein Profil oder Tofu zu nutzen.',
+        });
+        return;
+      }
+
       if (unlocked) {
         await onSavePlayer(
           equipPlayerFrame(selectedPlayer, isEquipped ? undefined : frame.id)
@@ -348,6 +379,14 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
           text: !unlocked
             ? `Admin: Namenfarbe „${colorDef.label}“ direkt für ${selectedPlayer.name} freigeschaltet.`
             : `Admin: Namenfarbe „${colorDef.label}“ bei ${selectedPlayer.name} wieder gesperrt.`,
+        });
+        return;
+      }
+
+      if (isSpendingBlockedByPin) {
+        setFeedback({
+          type: 'err',
+          text: 'Entsperre zuerst oben deine 4-stellige Profil-PIN, um dein Profil oder Tofu zu nutzen.',
         });
         return;
       }
@@ -434,7 +473,15 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
       if (!selectedPlayer) {
         setFeedback({
           type: 'err',
-          text: 'Lege zuerst eine:n Spieler:in an oder lass das Design direkt vom Admin freischalten.',
+          text: 'Verknüpfe zuerst oben dein eigenes Profil, um Designs mit deinem Black Forest Tofu freizuschalten.',
+        });
+        return;
+      }
+
+      if (isSpendingBlockedByPin) {
+        setFeedback({
+          type: 'err',
+          text: 'Entsperre zuerst oben deine 4-stellige Profil-PIN, um dein Tofu auszugeben.',
         });
         return;
       }
@@ -489,11 +536,16 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
         <div className="empty-box">
           Lege zuerst im Reiter <strong>Spieler:innen</strong> mindestens eine Person an, um Profilbilder, Rahmen &amp; Namenfarben freizuschalten.
         </div>
+      ) : isLockedToOwnProfile && !selectedPlayer ? (
+        <div className="empty-box">
+          Wähle oben zuerst unter <strong>Mein Profil</strong> deinen eigenen Namen aus, um deinen persönlichen Tofu-Shop zu nutzen. (Fremdes Tofu ist geschützt!)
+        </div>
       ) : (
         <>
-          <div className="stack-xs">
-            <span className="field-label">Für welches Profil?</span>
-            <div className="tofu-player-strip">
+          {!isLockedToOwnProfile && (
+            <div className="stack-xs">
+              <span className="field-label">Admin: Profil auswählen</span>
+              <div className="tofu-player-strip">
               {activePlayers.map((p) => {
                 const isSelected = selectedPlayer?.id === p.id;
                 const pBal = getPlayerTofuBalance(p);
@@ -520,8 +572,18 @@ export const TofuShopCard: React.FC<TofuShopCardProps> = ({
                   </button>
                 );
               })}
+              </div>
             </div>
-          </div>
+          )}
+
+          {isSpendingBlockedByPin && selectedPlayer && (
+            <div className="inline-hint hint-warn">
+              <Lock size={14} />
+              <span>
+                <strong>PIN-Schutz aktiv:</strong> Entsperre dein Profil oben mit deiner 4-stelligen PIN, um dein Tofu auszugeben.
+              </span>
+            </div>
+          )}
 
           {selectedPlayer && (
             <div className="tofu-wallet-banner">

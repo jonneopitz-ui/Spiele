@@ -35,6 +35,8 @@ export interface PlayerTofuCosmetics {
   activeFrame?: AvatarFrameId;
   /** Currently equipped name color */
   activeNameColor?: NameColorId;
+  /** Optional salted hash of a 4-digit profile PIN protecting this player's Tofu balance */
+  pinHash?: string;
 }
 
 export interface AvatarFrameDef {
@@ -262,6 +264,10 @@ export function getPlayerTofu(player: Player | undefined): PlayerTofuCosmetics {
     activeNameColor: isValidNameColorId(raw?.activeNameColor)
       ? raw.activeNameColor
       : undefined,
+    pinHash:
+      typeof raw?.pinHash === 'string' && raw.pinHash.length > 0
+        ? raw.pinHash
+        : undefined,
   };
 }
 
@@ -635,4 +641,58 @@ export function mergeUnlockedDesigns(
 ): TofuDesignId[] {
   const combined = [...loadUnlockedDesigns(), ...remoteDesigns];
   return saveUnlockedDesigns(combined);
+}
+
+// ---- 4-Digit Profile PIN Helpers (Tofu Protection) ----
+
+export function isValidProfilePin(pin: string): boolean {
+  return /^\d{4}$/.test(pin.trim());
+}
+
+/** Deterministic salted hash so the 4-digit PIN is never stored in plain text */
+export function hashProfilePin(pin: string): string {
+  const clean = pin.trim();
+  const input = `spieleblock_pin_v1::${clean}::blackforesttofu`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + (i << 3);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `p1_${h1.toString(36)}_${h2.toString(36)}`;
+}
+
+export function hasPlayerProfilePin(player: Player | undefined): boolean {
+  return Boolean(getPlayerTofu(player).pinHash);
+}
+
+export function verifyPlayerProfilePin(
+  player: Player | undefined,
+  pin: string
+): boolean {
+  const stored = getPlayerTofu(player).pinHash;
+  if (!stored) return true;
+  if (!isValidProfilePin(pin)) return false;
+  return hashProfilePin(pin) === stored;
+}
+
+export function setPlayerProfilePin(player: Player, pin: string): Player {
+  if (!isValidProfilePin(pin)) {
+    throw new Error('Bitte gib genau 4 Ziffern als PIN ein.');
+  }
+  const current = getPlayerTofu(player);
+  return withUpdatedTofu(player, {
+    ...current,
+    pinHash: hashProfilePin(pin),
+  });
+}
+
+export function clearPlayerProfilePin(player: Player): Player {
+  const current = getPlayerTofu(player);
+  const next: PlayerTofuCosmetics = { ...current };
+  delete next.pinHash;
+  return withUpdatedTofu(player, next);
 }

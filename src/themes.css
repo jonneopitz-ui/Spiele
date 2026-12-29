@@ -1736,18 +1736,18 @@
 }
 
 .motion-plane {
-  animation: visitorPlaneLtr linear 1 both;
+  animation: visitorPlaneRtl linear 1 both;
 }
 
 .tofu-banner-wave {
-  transform-box: view-box;
-  transform-origin: 226px 32px;
+  transform-box: fill-box;
+  transform-origin: right center;
   animation: tofuBannerFlutter 1.9s ease-in-out infinite alternate;
 }
 
 .tofu-propeller-front {
-  transform-box: view-box;
-  transform-origin: 332px 33px;
+  transform-box: fill-box;
+  transform-origin: center;
   animation: visitorAxialSpin 0.18s linear infinite;
 }
 
@@ -1769,12 +1769,12 @@
   gap: 6px;
 }
 
-@keyframes visitorPlaneLtr {
-  0% { transform: translate3d(-390px, 6px, 0); }
-  25% { transform: translate3d(calc(25vw - 270px), -4px, 0); }
-  50% { transform: translate3d(calc(50vw - 150px), 4px, 0); }
-  75% { transform: translate3d(calc(75vw - 30px), -3px, 0); }
-  100% { transform: translate3d(calc(100vw + 90px), 2px, 0); }
+@keyframes visitorPlaneRtl {
+  0% { transform: translate3d(calc(100vw + 40px), 4px, 0); }
+  25% { transform: translate3d(calc(72vw - 40px), -4px, 0); }
+  50% { transform: translate3d(calc(42vw - 130px), 4px, 0); }
+  75% { transform: translate3d(calc(12vw - 230px), -3px, 0); }
+  100% { transform: translate3d(-410px, 2px, 0); }
 }
 
 @keyframes tofuBannerFlutter {

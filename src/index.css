@@ -1954,3 +1954,41 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Header Profile Button (current avatar + "Profil" label underneath) */
+.header-profile-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 5px;
+  min-width: 40px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.header-profile-btn:hover {
+  color: var(--text);
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.12));
+}
+
+.header-profile-btn:active {
+  transform: scale(0.95);
+}
+
+.header-profile-btn.active {
+  border-color: var(--primary, #0ea5e9);
+  color: var(--primary, #0ea5e9);
+  background: color-mix(in srgb, var(--primary, #0ea5e9) 12%, transparent);
+}
+
+.header-profile-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}

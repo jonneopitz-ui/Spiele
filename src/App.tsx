@@ -22,6 +22,7 @@ import { MatchHostBar } from './components/MatchHostBar';
 import { MatchesView } from './components/MatchesView';
 import { NewMatchView } from './components/NewMatchView';
 import { PlayersView } from './components/PlayersView';
+import { ProfileView } from './components/ProfileView';
 import { SettingsView } from './components/SettingsView';
 import { StatsView } from './components/StatsView';
 import {
@@ -58,6 +59,12 @@ import {
   recordPlayerInVault,
 } from './core/playerVault';
 import {
+  loadMyProfileRef,
+  resolveMyProfilePlayer,
+  saveMyProfileRef,
+  type MyProfileRef,
+} from './core/profile';
+import {
   loadUnlockedDesigns,
   mergeUnlockedDesigns,
   saveUnlockedDesigns,
@@ -92,6 +99,7 @@ import type { Match, Player, ThemePreference } from './core/types';
 
 type ScreenState =
   | { type: 'tab'; tab: NavTab }
+  | { type: 'profile' }
   | {
       type: 'new-match';
       gameId: string;
@@ -102,10 +110,11 @@ type ScreenState =
 
 const THEME_STORAGE_KEY = 'spieleblock_theme';
 const SCREEN_STORAGE_KEY = 'spieleblock_last_screen_v1';
-const VALID_TABS: readonly NavTab[] = ['home', 'matches', 'players', 'stats', 'settings'];
+const VALID_TABS: readonly NavTab[] = ['stats', 'matches', 'home', 'players', 'settings'];
 
 function isSameScreen(a: ScreenState, b: ScreenState): boolean {
   if (a.type !== b.type) return false;
+  if (a.type === 'profile' && b.type === 'profile') return true;
   if (a.type === 'tab' && b.type === 'tab') return a.tab === b.tab;
   if (a.type === 'match' && b.type === 'match') return a.matchId === b.matchId;
   if (a.type === 'new-match' && b.type === 'new-match') return a.gameId === b.gameId;
@@ -118,6 +127,9 @@ function loadPersistedScreen(): ScreenState {
     const raw = localStorage.getItem(SCREEN_STORAGE_KEY);
     if (!raw) return { type: 'tab', tab: 'home' };
     const parsed = JSON.parse(raw) as Partial<ScreenState>;
+    if (parsed.type === 'profile') {
+      return { type: 'profile' };
+    }
     if (
       parsed.type === 'tab' &&
       typeof (parsed as { tab?: unknown }).tab === 'string' &&
@@ -341,6 +353,9 @@ export const App: React.FC = () => {
   );
   const [previewNowMs, setPreviewNowMs] = useState<number>(() => Date.now());
   const [shopHighlightDesigns, setShopHighlightDesigns] = useState(false);
+  const [myProfileRef, setMyProfileRef] = useState<MyProfileRef | null>(() =>
+    loadMyProfileRef()
+  );
 
   const effectiveDesignStyle: DesignStyle = activePreview
     ? activePreview.designId
@@ -959,7 +974,7 @@ export const App: React.FC = () => {
       onOpenShop={() => {
         setActivePreview(null);
         setShopHighlightDesigns(true);
-        navigateTo({ type: 'tab', tab: 'settings' });
+        navigateTo({ type: 'profile' });
         window.setTimeout(() => {
           document
             .getElementById('spieleblock-tofu-shop')
@@ -986,6 +1001,13 @@ export const App: React.FC = () => {
     </DesignProvider>
   );
 
+  const myProfilePlayer = resolveMyProfilePlayer(players, myProfileRef);
+
+  const handleSelectMyProfile = (player: Player | null) => {
+    const nextRef = saveMyProfileRef(player);
+    setMyProfileRef(nextRef);
+  };
+
   const sharedLayoutProps = {
     resolvedTheme: effectiveResolvedTheme,
     onQuickToggleTheme: handleQuickToggleTheme,
@@ -993,6 +1015,8 @@ export const App: React.FC = () => {
     savedGroups,
     syncStatus,
     adminModeActive,
+    myProfilePlayer,
+    onOpenProfile: () => navigateTo({ type: 'profile' }),
     onSelectWorkspace: (wsId: string) => void handleSelectWorkspace(wsId),
     onOpenGroupSettings: () => navigateTo({ type: 'tab', tab: 'settings' }),
     onDeactivateAdminMode: handleAdminModeDeactivated,
@@ -1138,6 +1162,45 @@ export const App: React.FC = () => {
     );
   }
 
+  // Personal Profile Screen (Design, PIN & Integrated Tofu-Shop)
+  if (screen.type === 'profile') {
+    return wrapWithDesign(
+      <Layout
+        activeTab="profile"
+        onSelectTab={(tab) => navigateTo({ type: 'tab', tab })}
+        {...sharedLayoutProps}
+      >
+        <ProfileView
+          players={players}
+          myProfilePlayer={myProfilePlayer}
+          onSelectMyProfile={handleSelectMyProfile}
+          onSavePlayer={handleSavePlayer}
+          themePreference={themePref}
+          resolvedTheme={effectiveResolvedTheme}
+          onChangeTheme={setThemePref}
+          designStyle={effectiveDesignStyle}
+          onChangeDesignStyle={(nextStyle) => {
+            setActivePreview(null);
+            setDesignStyle(nextStyle);
+          }}
+          cozyLights={cozyLights}
+          onToggleCozyLights={setCozyLights}
+          adminModeActive={adminModeActive}
+          unlockedDesigns={unlockedDesigns}
+          onUnlockDeviceDesign={handleUnlockDeviceDesign}
+          onRevokeDeviceDesign={handleRevokeDeviceDesign}
+          onStartDesignPreview={handleStartDesignPreview}
+          previewRemainingUses={previewRemainingUses}
+          previewCooldownRemainingMs={previewCooldownRemainingMs}
+          activePreviewDesignId={activePreview?.designId ?? null}
+          shopHighlightDesigns={shopHighlightDesigns}
+          onClearShopHighlight={() => setShopHighlightDesigns(false)}
+          onOpenPlayers={() => navigateTo({ type: 'tab', tab: 'players' })}
+        />
+      </Layout>
+    );
+  }
+
   const activeTab = screen.tab;
 
   return wrapWithDesign(
@@ -1201,6 +1264,7 @@ export const App: React.FC = () => {
           previewRemainingUses={previewRemainingUses}
           previewCooldownRemainingMs={previewCooldownRemainingMs}
           activePreviewDesignId={activePreview?.designId ?? null}
+          onOpenProfile={() => navigateTo({ type: 'profile' })}
         />
       )}
       {activeTab === 'stats' && (
@@ -1208,30 +1272,11 @@ export const App: React.FC = () => {
       )}
       {activeTab === 'settings' && (
         <SettingsView
-          themePreference={themePref}
           resolvedTheme={effectiveResolvedTheme}
-          onChangeTheme={setThemePref}
           designStyle={effectiveDesignStyle}
-          onChangeDesignStyle={(nextStyle) => {
-            setActivePreview(null);
-            setDesignStyle(nextStyle);
-          }}
-          cozyLights={cozyLights}
-          onToggleCozyLights={setCozyLights}
           onDataImported={handleDataImported}
           matchesCount={matches.length}
           playersCount={players.length}
-          players={players}
-          onSavePlayer={handleSavePlayer}
-          unlockedDesigns={unlockedDesigns}
-          onUnlockDeviceDesign={handleUnlockDeviceDesign}
-          onRevokeDeviceDesign={handleRevokeDeviceDesign}
-          onStartDesignPreview={handleStartDesignPreview}
-          previewRemainingUses={previewRemainingUses}
-          previewCooldownRemainingMs={previewCooldownRemainingMs}
-          activePreviewDesignId={activePreview?.designId ?? null}
-          shopHighlightDesigns={shopHighlightDesigns}
-          onClearShopHighlight={() => setShopHighlightDesigns(false)}
           activeWorkspaceId={activeWorkspaceId}
           savedGroups={savedGroups}
           syncStatus={syncStatus}
@@ -1252,7 +1297,7 @@ export const App: React.FC = () => {
           onAdminOpenGroup={handleAdminOpenGroup}
           onAdminGroupDeleted={handleAdminGroupDeleted}
           onAdminGroupUpdated={handleAdminGroupUpdated}
-          onOpenPlayers={() => navigateTo({ type: 'tab', tab: 'players' })}
+          onOpenProfile={() => navigateTo({ type: 'profile' })}
         />
       )}
     </Layout>

@@ -106,6 +106,7 @@ export const ActivityMatchView: React.FC<
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [wordHidden, setWordHidden] = useState(false);
+  const activeStageRef = useRef<HTMLDivElement | null>(null);
   const [showIdentityDrawer, setShowIdentityDrawer] = useState(false);
   const [showTeamsDrawer, setShowTeamsDrawer] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -146,6 +147,25 @@ export const ActivityMatchView: React.FC<
       lastBeepSecRef.current = -1;
     }
   }, [state?.turnNumber, state?.currentTurn.discipline, state]);
+
+  // Auto-scroll straight to active drawing stage so Canvas + "Erraten / Weiter" button are immediately visible!
+  const activeDrawKey =
+    state?.currentTurn.stage === 'running' &&
+    state?.currentTurn.discipline === 'draw' &&
+    state?.currentTurn.word
+      ? `${state.turnNumber}:${state.currentTurn.word}`
+      : null;
+
+  useEffect(() => {
+    if (!activeDrawKey) return;
+    const timer = window.setTimeout(() => {
+      activeStageRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [activeDrawKey]);
 
   const commitState = useCallback(
     async (
@@ -903,7 +923,14 @@ export const ActivityMatchView: React.FC<
 
           {/* STAGE C & D: READY / RUNNING (Continuous Multi-Word Timer Streak + Live Canvas!) */}
           {(turn.stage === 'ready' || turn.stage === 'running') && (
-            <div className="stack-md">
+            <div
+              ref={activeStageRef}
+              className={`act-active-stage ${
+                turn.stage === 'running' && turn.discipline === 'draw' && turn.word
+                  ? 'act-draw-compact stack-xs'
+                  : 'stack-md'
+              }`}
+            >
               {/* Countdown Timer Strip (ALWAYS at top during active turn!) */}
               <div className="act-timer-panel stack-xs">
                 <div className="section-row-head">
@@ -1081,7 +1108,13 @@ export const ActivityMatchView: React.FC<
                   {isMyActorTurn ? (
                     <button
                       type="button"
-                      className={`act-secret-word-card ${wordHidden ? 'masked' : ''}`}
+                      className={`act-secret-word-card ${
+                        wordHidden ? 'masked' : ''
+                      } ${
+                        turn.discipline === 'draw' && turn.stage === 'running'
+                          ? 'compact-draw'
+                          : ''
+                      }`}
                       onClick={() => setWordHidden((h) => !h)}
                     >
                       <div className="section-row-head" style={{ width: '100%' }}>

@@ -54,7 +54,8 @@ function hasAnyCosmetics(player: Player): boolean {
       (t.unlockedFrames && t.unlockedFrames.length > 0) ||
       (t.unlockedNameColors && t.unlockedNameColors.length > 0) ||
       t.activeFrame ||
-      t.activeNameColor
+      t.activeNameColor ||
+      t.pinHash
   );
 }
 
@@ -99,6 +100,7 @@ function mergeTofuCosmetics(
   };
   if (activeFrame) merged.activeFrame = activeFrame;
   if (activeNameColor) merged.activeNameColor = activeNameColor;
+  if (newer.pinHash) merged.pinHash = newer.pinHash;
   return merged;
 }
 
@@ -107,6 +109,7 @@ function areTofuEqual(a: PlayerTofuCosmetics, b: PlayerTofuCosmetics): boolean {
     a.balance === b.balance &&
     a.activeFrame === b.activeFrame &&
     a.activeNameColor === b.activeNameColor &&
+    a.pinHash === b.pinHash &&
     (a.unlockedAvatars ?? []).join('|') === (b.unlockedAvatars ?? []).join('|') &&
     (a.unlockedFrames ?? []).join('|') === (b.unlockedFrames ?? []).join('|') &&
     (a.unlockedNameColors ?? []).join('|') === (b.unlockedNameColors ?? []).join('|')

@@ -65,6 +65,7 @@ interface PlayersViewProps {
   previewRemainingUses?: number;
   previewCooldownRemainingMs?: number;
   activePreviewDesignId?: TofuDesignId | null;
+  onOpenProfile?: () => void;
 }
 
 type CustomizeTab = 'avatar' | 'frame' | 'color';
@@ -85,6 +86,7 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
   previewRemainingUses = 3,
   previewCooldownRemainingMs = 0,
   activePreviewDesignId = null,
+  onOpenProfile,
 }) => {
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -131,6 +133,11 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
       : COZY_AVATARS.filter((a) => a.category === avatarCategory);
 
   const openShopFor = (playerId?: string) => {
+    if (!adminModeActive && onOpenProfile) {
+      setCustomizerPlayerId(null);
+      onOpenProfile();
+      return;
+    }
     setShopFocusPlayerId(playerId ?? null);
     setShowShop(true);
     setCustomizerPlayerId(null);
@@ -344,10 +351,22 @@ export const PlayersView: React.FC<PlayersViewProps> = ({
         <button
           type="button"
           className={`btn btn-sm ${showShop ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setShowShop((v) => !v)}
+          onClick={() => {
+            if (!adminModeActive && onOpenProfile) {
+              onOpenProfile();
+            } else {
+              setShowShop((v) => !v);
+            }
+          }}
         >
           <BlackForestTofuIcon size={16} />
-          <span>{showShop ? 'Shop schließen' : 'Tofu-Shop'}</span>
+          <span>
+            {adminModeActive
+              ? showShop
+                ? 'Shop schließen'
+                : 'Admin-Shop'
+              : 'Mein Shop'}
+          </span>
         </button>
       </div>
 

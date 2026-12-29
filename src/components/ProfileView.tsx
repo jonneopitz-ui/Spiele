@@ -1,0 +1,919 @@
+import React, { useState } from 'react';
+import {
+  Check,
+  Clock,
+  Eye,
+  KeyRound,
+  Lock,
+  Monitor,
+  ShieldCheck,
+  Sparkles,
+  Unlock,
+  UserCheck,
+  UserCircle2,
+  Users,
+} from 'lucide-react';
+import {
+  getDesignStyleLabel,
+  isIllustratedDesignStyle,
+  type DesignStyle,
+} from '../core/cozyTheme';
+import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
+import { formatCooldownMmSs } from '../core/designPreview';
+import {
+  clearProfilePinUnlockOnDevice,
+  isProfilePinUnlockedOnDevice,
+  markProfilePinUnlockedOnDevice,
+} from '../core/profile';
+import {
+  TOFU_DESIGNS,
+  clearPlayerProfilePin,
+  getPlayerActiveFrame,
+  getPlayerTofuBalance,
+  hasPlayerProfilePin,
+  isValidProfilePin,
+  setPlayerProfilePin,
+  verifyPlayerProfilePin,
+  type TofuDesignId,
+} from '../core/tofuShop';
+import type { Player, ThemePreference } from '../core/types';
+import { CozyAvatar } from './CozyAvatar';
+import { StyledPlayerName } from './StyledPlayerName';
+import { BlackForestTofuIcon, TofuShopCard } from './TofuShopCard';
+
+interface ProfileViewProps {
+  players: Player[];
+  myProfilePlayer: Player | undefined;
+  onSelectMyProfile: (player: Player | null) => void;
+  onSavePlayer: (player: Player) => Promise<void>;
+  themePreference: ThemePreference;
+  resolvedTheme: 'dark' | 'light';
+  onChangeTheme: (pref: ThemePreference) => void;
+  designStyle: DesignStyle;
+  onChangeDesignStyle: (style: DesignStyle) => void;
+  cozyLights: boolean;
+  onToggleCozyLights: (enabled: boolean) => void;
+  adminModeActive: boolean;
+  unlockedDesigns: TofuDesignId[];
+  onUnlockDeviceDesign: (designId: TofuDesignId) => Promise<void>;
+  onRevokeDeviceDesign: (designId: TofuDesignId) => Promise<void>;
+  onStartDesignPreview: (designId: TofuDesignId) => void;
+  previewRemainingUses: number;
+  previewCooldownRemainingMs: number;
+  activePreviewDesignId: TofuDesignId | null;
+  shopHighlightDesigns?: boolean;
+  onClearShopHighlight?: () => void;
+  onOpenPlayers: () => void;
+}
+
+const THEME_PRESETS: readonly {
+  id: string;
+  style: DesignStyle;
+  mode: 'light' | 'dark';
+  title: string;
+  subtitle: string;
+  previewClass: string;
+  showBulbs?: boolean;
+}[] = [
+  {
+    id: 'minimal-light',
+    style: 'minimal',
+    mode: 'light',
+    title: 'Minimalistisch',
+    subtitle: 'Hell & klar',
+    previewClass: 'preview-minimal-light',
+  },
+  {
+    id: 'minimal-dark',
+    style: 'minimal',
+    mode: 'dark',
+    title: 'Minimalistisch',
+    subtitle: 'Dunkel & modern',
+    previewClass: 'preview-minimal-dark',
+  },
+  {
+    id: 'cozy-light',
+    style: 'cozy',
+    mode: 'light',
+    title: 'Cozy Hell',
+    subtitle: 'Pastell & Pflanzen',
+    previewClass: 'preview-cozy-light',
+  },
+  {
+    id: 'cozy-dark',
+    style: 'cozy',
+    mode: 'dark',
+    title: 'Cozy Dunkel',
+    subtitle: 'Abend & Lichter',
+    previewClass: 'preview-cozy-dark',
+    showBulbs: true,
+  },
+];
+
+export const ProfileView: React.FC<ProfileViewProps> = ({
+  players,
+  myProfilePlayer,
+  onSelectMyProfile,
+  onSavePlayer,
+  themePreference,
+  resolvedTheme,
+  onChangeTheme,
+  designStyle,
+  onChangeDesignStyle,
+  cozyLights,
+  onToggleCozyLights,
+  adminModeActive,
+  unlockedDesigns,
+  onUnlockDeviceDesign,
+  onRevokeDeviceDesign,
+  onStartDesignPreview,
+  previewRemainingUses,
+  previewCooldownRemainingMs,
+  activePreviewDesignId,
+  shopHighlightDesigns = false,
+  onClearShopHighlight,
+  onOpenPlayers,
+}) => {
+  const activePlayers = players.filter((p) => !p.archived);
+  const [pickingProfile, setPickingProfile] = useState(!myProfilePlayer);
+  const [pendingSwitchPlayer, setPendingSwitchPlayer] = useState<Player | null>(
+    null
+  );
+  const [switchPinInput, setSwitchPinInput] = useState('');
+  const [switchPinError, setSwitchPinError] = useState<string | null>(null);
+
+  const [pinUnlockInput, setPinUnlockInput] = useState('');
+  const [pinUnlockTick, setPinUnlockTick] = useState(0);
+  const [showPinEditor, setShowPinEditor] = useState(false);
+  const [newPinDraft, setNewPinDraft] = useState('');
+  const [confirmPinDraft, setConfirmPinDraft] = useState('');
+  const [pinMsg, setPinMsg] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+  const [savingPin, setSavingPin] = useState(false);
+
+  const [shopJumpTab, setShopJumpTab] = useState<
+    'avatars' | 'frames' | 'colors' | 'designs' | undefined
+  >(undefined);
+
+  void pinUnlockTick;
+  const profileHasPin = hasPlayerProfilePin(myProfilePlayer);
+  const profilePinUnlocked =
+    adminModeActive || isProfilePinUnlockedOnDevice(myProfilePlayer);
+  const isProfilePinLocked = Boolean(
+    myProfilePlayer && profileHasPin && !profilePinUnlocked
+  );
+
+  const handleSelectPreset = (style: DesignStyle, mode: 'light' | 'dark') => {
+    onChangeDesignStyle(style);
+    onChangeTheme(mode);
+  };
+
+  const handleToggleSystemMode = () => {
+    if (themePreference === 'system') {
+      onChangeTheme(resolvedTheme);
+    } else {
+      onChangeTheme('system');
+    }
+  };
+
+  const handleJumpToShopDesigns = () => {
+    setShopJumpTab('designs');
+    if (onClearShopHighlight) onClearShopHighlight();
+    window.setTimeout(() => {
+      document
+        .getElementById('spieleblock-tofu-shop')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const handlePickCandidateProfile = (candidate: Player) => {
+    setSwitchPinError(null);
+    setSwitchPinInput('');
+    if (
+      !adminModeActive &&
+      hasPlayerProfilePin(candidate) &&
+      !isProfilePinUnlockedOnDevice(candidate)
+    ) {
+      setPendingSwitchPlayer(candidate);
+      return;
+    }
+    onSelectMyProfile(candidate);
+    setPendingSwitchPlayer(null);
+    setPickingProfile(false);
+    setPinMsg(null);
+  };
+
+  const handleVerifySwitchPin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingSwitchPlayer) return;
+    if (!verifyPlayerProfilePin(pendingSwitchPlayer, switchPinInput)) {
+      setSwitchPinError('Falsche 4-stellige PIN.');
+      return;
+    }
+    markProfilePinUnlockedOnDevice(pendingSwitchPlayer);
+    setPinUnlockTick((t) => t + 1);
+    onSelectMyProfile(pendingSwitchPlayer);
+    setPendingSwitchPlayer(null);
+    setSwitchPinInput('');
+    setSwitchPinError(null);
+    setPickingProfile(false);
+  };
+
+  const handleUnlockCurrentPin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!myProfilePlayer) return;
+    if (!verifyPlayerProfilePin(myProfilePlayer, pinUnlockInput)) {
+      setPinMsg({ type: 'err', text: 'Falsche 4-stellige PIN.' });
+      return;
+    }
+    markProfilePinUnlockedOnDevice(myProfilePlayer);
+    setPinUnlockInput('');
+    setPinUnlockTick((t) => t + 1);
+    setPinMsg({
+      type: 'ok',
+      text: 'Profil auf diesem Gerät entsperrt!',
+    });
+  };
+
+  const handleSaveNewPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!myProfilePlayer || savingPin) return;
+    const p1 = newPinDraft.trim();
+    const p2 = confirmPinDraft.trim();
+    if (!isValidProfilePin(p1)) {
+      setPinMsg({ type: 'err', text: 'Bitte genau 4 Ziffern (0–9) eingeben.' });
+      return;
+    }
+    if (p1 !== p2) {
+      setPinMsg({ type: 'err', text: 'Die beiden PIN-Eingaben stimmen nicht überein.' });
+      return;
+    }
+    setSavingPin(true);
+    setPinMsg(null);
+    try {
+      const updated = setPlayerProfilePin(myProfilePlayer, p1);
+      await onSavePlayer(updated);
+      markProfilePinUnlockedOnDevice(updated);
+      setPinUnlockTick((t) => t + 1);
+      setNewPinDraft('');
+      setConfirmPinDraft('');
+      setShowPinEditor(false);
+      setPinMsg({
+        type: 'ok',
+        text: '4-stellige Profil-PIN aktiviert! Andere Geräte müssen jetzt deine PIN eingeben.',
+      });
+    } catch (err) {
+      setPinMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'PIN konnte nicht gespeichert werden.',
+      });
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
+  const handleRemovePin = async () => {
+    if (!myProfilePlayer || savingPin) return;
+    if (
+      !window.confirm(
+        `Profil-PIN für ${myProfilePlayer.name} wirklich entfernen?`
+      )
+    ) {
+      return;
+    }
+    setSavingPin(true);
+    setPinMsg(null);
+    try {
+      const updated = clearPlayerProfilePin(myProfilePlayer);
+      await onSavePlayer(updated);
+      clearProfilePinUnlockOnDevice(updated);
+      setPinUnlockTick((t) => t + 1);
+      setShowPinEditor(false);
+      setPinMsg({ type: 'ok', text: 'Profil-PIN wurde entfernt.' });
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
+  const myBalance = getPlayerTofuBalance(myProfilePlayer);
+
+  return (
+    <div className="page-stack">
+      <div className="section-row-head">
+        <h1 className="page-title" style={{ margin: 0 }}>
+          Mein Profil
+        </h1>
+        {myProfilePlayer && (
+          <div className="tofu-balance-badge">
+            <BlackForestTofuIcon size={17} />
+            <strong className="mono">{myBalance}</strong>
+          </div>
+        )}
+      </div>
+
+      {/* 1. OWN PROFILE IDENTITY & 4-DIGIT PIN PROTECTION */}
+      <div className="surface-card stack-md">
+        {myProfilePlayer && !pickingProfile ? (
+          <>
+            <div className="section-row-head">
+              <div className="player-ident" style={{ gap: 12 }}>
+                <CozyAvatar
+                  avatarId={getPlayerCozyAvatarId(myProfilePlayer)}
+                  frameId={getPlayerActiveFrame(myProfilePlayer)}
+                  fallbackName={myProfilePlayer.name}
+                  fallbackColor={myProfilePlayer.color}
+                  resolvedTheme={resolvedTheme}
+                  size={52}
+                />
+                <div>
+                  <StyledPlayerName
+                    player={myProfilePlayer}
+                    name={myProfilePlayer.name}
+                    as="strong"
+                  />
+                  <span className="muted-xs block">
+                    Guthaben: <strong className="mono">{myBalance}</strong> Black Forest Tofu
+                    {profileHasPin ? ' · PIN-geschützt' : ''}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setPickingProfile(true);
+                  setPendingSwitchPlayer(null);
+                  setSwitchPinError(null);
+                }}
+              >
+                <UserCheck size={14} />
+                <span>Wechseln</span>
+              </button>
+            </div>
+
+            {isProfilePinLocked && (
+              <form
+                className="stack-xs"
+                onSubmit={handleUnlockCurrentPin}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  border: '1.5px solid var(--gold, #f59e0b)',
+                  background: 'rgba(245, 158, 11, 0.08)',
+                }}
+              >
+                <div className="player-ident" style={{ gap: 6 }}>
+                  <Lock size={15} className="gold-icon" />
+                  <strong>Profil-PIN entsperren</strong>
+                </div>
+                <span className="muted-xs">
+                  Gib deine 4-stellige PIN ein, um auf diesem Gerät dein Tofu im Shop zu nutzen.
+                </span>
+                <div className="inline-form">
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    pattern="\d{4}"
+                    maxLength={4}
+                    placeholder="4-stellige PIN"
+                    className="input-field mono"
+                    value={pinUnlockInput}
+                    onChange={(e) =>
+                      setPinUnlockInput(e.target.value.replace(/\D/g, '').slice(0, 4))
+                    }
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-sm"
+                    disabled={pinUnlockInput.length !== 4}
+                  >
+                    <Unlock size={14} />
+                    <span>Entsperren</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {!isProfilePinLocked && (
+              <div className="stack-xs">
+                <div className="theme-toggle-row">
+                  <div className="player-ident">
+                    <KeyRound size={16} />
+                    <div>
+                      <div className="theme-preset-title">
+                        Profil-PIN (Tofu-Schutz)
+                      </div>
+                      <div className="theme-preset-sub">
+                        {profileHasPin
+                          ? '4-stellige PIN aktiv – fremde Handys können dein Tofu nicht ausgeben'
+                          : 'Optional: Schütze dein Profil & Tofu mit einer 4-stelligen PIN'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setShowPinEditor((v) => !v);
+                      setPinMsg(null);
+                      setNewPinDraft('');
+                      setConfirmPinDraft('');
+                    }}
+                  >
+                    {showPinEditor
+                      ? 'Abbrechen'
+                      : profileHasPin
+                      ? 'Ändern'
+                      : 'Einrichten'}
+                  </button>
+                </div>
+
+                {showPinEditor && (
+                  <form className="stack-xs" onSubmit={(e) => void handleSaveNewPin(e)}>
+                    <div className="inline-form">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        placeholder="Neue PIN (4 Ziffern)"
+                        className="input-field mono"
+                        value={newPinDraft}
+                        onChange={(e) =>
+                          setNewPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))
+                        }
+                      />
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        placeholder="Wiederholen"
+                        className="input-field mono"
+                        value={confirmPinDraft}
+                        onChange={(e) =>
+                          setConfirmPinDraft(
+                            e.target.value.replace(/\D/g, '').slice(0, 4)
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="inline-form">
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        style={{ flex: 1 }}
+                        disabled={
+                          savingPin ||
+                          newPinDraft.length !== 4 ||
+                          confirmPinDraft.length !== 4
+                        }
+                      >
+                        <Check size={14} />
+                        <span>PIN speichern</span>
+                      </button>
+                      {profileHasPin && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          disabled={savingPin}
+                          onClick={() => void handleRemovePin()}
+                        >
+                          PIN entfernen
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {pinMsg && (
+              <div
+                className={`inline-hint ${
+                  pinMsg.type === 'ok' ? 'hint-success' : 'hint-warn'
+                }`}
+              >
+                <span>{pinMsg.text}</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="stack-sm">
+            <div className="section-row-head">
+              <div className="player-ident" style={{ gap: 7 }}>
+                <UserCircle2 size={18} />
+                <strong>Wer bist du auf diesem Gerät?</strong>
+              </div>
+              {myProfilePlayer && (
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={() => {
+                    setPickingProfile(false);
+                    setPendingSwitchPlayer(null);
+                  }}
+                >
+                  Abbrechen
+                </button>
+              )}
+            </div>
+
+            <p className="muted-xs" style={{ margin: 0 }}>
+              Wähle dein eigenes Profil – es wird oben rechts angezeigt und automatisch über alle Gruppen wiedererkannt. Im Tofu-Shop kannst du damit nur dein eigenes Guthaben ausgeben.
+            </p>
+
+            {activePlayers.length === 0 ? (
+              <div className="empty-box stack-xs">
+                <span>Noch keine Spieler:innen in dieser Gruppe vorhanden.</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onOpenPlayers}
+                >
+                  <Users size={14} />
+                  <span>Spieler:in anlegen</span>
+                </button>
+              </div>
+            ) : pendingSwitchPlayer ? (
+              <form className="stack-sm" onSubmit={handleVerifySwitchPin}>
+                <div className="player-ident" style={{ gap: 8 }}>
+                  <Lock size={16} className="gold-icon" />
+                  <span>
+                    <strong>{pendingSwitchPlayer.name}</strong> ist PIN-geschützt:
+                  </span>
+                </div>
+                <div className="inline-form">
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    autoFocus
+                    placeholder="4-stellige PIN"
+                    className="input-field mono"
+                    value={switchPinInput}
+                    onChange={(e) => {
+                      setSwitchPinInput(
+                        e.target.value.replace(/\D/g, '').slice(0, 4)
+                      );
+                      setSwitchPinError(null);
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-sm"
+                    disabled={switchPinInput.length !== 4}
+                  >
+                    <Unlock size={14} />
+                    <span>Öffnen</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setPendingSwitchPlayer(null)}
+                  >
+                    Zurück
+                  </button>
+                </div>
+                {switchPinError && (
+                  <span className="muted-xs neg-text">{switchPinError}</span>
+                )}
+              </form>
+            ) : (
+              <div className="tofu-player-strip">
+                {activePlayers.map((p) => {
+                  const isCurrent = myProfilePlayer?.id === p.id;
+                  const locked =
+                    !adminModeActive &&
+                    hasPlayerProfilePin(p) &&
+                    !isProfilePinUnlockedOnDevice(p);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`tofu-player-pill ${isCurrent ? 'active' : ''}`}
+                      onClick={() => handlePickCandidateProfile(p)}
+                    >
+                      <CozyAvatar
+                        avatarId={getPlayerCozyAvatarId(p)}
+                        frameId={getPlayerActiveFrame(p)}
+                        fallbackName={p.name}
+                        fallbackColor={p.color}
+                        resolvedTheme={resolvedTheme}
+                        size={26}
+                      />
+                      <StyledPlayerName player={p} name={p.name} />
+                      {locked && <Lock size={12} style={{ opacity: 0.78 }} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 2. APP-DESIGN & ERSCHEINUNGSBILD */}
+      <div className="surface-card stack-md">
+        <div className="section-row-head">
+          <h3 className="card-title">Erscheinungsbild &amp; Design</h3>
+          <span className="tag">
+            {getDesignStyleLabel(designStyle, resolvedTheme)}
+          </span>
+        </div>
+
+        <div className="theme-preset-grid">
+          {THEME_PRESETS.map((preset) => {
+            const isSelected =
+              designStyle === preset.style && resolvedTheme === preset.mode;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`theme-preset-card ${isSelected ? 'selected' : ''}`}
+                onClick={() => handleSelectPreset(preset.style, preset.mode)}
+              >
+                <div
+                  className={`theme-preset-preview ${preset.previewClass}`}
+                  aria-hidden="true"
+                >
+                  {preset.showBulbs && (
+                    <div className="preview-bulbs">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  )}
+                  <div className="preview-card-mini">
+                    <span className="preview-line short" />
+                    <span className="preview-line" />
+                  </div>
+                </div>
+                <div className="theme-preset-meta">
+                  <div className="theme-preset-title-row">
+                    <span className="theme-preset-title">{preset.title}</span>
+                    {isSelected && <Check size={14} className="accent-icon" />}
+                  </div>
+                  <span className="theme-preset-sub">{preset.subtitle}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="stack-xs">
+          <div className="section-row-head">
+            <span className="field-label" style={{ marginBottom: 0 }}>
+              Exklusive Black-Forest-Tofu-Designs
+            </span>
+            {previewRemainingUses > 0 ? (
+              <span className="muted-xs">
+                10s Vorschau: {previewRemainingUses}/3 frei
+              </span>
+            ) : (
+              <span className="muted-xs mono">
+                <Clock size={11} style={{ verticalAlign: '-1px' }} />{' '}
+                {formatCooldownMmSs(previewCooldownRemainingMs)}
+              </span>
+            )}
+          </div>
+
+          <div className="theme-preset-grid">
+            {TOFU_DESIGNS.map((design) => {
+              const isUnlocked = unlockedDesigns.includes(design.id);
+              const isSelected = designStyle === design.id;
+              const isPreviewingThis = activePreviewDesignId === design.id;
+              const canPreviewNow =
+                !isUnlocked &&
+                (previewRemainingUses > 0 || previewCooldownRemainingMs <= 0);
+
+              return (
+                <div
+                  key={design.id}
+                  className={`theme-preset-card premium-design-card ${
+                    isSelected ? 'selected' : ''
+                  } ${!isUnlocked ? 'locked-design' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="premium-design-main-btn"
+                    onClick={() => {
+                      if (isUnlocked) {
+                        handleSelectPreset(
+                          design.id,
+                          isSelected
+                            ? resolvedTheme === 'dark'
+                              ? 'light'
+                              : 'dark'
+                            : 'dark'
+                        );
+                      } else {
+                        handleJumpToShopDesigns();
+                      }
+                    }}
+                  >
+                    <div
+                      className={`theme-preset-preview ${
+                        design.id === 'steampunk'
+                          ? 'preview-steampunk-card'
+                          : 'preview-cyberpunk-card'
+                      }`}
+                      style={{ background: design.previewGradient }}
+                      aria-hidden="true"
+                    >
+                      {design.id === 'steampunk' ? (
+                        <div className="preview-gears-mini">
+                          <span className="g1" />
+                          <span className="g2" />
+                        </div>
+                      ) : (
+                        <div className="preview-cyber-mini">
+                          <span className="c-bar" />
+                          <span className="c-dot" />
+                        </div>
+                      )}
+                      {!isUnlocked && (
+                        <span className="preview-lock-pill">
+                          <Lock size={11} /> {design.cost} Tofu
+                        </span>
+                      )}
+                    </div>
+                    <div className="theme-preset-meta">
+                      <div className="theme-preset-title-row">
+                        <span className="theme-preset-title">{design.label}</span>
+                        {isSelected && <Check size={14} className="accent-icon" />}
+                      </div>
+                      <span className="theme-preset-sub">
+                        {isUnlocked ? design.subtitle : 'Im Tofu-Shop unten'}
+                      </span>
+                    </div>
+                  </button>
+
+                  {!isUnlocked ? (
+                    <div className="premium-design-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ flex: 1, minHeight: 30, padding: '4px 6px', fontSize: '0.72rem' }}
+                        disabled={!canPreviewNow && !isPreviewingThis}
+                        onClick={() => onStartDesignPreview(design.id)}
+                      >
+                        <Eye size={12} />
+                        <span>{isPreviewingThis ? 'Läuft…' : '10s testen'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        style={{ flex: 1, minHeight: 30, padding: '4px 6px', fontSize: '0.72rem' }}
+                        onClick={handleJumpToShopDesigns}
+                      >
+                        <span>Shop</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="premium-design-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          isSelected && resolvedTheme === 'dark'
+                            ? 'btn-primary'
+                            : 'btn-secondary'
+                        }`}
+                        style={{ flex: 1, minHeight: 28, padding: '3px 5px', fontSize: '0.69rem' }}
+                        onClick={() => handleSelectPreset(design.id, 'dark')}
+                      >
+                        <span>
+                          {design.id === 'steampunk' ? 'Werkstatt' : 'Night-City'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          isSelected && resolvedTheme === 'light'
+                            ? 'btn-primary'
+                            : 'btn-secondary'
+                        }`}
+                        style={{ flex: 1, minHeight: 28, padding: '3px 5px', fontSize: '0.69rem' }}
+                        onClick={() => handleSelectPreset(design.id, 'light')}
+                      >
+                        <span>
+                          {design.id === 'steampunk' ? 'Hextech' : 'Daylight'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="theme-toggle-row">
+          <div className="player-ident">
+            <Monitor size={16} />
+            <div>
+              <div className="theme-preset-title">Automatisch (System)</div>
+              <div className="theme-preset-sub">
+                Wechselt im gewählten Stil mit deinem Gerät zwischen Hell &amp; Dunkel
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={themePreference === 'system'}
+            aria-label="Automatisch nach Systemeinstellung wechseln"
+            className={`theme-switch-btn ${themePreference === 'system' ? 'on' : ''}`}
+            onClick={handleToggleSystemMode}
+          >
+            <span className="theme-switch-thumb" />
+          </button>
+        </div>
+
+        {isIllustratedDesignStyle(designStyle) && (
+          <div className="theme-toggle-row">
+            <div className="player-ident">
+              <Sparkles size={16} />
+              <div>
+                <div className="theme-preset-title">Theme-Deko &amp; Effekte</div>
+                <div className="theme-preset-sub">
+                  {designStyle === 'steampunk'
+                    ? 'Werkstatt-Zahnräder & Hextech-Kristalle, klickbare Ecken & Besucher'
+                    : designStyle === 'cyberpunk'
+                    ? 'Neon-HUD & Daylight-Telemetrie, klickbare Ecken, Drohnen & Cyber-Katze'
+                    : 'Lichterkette, Lampe & Glühwürmchen im Dunkeln · Wolken & Pflanzen im Hellen'}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={cozyLights}
+              aria-label="Theme-Deko ein- oder ausschalten"
+              className={`theme-switch-btn ${cozyLights ? 'on' : ''}`}
+              onClick={() => onToggleCozyLights(!cozyLights)}
+            >
+              <span className="theme-switch-thumb" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 3. INTEGRATED BLACK-FOREST-TOFU-SHOP (Locked to own profile unless Admin Mode!) */}
+      <TofuShopCard
+        players={players}
+        resolvedTheme={resolvedTheme}
+        adminModeActive={adminModeActive}
+        unlockedDesigns={unlockedDesigns}
+        lockedPlayerId={adminModeActive ? undefined : myProfilePlayer?.id ?? null}
+        pinLocked={isProfilePinLocked}
+        initialPlayerId={myProfilePlayer?.id ?? null}
+        initialTab={shopHighlightDesigns ? 'designs' : shopJumpTab}
+        onSavePlayer={onSavePlayer}
+        onUnlockDeviceDesign={onUnlockDeviceDesign}
+        onRevokeDeviceDesign={onRevokeDeviceDesign}
+        onActivateDesign={(designId) => handleSelectPreset(designId, 'dark')}
+        onStartDesignPreview={onStartDesignPreview}
+        previewRemainingUses={previewRemainingUses}
+        previewCooldownRemainingMs={previewCooldownRemainingMs}
+        activePreviewDesignId={activePreviewDesignId}
+      />
+
+      {/* Admin-only quick PIN reset helper */}
+      {adminModeActive && activePlayers.some((p) => hasPlayerProfilePin(p)) && (
+        <div className="surface-card stack-xs">
+          <div className="player-ident" style={{ gap: 6 }}>
+            <ShieldCheck size={15} />
+            <strong>Admin: Profil-PINs zurücksetzen</strong>
+          </div>
+          <div className="chip-row">
+            {activePlayers
+              .filter((p) => hasPlayerProfilePin(p))
+              .map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={async () => {
+                    if (
+                      window.confirm(`Profil-PIN von ${p.name} als Admin entfernen?`)
+                    ) {
+                      const updated = clearPlayerProfilePin(p);
+                      await onSavePlayer(updated);
+                      clearProfilePinUnlockOnDevice(updated);
+                      setPinUnlockTick((t) => t + 1);
+                    }
+                  }}
+                >
+                  <Unlock size={12} />
+                  <span>{p.name} entsperren</span>
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

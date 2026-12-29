@@ -11,26 +11,33 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  UserCircle2,
   Users,
 } from 'lucide-react';
+import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import { LOCAL_WORKSPACE_ID } from '../core/db';
 import { useDesign } from '../core/designContext';
 import type { CloudSyncStatus, SavedGroupEntry } from '../core/sync';
+import { getPlayerActiveFrame } from '../core/tofuShop';
+import type { Player } from '../core/types';
+import { CozyAvatar } from './CozyAvatar';
 import { ThemeModeToggleIcon, ThemeNavIcon } from './ThemeNavIcons';
 
-export type NavTab = 'home' | 'matches' | 'players' | 'stats' | 'settings';
+export type NavTab = 'stats' | 'matches' | 'home' | 'players' | 'settings';
 
 const NAV_ORDER: readonly NavTab[] = [
-  'home',
-  'matches',
-  'players',
   'stats',
+  'matches',
+  'home',
+  'players',
   'settings',
 ];
 
 interface LayoutProps {
-  activeTab: NavTab;
+  activeTab: NavTab | 'profile';
   onSelectTab: (tab: NavTab) => void;
+  myProfilePlayer?: Player;
+  onOpenProfile?: () => void;
   resolvedTheme: 'dark' | 'light';
   onQuickToggleTheme: () => void;
   activeWorkspaceId: string;
@@ -47,6 +54,8 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({
   activeTab,
   onSelectTab,
+  myProfilePlayer,
+  onOpenProfile,
   resolvedTheme,
   onQuickToggleTheme,
   activeWorkspaceId,
@@ -70,7 +79,8 @@ export const Layout: React.FC<LayoutProps> = ({
   const isLocal = activeWorkspaceId === LOCAL_WORKSPACE_ID;
   const isPremiumTheme =
     designStyle === 'steampunk' || designStyle === 'cyberpunk';
-  const activeTabIndex = Math.max(0, NAV_ORDER.indexOf(activeTab));
+  const activeTabIndex =
+    activeTab === 'profile' ? -1 : NAV_ORDER.indexOf(activeTab);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -285,6 +295,40 @@ export const Layout: React.FC<LayoutProps> = ({
                 <Moon size={20} />
               )}
             </button>
+
+            {onOpenProfile && (
+              <button
+                type="button"
+                className={`header-profile-btn ${
+                  activeTab === 'profile' ? 'active' : ''
+                }`}
+                onClick={onOpenProfile}
+                aria-label={
+                  myProfilePlayer
+                    ? `Profil öffnen (${myProfilePlayer.name})`
+                    : 'Profil öffnen'
+                }
+                title={
+                  myProfilePlayer
+                    ? `Profil: ${myProfilePlayer.name}`
+                    : 'Mein Profil & Design'
+                }
+              >
+                {myProfilePlayer ? (
+                  <CozyAvatar
+                    avatarId={getPlayerCozyAvatarId(myProfilePlayer)}
+                    frameId={getPlayerActiveFrame(myProfilePlayer)}
+                    fallbackName={myProfilePlayer.name}
+                    fallbackColor={myProfilePlayer.color}
+                    resolvedTheme={resolvedTheme}
+                    size={26}
+                  />
+                ) : (
+                  <UserCircle2 size={24} />
+                )}
+                <span className="header-profile-label">Profil</span>
+              </button>
+            )}
           </div>
         </header>
       )}
@@ -301,16 +345,16 @@ export const Layout: React.FC<LayoutProps> = ({
             } as React.CSSProperties
           }
         >
-          {designStyle === 'cyberpunk' && (
+          {designStyle === 'cyberpunk' && activeTabIndex >= 0 && (
             <span className="cp-nav-laser-slider" aria-hidden="true" />
           )}
 
           {(
             [
-              ['home', 'Start'],
-              ['matches', 'Partien'],
-              ['players', 'Spieler:innen'],
               ['stats', 'Statistik'],
+              ['matches', 'Partien'],
+              ['home', 'Start'],
+              ['players', 'Spieler:innen'],
               ['settings', 'Optionen'],
             ] as const
           ).map(([tab, label]) => {

@@ -322,6 +322,7 @@ function renderTofuPlaneSvg(
     const bannerBg = isDark ? '#fff3d6' : '#fffaf0';
     return (
       <svg width="332" height="72" viewBox="-8 -12 362 82" fill="none" overflow="visible">
+        <g transform="translate(350 0) scale(-1 1)">
         {/* Tow ropes */}
         <line x1="226" y1="22" x2="249" y2="31" stroke={ink} strokeWidth="1.6" strokeDasharray="3 2" />
         <line x1="226" y1="42" x2="249" y2="34" stroke={ink} strokeWidth="1.6" strokeDasharray="3 2" />
@@ -342,6 +343,7 @@ function renderTofuPlaneSvg(
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />
+          <g transform="translate(230 0) scale(-1 1)">
           {renderMiniTofuBlock(20, 24, '#f6d572')}
           <text
             x="130"
@@ -353,6 +355,7 @@ function renderTofuPlaneSvg(
           >
             {bannerText}
           </text>
+          </g>
         </g>
 
         {/* Cozy Biplane (Doppeldecker) */}
@@ -387,7 +390,9 @@ function renderTofuPlaneSvg(
           </g>
           <circle cx="328" cy="33" r="3" fill="#f7da7c" stroke={ink} strokeWidth="1.8" />
         </g>
-      </svg>
+        </g>
+        </g>
+    </svg>
     );
   }
 
@@ -396,6 +401,7 @@ function renderTofuPlaneSvg(
     const ink = '#3a2010';
     return (
       <svg width="336" height="72" viewBox="-8 -12 366 82" fill="none" overflow="visible">
+        <g transform="translate(350 0) scale(-1 1)">
         {/* Brass chains / tow cables */}
         <line x1="226" y1="21" x2="249" y2="31" stroke="#d99a4a" strokeWidth="1.7" strokeDasharray="3 2" />
         <line x1="226" y1="43" x2="249" y2="34" stroke="#d99a4a" strokeWidth="1.7" strokeDasharray="3 2" />
@@ -412,6 +418,7 @@ function renderTofuPlaneSvg(
           <path d="M 10 18 H 222 V 46 H 10" fill="none" stroke="#8f4c22" strokeWidth="1" opacity="0.7" />
           <circle cx="221" cy="19" r="1.7" fill="#c88a3b" stroke={ink} strokeWidth="0.9" />
           <circle cx="221" cy="45" r="1.7" fill="#c88a3b" stroke={ink} strokeWidth="0.9" />
+          <g transform="translate(230 0) scale(-1 1)">
           {renderMiniTofuBlock(18, 24, '#f5c667')}
           <text
             x="129"
@@ -423,6 +430,7 @@ function renderTofuPlaneSvg(
           >
             {bannerText}
           </text>
+          </g>
         </g>
 
         {/* Steampunk Brass & Mahogany Biplane */}
@@ -461,7 +469,9 @@ function renderTofuPlaneSvg(
           </g>
           <circle cx="330" cy="33" r="3" fill="#e6ad4e" stroke={ink} strokeWidth="1.6" />
         </g>
-      </svg>
+        </g>
+        </g>
+    </svg>
     );
   }
 
@@ -472,6 +482,7 @@ function renderTofuPlaneSvg(
     const cyan = '#0ea5e9';
     return (
       <svg width="338" height="72" viewBox="-8 -12 368 82" fill="none" overflow="visible">
+        <g transform="translate(350 0) scale(-1 1)">
         {/* Arcane blue energy tow beams */}
         <line x1="226" y1="22" x2="250" y2="32" stroke="#38bdf8" strokeWidth="2" opacity="0.85" />
         <line x1="226" y1="42" x2="250" y2="34" stroke="#38bdf8" strokeWidth="2" opacity="0.85" />
@@ -487,6 +498,7 @@ function renderTofuPlaneSvg(
           />
           <path d="M 14 18 H 218 L 222 32 L 218 46 H 14" fill="none" stroke="#38bdf8" strokeWidth="1.1" opacity="0.7" />
           <polygon points="228,28 232,32 228,36 224,32" fill="#38bdf8" stroke="#0369a1" strokeWidth="0.9" />
+          <g transform="translate(230 0) scale(-1 1)">
           {renderMiniTofuBlock(19, 24, '#38bdf8')}
           <text
             x="130"
@@ -498,6 +510,7 @@ function renderTofuPlaneSvg(
           >
             {bannerText}
           </text>
+          </g>
         </g>
 
         {/* Sleek Hextech Arcane Flyer */}
@@ -523,7 +536,9 @@ function renderTofuPlaneSvg(
           <ellipse cx="264" cy="33" rx="4" ry="11" stroke={gold} strokeWidth="1.9" fill="none" />
           <polygon points="318,28 336,33 318,38" fill={gold} stroke={goldDark} strokeWidth="1.1" strokeLinejoin="round" />
         </g>
-      </svg>
+        </g>
+        </g>
+    </svg>
     );
   }
 
@@ -533,6 +548,7 @@ function renderTofuPlaneSvg(
     const pink = '#ec4899';
     return (
       <svg width="340" height="72" viewBox="-8 -12 370 82" fill="none" overflow="visible">
+        <g transform="translate(350 0) scale(-1 1)">
         {/* Neon laser tow-beams */}
         <line x1="226" y1="22" x2="249" y2="32" stroke={cyan} strokeWidth="1.8" opacity="0.9" />
         <line x1="226" y1="42" x2="249" y2="34" stroke={pink} strokeWidth="1.8" opacity="0.9" />
@@ -549,6 +565,7 @@ function renderTofuPlaneSvg(
           />
           <path d="M 14 17 H 216" stroke={pink} strokeWidth="1.4" opacity="0.85" />
           <path d="M 14 47 H 216" stroke={pink} strokeWidth="1.4" opacity="0.85" />
+          <g transform="translate(230 0) scale(-1 1)">
           {renderMiniTofuBlock(16, 24, cyan)}
           <text
             x="128"
@@ -560,6 +577,7 @@ function renderTofuPlaneSvg(
           >
             {bannerText}
           </text>
+          </g>
         </g>
 
         {/* Sleek Night-City Neon Cyber-Jet */}
@@ -583,7 +601,9 @@ function renderTofuPlaneSvg(
           <line x1="262" y1="36" x2="326" y2="36" stroke={cyan} strokeWidth="1.8" strokeLinecap="round" />
           <circle cx="338" cy="33" r="2" fill="#facc15" />
         </g>
-      </svg>
+        </g>
+        </g>
+    </svg>
     );
   }
 
@@ -593,6 +613,7 @@ function renderTofuPlaneSvg(
     const coral = '#f43f5e';
     return (
       <svg width="340" height="72" viewBox="-8 -12 370 82" fill="none" overflow="visible">
+        <g transform="translate(350 0) scale(-1 1)">
         <line x1="226" y1="22" x2="249" y2="32" stroke={cyan} strokeWidth="1.8" />
         <line x1="226" y1="42" x2="249" y2="34" stroke={coral} strokeWidth="1.8" />
 
@@ -608,6 +629,7 @@ function renderTofuPlaneSvg(
           />
           <rect x="14" y="14" width="38" height="3.2" fill={coral} />
           <rect x="174" y="46.8" width="38" height="3.2" fill={coral} />
+          <g transform="translate(230 0) scale(-1 1)">
           {renderMiniTofuBlock(16, 24, cyan)}
           <text
             x="128"
@@ -619,6 +641,7 @@ function renderTofuPlaneSvg(
           >
             {bannerText}
           </text>
+          </g>
         </g>
 
         {/* Glacier-White Clean-Corp Interceptor Jet */}
@@ -637,7 +660,9 @@ function renderTofuPlaneSvg(
           <line x1="262" y1="36" x2="326" y2="36" stroke={coral} strokeWidth="2.1" strokeLinecap="round" />
           <circle cx="338" cy="33" r="2" fill={coral} />
         </g>
-      </svg>
+        </g>
+        </g>
+    </svg>
     );
   }
 
@@ -646,6 +671,7 @@ function renderTofuPlaneSvg(
   const bannerStroke = isDark ? '#94a3b8' : '#334155';
   return (
     <svg width="332" height="72" viewBox="-8 -12 362 82" fill="none" overflow="visible">
+        <g transform="translate(350 0) scale(-1 1)">
       <line x1="226" y1="22" x2="249" y2="32" stroke={bannerStroke} strokeWidth="1.5" />
       <line x1="226" y1="42" x2="249" y2="34" stroke={bannerStroke} strokeWidth="1.5" />
 
@@ -658,7 +684,8 @@ function renderTofuPlaneSvg(
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        {renderMiniTofuBlock(19, 24)}
+        <g transform="translate(230 0) scale(-1 1)">
+          {renderMiniTofuBlock(19, 24)}
         <text
           x="130"
           y="36.5"
@@ -669,6 +696,7 @@ function renderTofuPlaneSvg(
         >
           {bannerText}
         </text>
+          </g>
       </g>
 
       {/* Classic Sport Propeller Plane */}
@@ -697,6 +725,7 @@ function renderTofuPlaneSvg(
           <line x1="332" y1="21" x2="332" y2="45" stroke={bodyStroke} strokeWidth="2.8" strokeLinecap="round" />
         </g>
         <circle cx="329" cy="33" r="2.8" fill="#ef4444" stroke={bodyStroke} strokeWidth="1.5" />
+      </g>
       </g>
     </svg>
   );
@@ -1202,7 +1231,7 @@ export const ThemeVisitorsLayer: React.FC<ThemeVisitorsLayerProps> = ({
 
   if (!activeActor) return null;
 
-  // Render Tofu-Flugzeug (always left-to-right, unmirrored, readable text!)
+  // Render Tofu-Flugzeug (flies right-to-left so banner reads naturally piece by piece!)
   if (activeActor.actorType === 'tofu-plane') {
     return (
       <div className="theme-visitors-layer tofu-plane-layer" aria-hidden="true">
