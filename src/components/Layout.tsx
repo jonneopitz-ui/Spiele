@@ -3,8 +3,6 @@ import {
   BarChart3,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   History,
   Home,
   Lock,
@@ -34,14 +32,6 @@ const NAV_ORDER: readonly NavTab[] = [
   'players',
   'settings',
 ];
-
-const NAV_LABELS: Record<NavTab, string> = {
-  stats: 'Statistik',
-  matches: 'Partien',
-  home: 'Start',
-  players: 'Spieler:innen',
-  settings: 'Optionen',
-};
 
 function isInsideScrollableOrInteractiveX(
   target: EventTarget | null,
@@ -73,6 +63,10 @@ function isInsideScrollableOrInteractiveX(
 interface LayoutProps {
   activeTab: NavTab | 'profile';
   onSelectTab: (tab: NavTab) => void;
+  /** Optional live 5-tab panel map for Clash-Royale-style continuous swipe transitions */
+  tabPanels?: Record<NavTab, React.ReactNode>;
+  /** Optional banner rendered above the active tab pager (e.g., workspace notice) */
+  topBanner?: React.ReactNode;
   myProfilePlayer?: Player;
   onOpenProfile?: () => void;
   resolvedTheme: 'dark' | 'light';
@@ -91,6 +85,8 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({
   activeTab,
   onSelectTab,
+  tabPanels,
+  topBanner,
   myProfilePlayer,
   onOpenProfile,
   resolvedTheme,
@@ -109,21 +105,22 @@ export const Layout: React.FC<LayoutProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [tabBurstCounts, setTabBurstCounts] = useState<Partial<Record<NavTab, number>>>({});
   const [glitchTab, setGlitchTab] = useState<NavTab | null>(null);
-  const [swipeHint, setSwipeHint] = useState<{
-    dir: 'prev' | 'next';
-    targetLabel: string;
-    progress: number; // 0..1
-    ready: boolean;
-  } | null>(null);
-  const [slideAnim, setSlideAnim] = useState<'from-right' | 'from-left' | null>(null);
+  // Live Clash-Royale-style horizontal carousel drag state
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+  const [isDraggingTab, setIsDraggingTab] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const mainRef = useRef<HTMLElement | null>(null);
+  const pagerRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<{
     touchId: number;
     startX: number;
     startY: number;
-    lockedOut: boolean;
-    wasReady: boolean;
+    startTime: number;
+    viewportW: number;
+    axis: 'undecided' | 'horizontal' | 'vertical';
+    lastDx: number;
+    lastTime: number;
+    velocityX: number;
+    crossedThreshold: boolean;
   } | null>(null);
 
   const activeGroup = savedGroups.find((g) => g.id === activeWorkspaceId);
@@ -155,123 +152,140 @@ export const Layout: React.FC<LayoutProps> = ({
     onSelectTab(tab);
   };
 
-  // Deliberate horizontal swipe across the 5 main tabs (Stats <-> Matches <-> Home <-> Players <-> Settings)
-  const getSwipeThresholdPx = () => {
-    if (typeof window === 'undefined') return 100;
-    return Math.max(92, Math.min(130, Math.round(window.innerWidth * 0.26)));
-  };
+  const useTabPager = Boolean(tabPanels && !hideNav && activeTabIndex >= 0);
 
-  const handleMainTouchStart = (e: React.TouchEvent<HTMLElement>) => {
-    if (hideNav || activeTabIndex < 0 || menuOpen) return;
+  const handlePagerTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!useTabPager || menuOpen) return;
     if (e.touches.length !== 1) {
       swipeRef.current = null;
-      setSwipeHint(null);
+      setIsDraggingTab(false);
+      setDragOffsetPx(0);
       return;
     }
-    if (isInsideScrollableOrInteractiveX(e.target, mainRef.current)) {
+    if (isInsideScrollableOrInteractiveX(e.target, pagerRef.current)) {
       swipeRef.current = null;
       return;
     }
     const t = e.touches[0];
+    const now = performance.now();
+    const vw = pagerRef.current?.clientWidth || window.innerWidth || 380;
     swipeRef.current = {
       touchId: t.identifier,
       startX: t.clientX,
       startY: t.clientY,
-      lockedOut: false,
-      wasReady: false,
+      startTime: now,
+      viewportW: vw,
+      axis: 'undecided',
+      lastDx: 0,
+      lastTime: now,
+      velocityX: 0,
+      crossedThreshold: false,
     };
   };
 
-  const handleMainTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+  const handlePagerTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     const sw = swipeRef.current;
-    if (!sw || sw.lockedOut || hideNav || activeTabIndex < 0) return;
+    if (!sw || sw.axis === 'vertical' || !useTabPager) return;
 
     const touch = Array.from(e.touches).find((t) => t.identifier === sw.touchId);
     if (!touch) return;
 
-    const dx = touch.clientX - sw.startX;
-    const dy = touch.clientY - sw.startY;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
+    const rawDx = touch.clientX - sw.startX;
+    const rawDy = touch.clientY - sw.startY;
+    const absX = Math.abs(rawDx);
+    const absY = Math.abs(rawDy);
 
-    // Lock out immediately if the user is scrolling vertically or drifting diagonally!
-    if (absY > 55 || (absY > 16 && absY > absX * 0.85)) {
-      sw.lockedOut = true;
-      setSwipeHint(null);
-      return;
+    if (sw.axis === 'undecided') {
+      // Lock out immediately on vertical scroll so normal scrolling stays 100% crisp!
+      if (absY > 14 && absY >= absX * 0.85) {
+        sw.axis = 'vertical';
+        return;
+      }
+      // Deliberate 24px horizontal dead-zone before grabbing the pager
+      if (absX >= 24 && absX > absY * 1.45) {
+        sw.axis = 'horizontal';
+        setIsDraggingTab(true);
+      } else {
+        return;
+      }
     }
 
-    // Dead-zone: ignore small horizontal jitters (< 36px) so taps & scrolls stay completely calm
-    if (absX < 36 || absX < absY * 1.65) {
-      if (swipeHint) setSwipeHint(null);
-      return;
-    }
+    // Track velocity for deliberate flick detection
+    const now = performance.now();
+    const dt = Math.max(1, now - sw.lastTime);
+    const instantV = (rawDx - sw.lastDx) / dt;
+    sw.velocityX = sw.velocityX * 0.45 + instantV * 0.55;
+    sw.lastDx = rawDx;
+    sw.lastTime = now;
 
-    // Swipe right (dx > 0) -> previous tab (left); swipe left (dx < 0) -> next tab (right)
-    const dir: 'prev' | 'next' = dx > 0 ? 'prev' : 'next';
-    const nextIdx = dir === 'prev' ? activeTabIndex - 1 : activeTabIndex + 1;
-    if (nextIdx < 0 || nextIdx >= NAV_ORDER.length) {
-      if (swipeHint) setSwipeHint(null);
-      return;
-    }
+    // Subtract dead-zone smoothly so the page doesn't jump when drag engages
+    const effectiveDx = rawDx > 0 ? Math.max(0, rawDx - 20) : Math.min(0, rawDx + 20);
 
-    const threshold = getSwipeThresholdPx();
-    const progress = Math.min(1, (absX - 36) / Math.max(1, threshold - 36));
-    const ready = absX >= threshold && absX >= absY * 1.8;
+    // Rubber-band damping at the outer edges (left of Statistik or right of Optionen)
+    const atLeftEdge = activeTabIndex === 0 && effectiveDx > 0;
+    const atRightEdge = activeTabIndex === NAV_ORDER.length - 1 && effectiveDx < 0;
+    const clampedDx =
+      atLeftEdge || atRightEdge
+        ? effectiveDx * 0.22
+        : Math.max(-sw.viewportW, Math.min(sw.viewportW, effectiveDx));
 
-    if (ready && !sw.wasReady) {
-      sw.wasReady = true;
+    const commitThreshold = Math.max(105, Math.round(sw.viewportW * 0.3));
+    const nowCrossed = !atLeftEdge && !atRightEdge && Math.abs(clampedDx) >= commitThreshold;
+    if (nowCrossed && !sw.crossedThreshold) {
+      sw.crossedThreshold = true;
       try {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(10);
+          navigator.vibrate(8);
         }
       } catch {
         // Ignore on devices without vibration
       }
-    } else if (!ready && sw.wasReady) {
-      sw.wasReady = false;
+    } else if (!nowCrossed && sw.crossedThreshold) {
+      sw.crossedThreshold = false;
     }
 
-    setSwipeHint({
-      dir,
-      targetLabel: NAV_LABELS[NAV_ORDER[nextIdx]],
-      progress,
-      ready,
-    });
+    setDragOffsetPx(clampedDx);
   };
 
-  const handleMainTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+  const finishPagerSwipe = (cancelled: boolean) => {
     const sw = swipeRef.current;
     swipeRef.current = null;
-    setSwipeHint(null);
 
-    if (!sw || sw.lockedOut || hideNav || activeTabIndex < 0) return;
+    if (!sw || sw.axis !== 'horizontal' || cancelled || !useTabPager) {
+      setIsDraggingTab(false);
+      setDragOffsetPx(0);
+      return;
+    }
 
-    const touch = Array.from(e.changedTouches).find(
-      (t) => t.identifier === sw.touchId
-    );
-    if (!touch) return;
+    const effectiveDx =
+      sw.lastDx > 0 ? Math.max(0, sw.lastDx - 20) : Math.min(0, sw.lastDx + 20);
+    const absEff = Math.abs(effectiveDx);
+    const commitDist = Math.max(105, Math.round(sw.viewportW * 0.3));
+    const isDeliberateFlick = absEff >= 62 && Math.abs(sw.velocityX) >= 0.52;
 
-    const dx = touch.clientX - sw.startX;
-    const dy = touch.clientY - sw.startY;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
-    const threshold = getSwipeThresholdPx();
-
-    if (absX >= threshold && absY <= 55 && absX >= absY * 1.8) {
-      const dir: 'prev' | 'next' = dx > 0 ? 'prev' : 'next';
-      const nextIdx = dir === 'prev' ? activeTabIndex - 1 : activeTabIndex + 1;
+    if (absEff >= commitDist || isDeliberateFlick) {
+      const dir = effectiveDx > 0 ? -1 : 1;
+      const nextIdx = activeTabIndex + dir;
       if (nextIdx >= 0 && nextIdx < NAV_ORDER.length) {
-        setSlideAnim(dir === 'next' ? 'from-right' : 'from-left');
+        setIsDraggingTab(false);
+        setDragOffsetPx(0);
         handleTabClick(NAV_ORDER[nextIdx]);
+        return;
       }
     }
+
+    // Snap smoothly back to current tab
+    setIsDraggingTab(false);
+    setDragOffsetPx(0);
   };
 
-  const handleMainTouchCancel = () => {
-    swipeRef.current = null;
-    setSwipeHint(null);
-  };
+  const liveNavIdx = (() => {
+    if (activeTabIndex < 0) return -1;
+    if (!isDraggingTab || dragOffsetPx === 0) return activeTabIndex;
+    const vw = pagerRef.current?.clientWidth || 380;
+    const delta = -dragOffsetPx / Math.max(1, vw);
+    return Math.max(0, Math.min(NAV_ORDER.length - 1, activeTabIndex + delta));
+  })();
 
   const toggleTitle =
     designStyle === 'steampunk'
@@ -313,7 +327,7 @@ export const Layout: React.FC<LayoutProps> = ({
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${useTabPager ? 'has-tab-pager' : ''}`.trim()}>
       {!hideNav && (
         <header className="app-header">
           <div className="brand-mark">
@@ -503,47 +517,50 @@ export const Layout: React.FC<LayoutProps> = ({
         </header>
       )}
 
-      <main
-        ref={mainRef}
-        className={`app-main ${hideNav ? 'no-nav-pad' : ''} ${
-          slideAnim ? `tab-slide-${slideAnim}` : ''
-        }`.trim()}
-        onTouchStart={handleMainTouchStart}
-        onTouchMove={handleMainTouchMove}
-        onTouchEnd={handleMainTouchEnd}
-        onTouchCancel={handleMainTouchCancel}
-        onAnimationEnd={(e) => {
-          if (e.target === e.currentTarget && slideAnim) {
-            setSlideAnim(null);
-          }
-        }}
-      >
-        {children}
-      </main>
-
-      {swipeHint && (
+      {useTabPager && tabPanels ? (
         <div
-          className={`tab-swipe-pill side-${swipeHint.dir} ${
-            swipeHint.ready ? 'is-ready' : ''
-          }`}
-          style={{
-            opacity: 0.35 + swipeHint.progress * 0.65,
-          }}
-          aria-hidden="true"
+          ref={pagerRef}
+          className="tab-pager-viewport"
+          onTouchStart={handlePagerTouchStart}
+          onTouchMove={handlePagerTouchMove}
+          onTouchEnd={() => finishPagerSwipe(false)}
+          onTouchCancel={() => finishPagerSwipe(true)}
         >
-          {swipeHint.dir === 'prev' && <ChevronLeft size={15} />}
-          <span>{swipeHint.targetLabel}</span>
-          {swipeHint.dir === 'next' && <ChevronRight size={15} />}
+          {topBanner && <div className="tab-pager-top-banner">{topBanner}</div>}
+          <div
+            className={`tab-pager-track ${isDraggingTab ? 'is-dragging' : ''}`}
+            style={{
+              transform: `translate3d(calc(${-activeTabIndex * 100}% + ${dragOffsetPx}px), 0, 0)`,
+            }}
+          >
+            {NAV_ORDER.map((tab) => {
+              const isCurrent = tab === activeTab;
+              return (
+                <section
+                  key={tab}
+                  className="tab-pager-slide"
+                  aria-hidden={!isCurrent}
+                >
+                  {tabPanels[tab]}
+                </section>
+              );
+            })}
+          </div>
         </div>
+      ) : (
+        <main className={`app-main ${hideNav ? 'no-nav-pad' : ''}`}>
+          {topBanner}
+          {children}
+        </main>
       )}
 
       {!hideNav && (
         <nav
-          className="bottom-nav"
+          className={`bottom-nav ${isDraggingTab ? 'is-live-swiping' : ''}`.trim()}
           aria-label="Hauptnavigation"
           style={
             {
-              '--active-tab-idx': activeTabIndex,
+              '--active-tab-idx': liveNavIdx,
             } as React.CSSProperties
           }
         >

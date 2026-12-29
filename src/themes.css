@@ -912,6 +912,10 @@
   overflow: hidden;
 }
 
+.bottom-nav.is-live-swiping .cp-nav-laser-slider {
+  transition: none !important;
+}
+
 .cp-nav-laser-slider {
   position: absolute;
   top: 0;
@@ -1347,6 +1351,10 @@
 
 .theme-visitor-actor.lane-nav {
   bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+}
+
+.theme-visitor-actor.lane-sky {
+  top: calc(12px + env(safe-area-inset-top, 0px));
 }
 
 .visitor-flip-x {

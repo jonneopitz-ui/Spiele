@@ -455,7 +455,9 @@
 :root[data-style='cozy'] .layout,
 :root[data-style='cozy'] main,
 :root[data-style='cozy'] .main-content,
-:root[data-style='cozy'] .page-stack {
+:root[data-style='cozy'] .page-stack,
+:root[data-style='cozy'] .tab-pager-viewport,
+:root[data-style='cozy'] .tab-pager-slide {
   background: transparent !important;
 }
 
@@ -465,7 +467,7 @@
   z-index: 1;
 }
 
-:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar):not(.cozy-sky-banner):not(.cozy-foreground-twinkles):not(.cozy-corner-shelf):not(.theme-visitors-layer):not(.tofu-plane-layer):not(.design-preview-banner) {
+:root[data-style='cozy'] #root > :not(.cozy-ambient-layer):not(.cozy-garland-bar):not(.cozy-sky-banner):not(.cozy-foreground-twinkles):not(.cozy-corner-shelf):not(.theme-visitors-layer):not(.tofu-plane-layer):not(.design-preview-banner):not(.sb-digital-viewport) {
   position: relative;
   z-index: 1;
 }
@@ -1771,12 +1773,22 @@
   max-width: 155px;
 }
 
+@media (max-width: 440px) {
+  .header-right-controls {
+    gap: 5px;
+  }
+  .header-group-pill {
+    max-width: 122px;
+    padding: 0 8px;
+  }
+}
+
 @media (max-width: 390px) {
   .brand-wordmark {
     display: none;
   }
   .header-group-pill {
-    max-width: 196px;
+    max-width: 146px;
   }
 }
 

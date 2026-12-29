@@ -74,7 +74,13 @@
 }
 
 .chess-stage {
-  background: var(--ch-bg);
+  --tbl-hud-bg: var(--ch-panel-bg);
+  --tbl-hud-border: var(--ch-panel-border);
+  --tbl-turn-glow: #facc15;
+  background-color: #0f172a;
+  background-image: var(--ch-bg);
+  background-size: cover;
+  overscroll-behavior: none;
 }
 
 .chess-loading-box {
@@ -102,8 +108,10 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px 8px;
+  padding: 2px 10px 18px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chess-board-col {
@@ -484,6 +492,23 @@
   border-color: #facc15;
   background: rgba(250, 204, 21, 0.22);
   color: #fef08a;
+}
+
+/* Ensure crisp readability inside the light/dark mobile history drawer modal */
+.sb-drawer-modal .chess-move-num {
+  color: var(--text-muted);
+  opacity: 0.9;
+}
+
+.sb-drawer-modal .chess-move-btn {
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.14));
+  color: var(--text);
+}
+
+.sb-drawer-modal .chess-move-btn.active {
+  border-color: var(--primary, #0ea5e9);
+  background: color-mix(in srgb, var(--primary, #0ea5e9) 18%, transparent);
+  color: var(--primary, #0ea5e9);
 }
 
 .chess-footer-actions {

@@ -1257,105 +1257,109 @@ export const App: React.FC = () => {
 
   const activeTab = screen.tab;
 
+  const topNoticeNode = noticeBanner ? (
+    <div className="banner banner-warn app-notice-banner">
+      <span style={{ flex: 1, fontSize: '0.84rem', fontWeight: 600 }}>
+        {noticeBanner}
+      </span>
+      <button
+        type="button"
+        className="mini-icon-btn"
+        onClick={() => setNoticeBanner(null)}
+        aria-label="Hinweis schließen"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  ) : null;
+
+  const mainTabPanels: Record<NavTab, React.ReactNode> = {
+    stats: <StatsView matches={matches} players={players} />,
+    matches: (
+      <MatchesView
+        matches={matches}
+        players={players}
+        onOpenMatch={(matchId) => navigateTo({ type: 'match', matchId })}
+        onDeleteMatch={handleDeleteMatch}
+        currentUid={authUid}
+        adminModeActive={adminModeActive}
+        isCloudWorkspace={isCloudWorkspace}
+        myProfilePlayer={myProfilePlayer}
+      />
+    ),
+    home: (
+      <HomeView
+        matches={matches}
+        players={players}
+        onStartNewMatch={(gameId) => navigateTo({ type: 'new-match', gameId })}
+        onOpenMatch={(matchId) => navigateTo({ type: 'match', matchId })}
+        onViewAllMatches={() => navigateTo({ type: 'tab', tab: 'matches' })}
+        designStyle={effectiveDesignStyle}
+        resolvedTheme={effectiveResolvedTheme}
+        myProfilePlayer={myProfilePlayer}
+      />
+    ),
+    players: (
+      <PlayersView
+        players={players}
+        matches={matches}
+        onSavePlayer={handleSavePlayer}
+        onDeletePlayer={handleDeletePlayer}
+        designStyle={effectiveDesignStyle}
+        resolvedTheme={effectiveResolvedTheme}
+        adminModeActive={adminModeActive}
+        unlockedDesigns={unlockedDesigns}
+        onUnlockDeviceDesign={handleUnlockDeviceDesign}
+        onRevokeDeviceDesign={handleRevokeDeviceDesign}
+        onActivateDesign={handleActivateUnlockedDesign}
+        onStartDesignPreview={handleStartDesignPreview}
+        previewRemainingUses={previewRemainingUses}
+        previewCooldownRemainingMs={previewCooldownRemainingMs}
+        activePreviewDesignId={activePreview?.designId ?? null}
+        onOpenProfile={() => navigateTo({ type: 'profile' })}
+      />
+    ),
+    settings: (
+      <SettingsView
+        resolvedTheme={effectiveResolvedTheme}
+        designStyle={effectiveDesignStyle}
+        onDataImported={handleDataImported}
+        matchesCount={matches.length}
+        playersCount={players.length}
+        activeWorkspaceId={activeWorkspaceId}
+        savedGroups={savedGroups}
+        syncStatus={syncStatus}
+        pendingJoinCode={pendingJoinCode}
+        onClearPendingJoinCode={() => setPendingJoinCode(null)}
+        onSelectWorkspace={handleSelectWorkspace}
+        onCreateGroup={handleCreateGroup}
+        onJoinGroup={handleJoinGroup}
+        onLeaveGroup={handleLeaveGroup}
+        onManualSync={handleManualSync}
+        isAdminAccount={isAdminAccount}
+        adminModeActive={adminModeActive}
+        adminEmail={adminEmail}
+        onAdminLoginSuccess={handleAdminLoginSuccess}
+        onAdminModeActivated={handleAdminModeActivated}
+        onAdminModeDeactivated={handleAdminModeDeactivated}
+        onAdminLoggedOut={handleAdminLoggedOut}
+        onAdminOpenGroup={handleAdminOpenGroup}
+        onAdminGroupDeleted={handleAdminGroupDeleted}
+        onAdminGroupUpdated={handleAdminGroupUpdated}
+        onOpenProfile={() => navigateTo({ type: 'profile' })}
+      />
+    ),
+  };
+
   return wrapWithDesign(
     <Layout
       activeTab={activeTab}
       onSelectTab={(tab) => navigateTo({ type: 'tab', tab })}
+      tabPanels={mainTabPanels}
+      topBanner={topNoticeNode}
       {...sharedLayoutProps}
     >
-      {noticeBanner && (
-        <div className="banner banner-warn app-notice-banner">
-          <span style={{ flex: 1, fontSize: '0.84rem', fontWeight: 600 }}>
-            {noticeBanner}
-          </span>
-          <button
-            type="button"
-            className="mini-icon-btn"
-            onClick={() => setNoticeBanner(null)}
-            aria-label="Hinweis schließen"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-
-      {activeTab === 'home' && (
-        <HomeView
-          matches={matches}
-          players={players}
-          onStartNewMatch={(gameId) => navigateTo({ type: 'new-match', gameId })}
-          onOpenMatch={(matchId) => navigateTo({ type: 'match', matchId })}
-          onViewAllMatches={() => navigateTo({ type: 'tab', tab: 'matches' })}
-          designStyle={effectiveDesignStyle}
-          resolvedTheme={effectiveResolvedTheme}
-          myProfilePlayer={myProfilePlayer}
-        />
-      )}
-      {activeTab === 'matches' && (
-        <MatchesView
-          matches={matches}
-          players={players}
-          onOpenMatch={(matchId) => navigateTo({ type: 'match', matchId })}
-          onDeleteMatch={handleDeleteMatch}
-          currentUid={authUid}
-          adminModeActive={adminModeActive}
-          isCloudWorkspace={isCloudWorkspace}
-          myProfilePlayer={myProfilePlayer}
-        />
-      )}
-      {activeTab === 'players' && (
-        <PlayersView
-          players={players}
-          matches={matches}
-          onSavePlayer={handleSavePlayer}
-          onDeletePlayer={handleDeletePlayer}
-          designStyle={effectiveDesignStyle}
-          resolvedTheme={effectiveResolvedTheme}
-          adminModeActive={adminModeActive}
-          unlockedDesigns={unlockedDesigns}
-          onUnlockDeviceDesign={handleUnlockDeviceDesign}
-          onRevokeDeviceDesign={handleRevokeDeviceDesign}
-          onActivateDesign={handleActivateUnlockedDesign}
-          onStartDesignPreview={handleStartDesignPreview}
-          previewRemainingUses={previewRemainingUses}
-          previewCooldownRemainingMs={previewCooldownRemainingMs}
-          activePreviewDesignId={activePreview?.designId ?? null}
-          onOpenProfile={() => navigateTo({ type: 'profile' })}
-        />
-      )}
-      {activeTab === 'stats' && (
-        <StatsView matches={matches} players={players} />
-      )}
-      {activeTab === 'settings' && (
-        <SettingsView
-          resolvedTheme={effectiveResolvedTheme}
-          designStyle={effectiveDesignStyle}
-          onDataImported={handleDataImported}
-          matchesCount={matches.length}
-          playersCount={players.length}
-          activeWorkspaceId={activeWorkspaceId}
-          savedGroups={savedGroups}
-          syncStatus={syncStatus}
-          pendingJoinCode={pendingJoinCode}
-          onClearPendingJoinCode={() => setPendingJoinCode(null)}
-          onSelectWorkspace={handleSelectWorkspace}
-          onCreateGroup={handleCreateGroup}
-          onJoinGroup={handleJoinGroup}
-          onLeaveGroup={handleLeaveGroup}
-          onManualSync={handleManualSync}
-          isAdminAccount={isAdminAccount}
-          adminModeActive={adminModeActive}
-          adminEmail={adminEmail}
-          onAdminLoginSuccess={handleAdminLoginSuccess}
-          onAdminModeActivated={handleAdminModeActivated}
-          onAdminModeDeactivated={handleAdminModeDeactivated}
-          onAdminLoggedOut={handleAdminLoggedOut}
-          onAdminOpenGroup={handleAdminOpenGroup}
-          onAdminGroupDeleted={handleAdminGroupDeleted}
-          onAdminGroupUpdated={handleAdminGroupUpdated}
-          onOpenProfile={() => navigateTo({ type: 'profile' })}
-        />
-      )}
+      {null}
     </Layout>
   );
 };
