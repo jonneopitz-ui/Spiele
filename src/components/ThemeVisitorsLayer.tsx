@@ -391,8 +391,7 @@ function renderTofuPlaneSvg(
           <circle cx="328" cy="33" r="3" fill="#f7da7c" stroke={ink} strokeWidth="1.8" />
         </g>
         </g>
-        </g>
-    </svg>
+      </svg>
     );
   }
 
@@ -470,8 +469,7 @@ function renderTofuPlaneSvg(
           <circle cx="330" cy="33" r="3" fill="#e6ad4e" stroke={ink} strokeWidth="1.6" />
         </g>
         </g>
-        </g>
-    </svg>
+      </svg>
     );
   }
 
@@ -537,8 +535,7 @@ function renderTofuPlaneSvg(
           <polygon points="318,28 336,33 318,38" fill={gold} stroke={goldDark} strokeWidth="1.1" strokeLinejoin="round" />
         </g>
         </g>
-        </g>
-    </svg>
+      </svg>
     );
   }
 
@@ -602,8 +599,7 @@ function renderTofuPlaneSvg(
           <circle cx="338" cy="33" r="2" fill="#facc15" />
         </g>
         </g>
-        </g>
-    </svg>
+      </svg>
     );
   }
 
@@ -661,8 +657,7 @@ function renderTofuPlaneSvg(
           <circle cx="338" cy="33" r="2" fill={coral} />
         </g>
         </g>
-        </g>
-    </svg>
+      </svg>
     );
   }
 
@@ -671,7 +666,7 @@ function renderTofuPlaneSvg(
   const bannerStroke = isDark ? '#94a3b8' : '#334155';
   return (
     <svg width="332" height="72" viewBox="-8 -12 362 82" fill="none" overflow="visible">
-        <g transform="translate(350 0) scale(-1 1)">
+      <g transform="translate(350 0) scale(-1 1)">
       <line x1="226" y1="22" x2="249" y2="32" stroke={bannerStroke} strokeWidth="1.5" />
       <line x1="226" y1="42" x2="249" y2="34" stroke={bannerStroke} strokeWidth="1.5" />
 
