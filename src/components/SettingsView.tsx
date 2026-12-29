@@ -737,7 +737,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.5.1 · Sitzplatz-Tausch (Halten &amp; Ziehen), Pause am Tisch &amp; Dalmuti-Startregel, Digitales Skat &amp; Doppelkopf (Altenburger Blatt), Digitales Wizard (inkl. Stirn-Runde &amp; 9 Sonderkarten), Digitales Flip 7 &amp; Große:r Dalmuti, Illustrierte Kartendecks (Altenburger Blatt, Flipmas, Wizard, Dalmuti &amp; 7 Wonders), 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
+          Spieleblock v2.5.2 · Sitzplatz-Tausch (Halten &amp; Ziehen), Pause am Tisch &amp; Dalmuti-Startregel, Digitales Skat &amp; Doppelkopf (Altenburger Blatt), Digitales Wizard (inkl. Stirn-Runde &amp; 9 Sonderkarten), Digitales Flip 7 &amp; Große:r Dalmuti, Illustrierte Kartendecks (Altenburger Blatt, Flipmas, Wizard, Dalmuti &amp; 7 Wonders), 7 Wonders (Grundspiel 2. Ed.), Wizard (Grundspiel &amp; Jubiläum), Flip 7 (inkl. 12 Days of Flipmas), Activity, Codenames, Werwolf, Skat, Doppelkopf &amp; Dalmuti.
         </p>
       </div>
     </div>

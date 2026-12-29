@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Coffee,
   Eye,
   EyeOff,
   Maximize2,
@@ -96,6 +97,10 @@ interface CardTableShellProps {
   headerActions?: React.ReactNode;
   /** Optional collapsible scoreboard / standings drawer rendered ONLY when user taps the Trophy HUD button */
   scoreboardDrawer?: React.ReactNode;
+  /** Optional dedicated "Tisch & Pause" drawer with its own visible Coffee HUD button */
+  tableDrawer?: React.ReactNode;
+  /** Optional count badge shown on the Coffee/Pause HUD button when players are paused */
+  pausedCount?: number;
   children: (ctx: {
     seat: TableSeatIdentity;
     privacyVeil: boolean;
@@ -116,11 +121,14 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
   allowTableMode = true,
   headerActions,
   scoreboardDrawer,
+  tableDrawer,
+  pausedCount = 0,
   children,
 }) => {
   const { designStyle, resolvedTheme } = useDesign();
   const [privacyVeil, setPrivacyVeil] = useState(false);
   const [showScoreDrawer, setShowScoreDrawer] = useState(false);
+  const [showTableDrawer, setShowTableDrawer] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(
     () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
   );
@@ -147,6 +155,7 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
     saveTableSeat(match.id, next);
     setPrivacyVeil(false);
     setShowScoreDrawer(false);
+    setShowTableDrawer(false);
     onSelectSeat(next);
   };
 
@@ -305,11 +314,33 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
 
         <div className="row-actions" style={{ gap: 5 }}>
           {headerActions}
+          {tableDrawer && (
+            <button
+              type="button"
+              className={`sb-hud-btn ${
+                showTableDrawer || pausedCount > 0 ? 'active' : ''
+              }`}
+              onClick={() => {
+                setShowScoreDrawer(false);
+                setShowTableDrawer((v) => !v);
+              }}
+              aria-label="Pause und Tisch-Plätze verwalten"
+              title="Pause & Tischplätze"
+            >
+              <Coffee size={16} />
+              {pausedCount > 0 && (
+                <span className="sb-hud-badge mono">{pausedCount}</span>
+              )}
+            </button>
+          )}
           {scoreboardDrawer && (
             <button
               type="button"
               className={`sb-hud-btn ${showScoreDrawer ? 'active' : ''}`}
-              onClick={() => setShowScoreDrawer((v) => !v)}
+              onClick={() => {
+                setShowTableDrawer(false);
+                setShowScoreDrawer((v) => !v);
+              }}
               aria-label="Punktestand öffnen"
               title="Punktestand & Verlauf"
             >
@@ -375,6 +406,35 @@ export const CardTableShell: React.FC<CardTableShellProps> = ({
       <div className="sb-table-body">
         {children({ seat, privacyVeil, setPrivacyVeil })}
       </div>
+
+      {/* Dedicated On-Demand "Tisch & Pause" Overlay (Coffee HUD button) */}
+      {tableDrawer && showTableDrawer && (
+        <div
+          className="sb-drawer-backdrop"
+          onClick={() => setShowTableDrawer(false)}
+        >
+          <div
+            className="surface-card sb-drawer-modal stack-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="section-row-head">
+              <div className="player-ident" style={{ gap: 7 }}>
+                <Coffee size={17} className="gold-icon" />
+                <strong>Tisch &amp; Pause</strong>
+              </div>
+              <button
+                type="button"
+                className="mini-icon-btn"
+                onClick={() => setShowTableDrawer(false)}
+                aria-label="Schließen"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            {tableDrawer}
+          </div>
+        </div>
+      )}
 
       {/* Collapsible On-Demand Scoreboard Overlay (Zero clutter during play!) */}
       {scoreboardDrawer && showScoreDrawer && (

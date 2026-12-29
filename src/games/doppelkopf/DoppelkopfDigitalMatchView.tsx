@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Coffee,
   Crown,
@@ -305,61 +307,118 @@ export const DoppelkopfDigitalMatchView: React.FC<
         })}
       </div>
 
-      {/* Pause & Mid-Round Returning Players */}
-      <div className="sb-pause-section stack-xs">
-        <div className="section-row-head">
-          <span className="field-label" style={{ marginBottom: 0 }}>
-            <Coffee size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            Tisch &amp; Pause
-          </span>
-          <span className="muted-xs">Mind. 4 aktiv</span>
-        </div>
-        <span className="muted-xs">
-          Tipp: Halte am Tisch ein Deck kurz gedrückt &amp; ziehe es auf ein anderes, um Sitzplätze zu tauschen (auch deinen eigenen Platz unten).
-        </span>
-        <div className="stack-xs">
-          {match.playerIds.map((pid, idx) => {
-            const isPaused = pausedSet.has(pid);
-            const inRunningHand = Boolean(state?.activeOrder.includes(pid));
-            const activeCount = match.playerIds.filter(
-              (id) => !pausedSet.has(id)
-            ).length;
-            const cantPause = !isPaused && activeCount <= 4;
+      {match.rounds.length > 0 && (
+        <ScoreLineChart match={match} players={players} />
+      )}
+    </div>
+  );
 
-            return (
-              <div key={pid} className="sb-pause-row">
-                <div className="player-ident" style={{ gap: 7 }}>
-                  <PlayerAvatarDot
+  const myOwnPlayerId = seat?.kind === 'player' ? seat.playerId : null;
+  const activeNonPausedCount = match.playerIds.filter(
+    (id) => !pausedSet.has(id)
+  ).length;
+  const myOwnPaused = myOwnPlayerId !== null && pausedSet.has(myOwnPlayerId);
+  const myOwnCantPause = !myOwnPaused && activeNonPausedCount <= 4;
+
+  const tableDrawer = (
+    <div className="stack-sm">
+      {myOwnPlayerId !== null && (
+        <button
+          type="button"
+          className={`btn btn-full ${
+            myOwnPaused ? 'btn-primary' : 'btn-secondary'
+          }`}
+          disabled={saving || myOwnCantPause}
+          onClick={() => void handleTogglePausePlayer(myOwnPlayerId)}
+        >
+          <Coffee size={16} />
+          <span>
+            {myOwnPaused
+              ? 'Ich bin wieder da (ab nächstem Spiel)'
+              : 'Ich mache Pause'}
+          </span>
+        </button>
+      )}
+
+      <div className="section-row-head">
+        <span className="field-label" style={{ marginBottom: 0 }}>
+          Alle Personen &amp; Sitzfolge
+        </span>
+        <span className="muted-xs">Mind. 4 aktiv</span>
+      </div>
+
+      <span className="muted-xs">
+        Du kannst Plätze direkt am Tisch per <strong>Halten &amp; Ziehen</strong> tauschen – oder hier per Pfeile und Pause steuern.
+      </span>
+
+      <div className="stack-xs">
+        {match.playerIds.map((pid, idx) => {
+          const isPaused = pausedSet.has(pid);
+          const inRunningHand = Boolean(state?.activeOrder.includes(pid));
+          const cantPause = !isPaused && activeNonPausedCount <= 4;
+
+          return (
+            <div key={pid} className="sb-pause-row">
+              <div className="player-ident" style={{ gap: 7, minWidth: 0 }}>
+                <PlayerAvatarDot
+                  playerId={pid}
+                  players={players}
+                  name={nameOf(pid)}
+                  color={colorOf(pid, idx)}
+                  size={20}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <StyledPlayerName
                     playerId={pid}
                     players={players}
                     name={nameOf(pid)}
-                    color={colorOf(pid, idx)}
-                    size={20}
+                    as="strong"
                   />
-                  <div>
-                    <StyledPlayerName
-                      playerId={pid}
-                      players={players}
-                      name={nameOf(pid)}
-                      as="strong"
-                    />
-                    <span className="muted-xs block">
-                      {isPaused
-                        ? inRunningHand
-                          ? 'Pausiert ab nächstem Spiel'
-                          : 'Pausiert'
-                        : inRunningHand
-                        ? 'Spielt gerade'
-                        : 'Am Tisch (ab nächstem Spiel)'}
-                    </span>
-                  </div>
+                  <span className="muted-xs block">
+                    {isPaused
+                      ? inRunningHand
+                        ? 'Pausiert ab nächstem Spiel'
+                        : 'Pausiert'
+                      : inRunningHand
+                      ? 'Spielt gerade'
+                      : 'Am Tisch (ab nächstem Spiel)'}
+                  </span>
                 </div>
+              </div>
+
+              <div className="row-actions" style={{ gap: 4, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="mini-icon-btn"
+                  disabled={saving || idx === 0}
+                  aria-label="Einen Platz nach vorne"
+                  onClick={() => {
+                    if (idx > 0) {
+                      void handleSwapSeats(pid, match.playerIds[idx - 1]);
+                    }
+                  }}
+                >
+                  <ArrowUp size={13} />
+                </button>
+                <button
+                  type="button"
+                  className="mini-icon-btn"
+                  disabled={saving || idx === match.playerIds.length - 1}
+                  aria-label="Einen Platz nach hinten"
+                  onClick={() => {
+                    if (idx < match.playerIds.length - 1) {
+                      void handleSwapSeats(pid, match.playerIds[idx + 1]);
+                    }
+                  }}
+                >
+                  <ArrowDown size={13} />
+                </button>
                 <button
                   type="button"
                   className={`btn btn-sm ${
                     isPaused ? 'btn-primary' : 'btn-secondary'
                   }`}
-                  style={{ minHeight: 28, padding: '3px 9px' }}
+                  style={{ minHeight: 28, padding: '3px 8px' }}
                   disabled={saving || cantPause}
                   onClick={() => void handleTogglePausePlayer(pid)}
                 >
@@ -367,14 +426,10 @@ export const DoppelkopfDigitalMatchView: React.FC<
                   <span>{isPaused ? 'Wieder da' : 'Pause'}</span>
                 </button>
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
       </div>
-
-      {match.rounds.length > 0 && (
-        <ScoreLineChart match={match} players={players} />
-      )}
     </div>
   );
 
@@ -393,6 +448,8 @@ export const DoppelkopfDigitalMatchView: React.FC<
       onSelectSeat={setSeat}
       onBack={onBack}
       scoreboardDrawer={scoreboardDrawer}
+      tableDrawer={tableDrawer}
+      pausedCount={pausedIds.length}
     >
       {({ seat: activeSeat, privacyVeil }) => {
         if (!state) {
@@ -1021,6 +1078,7 @@ export const DoppelkopfDigitalMatchView: React.FC<
                   <div
                     data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
                     onPointerDown={selfDragProps?.onPointerDown}
+                    onContextMenu={selfDragProps?.onContextMenu}
                     className={`dokod-my-meta-bar ${selfDragProps?.className ?? ''}`}
                     title="Kurz gedrückt halten & auf einen anderen Platz ziehen zum Tauschen"
                   >

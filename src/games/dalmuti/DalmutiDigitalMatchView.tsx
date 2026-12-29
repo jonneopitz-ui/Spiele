@@ -937,6 +937,7 @@ export const DalmutiDigitalMatchView: React.FC<
                   <div
                     data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
                     onPointerDown={selfDragProps?.onPointerDown}
+                    onContextMenu={selfDragProps?.onContextMenu}
                     className={`sb-table-toast ${selfDragProps?.className ?? ''}`}
                     style={{
                       display: 'inline-flex',

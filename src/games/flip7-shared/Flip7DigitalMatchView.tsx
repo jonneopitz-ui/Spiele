@@ -905,6 +905,7 @@ export const Flip7DigitalMatchView: React.FC<
                 <div
                   data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
                   onPointerDown={selfDragProps?.onPointerDown}
+                  onContextMenu={selfDragProps?.onContextMenu}
                   className={`f7d-my-dock ${
                     state.phase === 'playing' &&
                     !pendingAction &&

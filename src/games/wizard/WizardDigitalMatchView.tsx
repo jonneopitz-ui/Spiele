@@ -1303,6 +1303,7 @@ export const WizardDigitalMatchView: React.FC<
                   <div
                     data-seat-drop-id={selfDragProps?.['data-seat-drop-id']}
                     onPointerDown={selfDragProps?.onPointerDown}
+                    onContextMenu={selfDragProps?.onContextMenu}
                     className={`wizd-my-meta-bar ${selfDragProps?.className ?? ''}`}
                     title="Kurz gedrückt halten & auf einen anderen Platz ziehen zum Tauschen"
                   >

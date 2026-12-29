@@ -133,6 +133,13 @@ export const OpponentSeatBadge: React.FC<OpponentSeatBadgeProps> = ({
           ? (e) => seatDrag.beginHold(playerId, name, e)
           : undefined
       }
+      onContextMenu={
+        dragEnabled
+          ? (e) => {
+              e.preventDefault();
+            }
+          : undefined
+      }
       className={`sb-opp-seat ${isTurn ? 'is-turn' : ''} ${
         dimmed ? 'is-dimmed' : ''
       } tone-${highlightTone} ${compact ? 'is-compact' : ''} ${
