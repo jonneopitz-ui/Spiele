@@ -1992,3 +1992,64 @@ button {
   line-height: 1;
   letter-spacing: 0.01em;
 }
+
+/* Deliberate Horizontal Tab Swipe Indicator & Directional Transition */
+.tab-swipe-pill {
+  position: fixed;
+  top: 50%;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong, rgba(148, 163, 184, 0.45));
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.94);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.tab-swipe-pill.side-prev {
+  left: 12px;
+}
+
+.tab-swipe-pill.side-next {
+  right: 12px;
+}
+
+.tab-swipe-pill.is-ready {
+  transform: translateY(-50%) scale(1.04);
+  border-color: var(--primary, #0ea5e9);
+  background: var(--primary, #0ea5e9);
+  color: #ffffff;
+}
+
+.app-main.tab-slide-from-right {
+  animation: tabSlideFromRight 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-main.tab-slide-from-left {
+  animation: tabSlideFromLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tabSlideFromRight {
+  0% { opacity: 0.65; transform: translate3d(26px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes tabSlideFromLeft {
+  0% { opacity: 0.65; transform: translate3d(-26px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-main.tab-slide-from-right,
+  .app-main.tab-slide-from-left {
+    animation: none !important;
+  }
+}

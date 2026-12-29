@@ -309,7 +309,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
         <p className="muted-xs">
-          Spieleblock v2.7.0 · Digitales Fernschach (2P), Profil mit PIN-Schutz &amp; Tofu-Shop, Digitales Skat, Doppelkopf, Wizard, Dalmuti &amp; Flip 7, Activity, Codenames, Werwolf &amp; 7 Wonders.
+          Spieleblock v2.7.1 · Digitales Fernschach (2P), Profil mit PIN-Schutz &amp; Tofu-Shop, Digitales Skat, Doppelkopf, Wizard, Dalmuti &amp; Flip 7, Activity, Codenames, Werwolf &amp; 7 Wonders.
         </p>
       </div>
     </div>

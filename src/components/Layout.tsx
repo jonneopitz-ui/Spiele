@@ -3,6 +3,8 @@ import {
   BarChart3,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   History,
   Home,
   Lock,
@@ -32,6 +34,41 @@ const NAV_ORDER: readonly NavTab[] = [
   'players',
   'settings',
 ];
+
+const NAV_LABELS: Record<NavTab, string> = {
+  stats: 'Statistik',
+  matches: 'Partien',
+  home: 'Start',
+  players: 'Spieler:innen',
+  settings: 'Optionen',
+};
+
+function isInsideScrollableOrInteractiveX(
+  target: EventTarget | null,
+  boundary: HTMLElement | null
+): boolean {
+  let node = target instanceof HTMLElement ? target : null;
+  while (node && node !== boundary) {
+    const tag = node.tagName;
+    if (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      tag === 'CANVAS' ||
+      node.hasAttribute('data-no-tab-swipe')
+    ) {
+      return true;
+    }
+    if (node.scrollWidth > node.clientWidth + 6) {
+      const style = window.getComputedStyle(node);
+      if (style.overflowX === 'auto' || style.overflowX === 'scroll') {
+        return true;
+      }
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
 
 interface LayoutProps {
   activeTab: NavTab | 'profile';
@@ -72,7 +109,22 @@ export const Layout: React.FC<LayoutProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [tabBurstCounts, setTabBurstCounts] = useState<Partial<Record<NavTab, number>>>({});
   const [glitchTab, setGlitchTab] = useState<NavTab | null>(null);
+  const [swipeHint, setSwipeHint] = useState<{
+    dir: 'prev' | 'next';
+    targetLabel: string;
+    progress: number; // 0..1
+    ready: boolean;
+  } | null>(null);
+  const [slideAnim, setSlideAnim] = useState<'from-right' | 'from-left' | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const swipeRef = useRef<{
+    touchId: number;
+    startX: number;
+    startY: number;
+    lockedOut: boolean;
+    wasReady: boolean;
+  } | null>(null);
 
   const activeGroup = savedGroups.find((g) => g.id === activeWorkspaceId);
   const activeLabel = activeGroup ? activeGroup.name : 'Privat';
@@ -101,6 +153,124 @@ export const Layout: React.FC<LayoutProps> = ({
       setGlitchTab(tab);
     }
     onSelectTab(tab);
+  };
+
+  // Deliberate horizontal swipe across the 5 main tabs (Stats <-> Matches <-> Home <-> Players <-> Settings)
+  const getSwipeThresholdPx = () => {
+    if (typeof window === 'undefined') return 100;
+    return Math.max(92, Math.min(130, Math.round(window.innerWidth * 0.26)));
+  };
+
+  const handleMainTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    if (hideNav || activeTabIndex < 0 || menuOpen) return;
+    if (e.touches.length !== 1) {
+      swipeRef.current = null;
+      setSwipeHint(null);
+      return;
+    }
+    if (isInsideScrollableOrInteractiveX(e.target, mainRef.current)) {
+      swipeRef.current = null;
+      return;
+    }
+    const t = e.touches[0];
+    swipeRef.current = {
+      touchId: t.identifier,
+      startX: t.clientX,
+      startY: t.clientY,
+      lockedOut: false,
+      wasReady: false,
+    };
+  };
+
+  const handleMainTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const sw = swipeRef.current;
+    if (!sw || sw.lockedOut || hideNav || activeTabIndex < 0) return;
+
+    const touch = Array.from(e.touches).find((t) => t.identifier === sw.touchId);
+    if (!touch) return;
+
+    const dx = touch.clientX - sw.startX;
+    const dy = touch.clientY - sw.startY;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    // Lock out immediately if the user is scrolling vertically or drifting diagonally!
+    if (absY > 55 || (absY > 16 && absY > absX * 0.85)) {
+      sw.lockedOut = true;
+      setSwipeHint(null);
+      return;
+    }
+
+    // Dead-zone: ignore small horizontal jitters (< 36px) so taps & scrolls stay completely calm
+    if (absX < 36 || absX < absY * 1.65) {
+      if (swipeHint) setSwipeHint(null);
+      return;
+    }
+
+    // Swipe right (dx > 0) -> previous tab (left); swipe left (dx < 0) -> next tab (right)
+    const dir: 'prev' | 'next' = dx > 0 ? 'prev' : 'next';
+    const nextIdx = dir === 'prev' ? activeTabIndex - 1 : activeTabIndex + 1;
+    if (nextIdx < 0 || nextIdx >= NAV_ORDER.length) {
+      if (swipeHint) setSwipeHint(null);
+      return;
+    }
+
+    const threshold = getSwipeThresholdPx();
+    const progress = Math.min(1, (absX - 36) / Math.max(1, threshold - 36));
+    const ready = absX >= threshold && absX >= absY * 1.8;
+
+    if (ready && !sw.wasReady) {
+      sw.wasReady = true;
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(10);
+        }
+      } catch {
+        // Ignore on devices without vibration
+      }
+    } else if (!ready && sw.wasReady) {
+      sw.wasReady = false;
+    }
+
+    setSwipeHint({
+      dir,
+      targetLabel: NAV_LABELS[NAV_ORDER[nextIdx]],
+      progress,
+      ready,
+    });
+  };
+
+  const handleMainTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    const sw = swipeRef.current;
+    swipeRef.current = null;
+    setSwipeHint(null);
+
+    if (!sw || sw.lockedOut || hideNav || activeTabIndex < 0) return;
+
+    const touch = Array.from(e.changedTouches).find(
+      (t) => t.identifier === sw.touchId
+    );
+    if (!touch) return;
+
+    const dx = touch.clientX - sw.startX;
+    const dy = touch.clientY - sw.startY;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const threshold = getSwipeThresholdPx();
+
+    if (absX >= threshold && absY <= 55 && absX >= absY * 1.8) {
+      const dir: 'prev' | 'next' = dx > 0 ? 'prev' : 'next';
+      const nextIdx = dir === 'prev' ? activeTabIndex - 1 : activeTabIndex + 1;
+      if (nextIdx >= 0 && nextIdx < NAV_ORDER.length) {
+        setSlideAnim(dir === 'next' ? 'from-right' : 'from-left');
+        handleTabClick(NAV_ORDER[nextIdx]);
+      }
+    }
+  };
+
+  const handleMainTouchCancel = () => {
+    swipeRef.current = null;
+    setSwipeHint(null);
   };
 
   const toggleTitle =
@@ -333,7 +503,39 @@ export const Layout: React.FC<LayoutProps> = ({
         </header>
       )}
 
-      <main className={`app-main ${hideNav ? 'no-nav-pad' : ''}`}>{children}</main>
+      <main
+        ref={mainRef}
+        className={`app-main ${hideNav ? 'no-nav-pad' : ''} ${
+          slideAnim ? `tab-slide-${slideAnim}` : ''
+        }`.trim()}
+        onTouchStart={handleMainTouchStart}
+        onTouchMove={handleMainTouchMove}
+        onTouchEnd={handleMainTouchEnd}
+        onTouchCancel={handleMainTouchCancel}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget && slideAnim) {
+            setSlideAnim(null);
+          }
+        }}
+      >
+        {children}
+      </main>
+
+      {swipeHint && (
+        <div
+          className={`tab-swipe-pill side-${swipeHint.dir} ${
+            swipeHint.ready ? 'is-ready' : ''
+          }`}
+          style={{
+            opacity: 0.35 + swipeHint.progress * 0.65,
+          }}
+          aria-hidden="true"
+        >
+          {swipeHint.dir === 'prev' && <ChevronLeft size={15} />}
+          <span>{swipeHint.targetLabel}</span>
+          {swipeHint.dir === 'next' && <ChevronRight size={15} />}
+        </div>
+      )}
 
       {!hideNav && (
         <nav

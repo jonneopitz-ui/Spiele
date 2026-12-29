@@ -977,45 +977,57 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="surface-card stack-md">
         <div className="section-row-head">
           <h3 className="card-title">Erscheinungsbild &amp; Design</h3>
-          <span className="tag">
-            {getDesignStyleLabel(designStyle)} · {resolvedTheme === 'dark' ? 'Dunkel' : 'Hell'}
+          <span className="muted-xs">
+            {getDesignStyleLabel(designStyle)} ·{' '}
+            {designStyle === 'steampunk'
+              ? resolvedTheme === 'dark'
+                ? 'Werkstatt'
+                : 'Hextech'
+              : designStyle === 'cyberpunk'
+              ? resolvedTheme === 'dark'
+                ? 'Night-City'
+                : 'Daylight-HUD'
+              : resolvedTheme === 'dark'
+              ? 'Dunkel'
+              : 'Hell'}
           </span>
         </div>
 
         <div className="theme-preset-grid">
           {THEME_PRESETS.map((preset) => {
             const isSelected =
-              designStyle === preset.style && resolvedTheme === preset.mode;
+              designStyle === preset.style &&
+              (themePreference === preset.mode ||
+                (themePreference === 'system' && resolvedTheme === preset.mode));
             return (
               <button
                 key={preset.id}
                 type="button"
-                className={`theme-preset-card ${isSelected ? 'selected' : ''}`}
+                className={`theme-preset-card ${isSelected ? 'active' : ''}`}
                 onClick={() => handleSelectPreset(preset.style, preset.mode)}
               >
-                <div
-                  className={`theme-preset-preview ${preset.previewClass}`}
-                  aria-hidden="true"
-                >
+                <div className={`theme-preset-preview ${preset.previewClass}`}>
                   {preset.showBulbs && (
-                    <div className="preview-bulbs">
+                    <div className="preview-cozy-bulbs" aria-hidden="true">
+                      <span />
                       <span />
                       <span />
                       <span />
                       <span />
                     </div>
                   )}
-                  <div className="preview-card-mini">
-                    <span className="preview-line short" />
-                    <span className="preview-line" />
+                  <div className="theme-preset-mini-bar" />
+                  <div className="theme-preset-mini-row">
+                    <div className="theme-preset-mini-pill" />
+                    <div className="theme-preset-mini-dot" />
                   </div>
                 </div>
                 <div className="theme-preset-meta">
-                  <div className="theme-preset-title-row">
-                    <span className="theme-preset-title">{preset.title}</span>
-                    {isSelected && <Check size={14} className="accent-icon" />}
+                  <div>
+                    <div className="theme-preset-title">{preset.title}</div>
+                    <div className="theme-preset-sub">{preset.subtitle}</div>
                   </div>
-                  <span className="theme-preset-sub">{preset.subtitle}</span>
+                  {isSelected && <Check size={16} />}
                 </div>
               </button>
             );
@@ -1025,114 +1037,129 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="stack-xs">
           <div className="section-row-head">
             <span className="field-label" style={{ marginBottom: 0 }}>
-              Exklusive Black-Forest-Tofu-Designs
+              Spezial-Designs (Black-Forest-Tofu-Shop)
             </span>
-            {previewRemainingUses > 0 ? (
-              <span className="muted-xs">
-                10s Vorschau: {previewRemainingUses}/3 frei
+            {previewCooldownRemainingMs > 0 ? (
+              <span className="muted-xs mono">
+                Vorschau in {formatCooldownMmSs(previewCooldownRemainingMs)}
               </span>
             ) : (
-              <span className="muted-xs mono">
-                <Clock size={11} style={{ verticalAlign: '-1px' }} />{' '}
-                {formatCooldownMmSs(previewCooldownRemainingMs)}
+              <span className="muted-xs">
+                10s-Vorschau: {previewRemainingUses}/3 frei
               </span>
             )}
           </div>
 
           <div className="theme-preset-grid">
             {TOFU_DESIGNS.map((design) => {
-              const isUnlocked = unlockedDesigns.includes(design.id);
+              const unlocked = unlockedDesigns.includes(design.id);
               const isSelected = designStyle === design.id;
-              const isPreviewingThis = activePreviewDesignId === design.id;
-              const canPreviewNow =
-                !isUnlocked &&
-                (previewRemainingUses > 0 || previewCooldownRemainingMs <= 0);
+              const isPreviewing = activePreviewDesignId === design.id;
+              const inCooldown = previewCooldownRemainingMs > 0;
+              const canPreview =
+                !unlocked &&
+                !activePreviewDesignId &&
+                !inCooldown &&
+                previewRemainingUses > 0;
 
               return (
                 <div
                   key={design.id}
-                  className={`theme-preset-card premium-design-card ${
-                    isSelected ? 'selected' : ''
-                  } ${!isUnlocked ? 'locked-design' : ''}`}
+                  className={`theme-preset-card premium-preset-card ${
+                    isSelected ? 'active' : ''
+                  } ${!unlocked ? 'locked' : ''}`}
                 >
                   <button
                     type="button"
-                    className="premium-design-main-btn"
+                    className="premium-preset-click-area"
                     onClick={() => {
-                      if (isUnlocked) {
-                        handleSelectPreset(
-                          design.id,
-                          isSelected
-                            ? resolvedTheme === 'dark'
-                              ? 'light'
-                              : 'dark'
-                            : 'dark'
-                        );
+                      if (unlocked) {
+                        handleSelectPreset(design.id, 'dark');
+                      } else if (canPreview) {
+                        onStartDesignPreview(design.id);
                       } else {
                         handleJumpToShopDesigns();
                       }
                     }}
                   >
                     <div
-                      className={`theme-preset-preview ${
-                        design.id === 'steampunk'
-                          ? 'preview-steampunk-card'
-                          : 'preview-cyberpunk-card'
-                      }`}
-                      style={{ background: design.previewGradient }}
-                      aria-hidden="true"
+                      className={`theme-preset-preview preview-${design.id}`}
                     >
                       {design.id === 'steampunk' ? (
-                        <div className="preview-gears-mini">
-                          <span className="g1" />
-                          <span className="g2" />
+                        <div className="preview-sp-gears" aria-hidden="true">
+                          <span />
+                          <span />
                         </div>
                       ) : (
-                        <div className="preview-cyber-mini">
-                          <span className="c-bar" />
-                          <span className="c-dot" />
-                        </div>
+                        <div className="preview-cp-neon" aria-hidden="true" />
                       )}
-                      {!isUnlocked && (
-                        <span className="preview-lock-pill">
-                          <Lock size={11} /> {design.cost} Tofu
-                        </span>
-                      )}
-                    </div>
-                    <div className="theme-preset-meta">
-                      <div className="theme-preset-title-row">
-                        <span className="theme-preset-title">{design.label}</span>
-                        {isSelected && <Check size={14} className="accent-icon" />}
+                      <div className="theme-preset-mini-bar" />
+                      <div className="theme-preset-mini-row">
+                        <div className="theme-preset-mini-pill" />
+                        <div className="theme-preset-mini-dot" />
                       </div>
-                      <span className="theme-preset-sub">
-                        {isUnlocked ? design.subtitle : 'Im Tofu-Shop unten'}
-                      </span>
+                    </div>
+
+                    <div className="theme-preset-meta">
+                      <div>
+                        <div className="theme-preset-title">
+                          {design.id === 'steampunk' ? 'Steampunk' : 'Cyberpunk'}
+                        </div>
+                        <div className="theme-preset-sub">
+                          {unlocked
+                            ? design.id === 'steampunk'
+                              ? 'Werkstatt & Hextech'
+                              : 'Night-City & Daylight-HUD'
+                            : `${design.cost} Black Forest Tofu`}
+                        </div>
+                      </div>
+                      {isSelected ? (
+                        <Check size={16} />
+                      ) : !unlocked ? (
+                        <Lock size={14} className="muted-icon" />
+                      ) : null}
                     </div>
                   </button>
 
-                  {!isUnlocked ? (
-                    <div className="premium-design-actions">
+                  {!unlocked && (
+                    <div className="premium-preset-actions">
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
                         style={{ flex: 1, minHeight: 30, padding: '4px 6px', fontSize: '0.72rem' }}
-                        disabled={!canPreviewNow && !isPreviewingThis}
+                        disabled={!canPreview}
                         onClick={() => onStartDesignPreview(design.id)}
                       >
-                        <Eye size={12} />
-                        <span>{isPreviewingThis ? 'Läuft…' : '10s testen'}</span>
+                        {inCooldown ? (
+                          <>
+                            <Clock size={12} />
+                            <span>{formatCooldownMmSs(previewCooldownRemainingMs)}</span>
+                          </>
+                        ) : isPreviewing ? (
+                          <>
+                            <Eye size={12} />
+                            <span>Läuft…</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye size={12} />
+                            <span>10s Test</span>
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
-                        style={{ flex: 1, minHeight: 30, padding: '4px 6px', fontSize: '0.72rem' }}
+                        style={{ minHeight: 30, padding: '4px 8px', fontSize: '0.72rem' }}
                         onClick={handleJumpToShopDesigns}
                       >
                         <span>Shop</span>
                       </button>
                     </div>
-                  ) : (
-                    <div className="premium-design-actions">
+                  )}
+
+                  {unlocked && (
+                    <div className="premium-preset-actions">
                       <button
                         type="button"
                         className={`btn btn-sm ${
