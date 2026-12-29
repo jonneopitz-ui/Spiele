@@ -3,6 +3,7 @@ import { Lock, Play, Trash2, Trophy } from 'lucide-react';
 import { useDesign } from '../core/designContext';
 import { canDeleteMatch } from '../core/hostLock';
 import { GAME_MODULES, getGameModule } from '../core/registry';
+import { getChessActiveTurnPlayerId } from '../games/chess/engine';
 import { computeCumulativeTotals, formatDateShort, getPlayerColor, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
 import { GameIcon } from './GameIcon';
@@ -17,6 +18,7 @@ interface MatchesViewProps {
   currentUid?: string | null;
   adminModeActive?: boolean;
   isCloudWorkspace?: boolean;
+  myProfilePlayer?: Player;
 }
 
 export const MatchesView: React.FC<MatchesViewProps> = ({
@@ -27,6 +29,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
   currentUid = null,
   adminModeActive = false,
   isCloudWorkspace = false,
+  myProfilePlayer,
 }) => {
   const { designStyle, resolvedTheme } = useDesign();
   const [gameFilter, setGameFilter] = useState<string>('all');
@@ -165,6 +168,22 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                   )?.liveState
                 : undefined;
 
+            const chessLive =
+              m.gameId === 'chess'
+                ? (
+                    m.config as {
+                      liveState?: {
+                        moves?: { san: string }[];
+                        winnerColor?: 'w' | 'b' | 'draw' | null;
+                      };
+                    }
+                  )?.liveState
+                : undefined;
+            const isMyChessTurn = Boolean(
+              myProfilePlayer &&
+                getChessActiveTurnPlayerId(m) === myProfilePlayer.id
+            );
+
             return (
               <div
                 key={m.id}
@@ -202,6 +221,8 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           ? `${actState.turnNumber ?? 1} ${
                               (actState.turnNumber ?? 1) === 1 ? 'Zug' : 'Züge'
                             }`
+                          : chessLive
+                          ? `${Math.ceil((chessLive.moves?.length ?? 0) / 2)} Züge`
                           : `${m.rounds.length} Rd.`}
                       </span>
                     </div>
@@ -216,9 +237,15 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                       </span>
                     )}
                     {m.status === 'active' ? (
-                      <span className="tag tag-live">
-                        <Play size={11} /> Läuft
-                      </span>
+                      isMyChessTurn ? (
+                        <span className="tag tag-gold">
+                          <Play size={11} /> Du bist dran!
+                        </span>
+                      ) : (
+                        <span className="tag tag-live">
+                          <Play size={11} /> Läuft
+                        </span>
+                      )
                     ) : (
                       <span
                         className={`tag ${
@@ -231,7 +258,9 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                         {wwState?.winner?.title ??
                           cnState?.winner?.title ??
                           actState?.winner?.title ??
-                          winnerNames.join(' & ')}
+                          (chessLive?.winnerColor === 'draw'
+                            ? 'Remis'
+                            : winnerNames.join(' & '))}
                       </span>
                     )}
                     {canDeleteMatch(m, currentUid, adminModeActive, isCloudWorkspace) && (

@@ -13,6 +13,7 @@ import './games/dalmuti/dalmutiDigital.css';
 import './games/wizard/wizardDigital.css';
 import './games/skat/skatDigital.css';
 import './games/doppelkopf/doppelkopfDigital.css';
+import './games/chess/chess.css';
 import { DesignPreviewBanner } from './components/DesignPreviewBanner';
 import { ThemeAmbientOverlay } from './components/ThemeAmbientOverlay';
 import { ThemeVisitorsLayer } from './components/ThemeVisitorsLayer';
@@ -71,6 +72,13 @@ import {
   type TofuDesignId,
 } from './core/tofuShop';
 import { getGameModule } from './core/registry';
+import { getPlayerName } from './core/stats';
+import { getChessActiveTurnPlayerId } from './games/chess/engine';
+import {
+  extractMatchIdFromLocation,
+  showChessTurnBrowserNotification,
+} from './games/chess/notifications';
+import type { ChessConfig } from './games/chess/types';
 import {
   createFriendGroup,
   deleteMatchFromGroup,
@@ -419,12 +427,17 @@ export const App: React.FC = () => {
     return () => mq.removeEventListener('change', listener);
   }, [themePref, designStyle, cozyLights, activePreview]);
 
-  // Detect #join=XXXX-XXXX-XXXX invite link on startup
+  // Detect #join=XXXX-XXXX-XXXX invite link OR #match=<id> deep-link on startup
   useEffect(() => {
     const code = extractInviteCodeFromLocation();
     if (code) {
       setPendingJoinCode(code);
       navigateTo({ type: 'tab', tab: 'settings' }, { replace: true });
+      return;
+    }
+    const linkedMatchId = extractMatchIdFromLocation();
+    if (linkedMatchId) {
+      navigateTo({ type: 'match', matchId: linkedMatchId }, { replace: true });
     }
   }, [navigateTo]);
 
@@ -1003,6 +1016,47 @@ export const App: React.FC = () => {
 
   const myProfilePlayer = resolveMyProfilePlayer(players, myProfileRef);
 
+  // Privacy-friendly local Browser Notification when a remote Chess move arrives & it's YOUR turn!
+  const seenChessPliesRef = useRef<Record<string, number>>({});
+  const chessNotifPrimedRef = useRef(false);
+  useEffect(() => {
+    if (loading) return;
+    const prevMap = seenChessPliesRef.current;
+    const nextMap: Record<string, number> = {};
+
+    for (const m of matches) {
+      if (m.gameId !== 'chess' || m.status !== 'active') continue;
+      const live = (m.config as ChessConfig | undefined)?.liveState;
+      const ply = live?.moves.length ?? 0;
+      nextMap[m.id] = ply;
+
+      const prevPly = prevMap[m.id];
+      if (
+        chessNotifPrimedRef.current &&
+        prevPly !== undefined &&
+        ply > prevPly &&
+        live &&
+        myProfilePlayer &&
+        getChessActiveTurnPlayerId(m) === myProfilePlayer.id
+      ) {
+        const lastMove = live.moves[live.moves.length - 1];
+        if (lastMove) {
+          const oppId =
+            lastMove.color === 'w' ? live.whitePlayerId : live.blackPlayerId;
+          showChessTurnBrowserNotification({
+            matchId: m.id,
+            opponentName: getPlayerName(oppId, players, m),
+            moveSan: lastMove.san,
+            onOpenMatch: (mid) => navigateTo({ type: 'match', matchId: mid }),
+          });
+        }
+      }
+    }
+
+    seenChessPliesRef.current = nextMap;
+    chessNotifPrimedRef.current = true;
+  }, [matches, players, loading, myProfilePlayer, navigateTo]);
+
   const handleSelectMyProfile = (player: Player | null) => {
     const nextRef = saveMyProfileRef(player);
     setMyProfileRef(nextRef);
@@ -1234,6 +1288,7 @@ export const App: React.FC = () => {
           onViewAllMatches={() => navigateTo({ type: 'tab', tab: 'matches' })}
           designStyle={effectiveDesignStyle}
           resolvedTheme={effectiveResolvedTheme}
+          myProfilePlayer={myProfilePlayer}
         />
       )}
       {activeTab === 'matches' && (
@@ -1245,6 +1300,7 @@ export const App: React.FC = () => {
           currentUid={authUid}
           adminModeActive={adminModeActive}
           isCloudWorkspace={isCloudWorkspace}
+          myProfilePlayer={myProfilePlayer}
         />
       )}
       {activeTab === 'players' && (

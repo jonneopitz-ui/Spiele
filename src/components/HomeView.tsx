@@ -3,6 +3,7 @@ import { ChevronRight, Lock, Play, Plus } from 'lucide-react';
 import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
 import { isIllustratedDesignStyle, type DesignStyle } from '../core/cozyTheme';
 import { GAME_MODULES, PLANNED_GAMES, getGameModule } from '../core/registry';
+import { getChessActiveTurnPlayerId } from '../games/chess/engine';
 import { computeCumulativeTotals, formatDateShort, getPlayerName } from '../core/stats';
 import type { Match, Player } from '../core/types';
 import { getPlayerActiveFrame, getPlayerEffectiveColor } from '../core/tofuShop';
@@ -18,6 +19,7 @@ interface HomeViewProps {
   onViewAllMatches: () => void;
   designStyle?: DesignStyle;
   resolvedTheme?: 'dark' | 'light';
+  myProfilePlayer?: Player;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -28,8 +30,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onViewAllMatches,
   designStyle = 'minimal',
   resolvedTheme = 'dark',
+  myProfilePlayer,
 }) => {
-  const activeMatches = matches.filter((m) => m.status === 'active');
+  const activeMatches = matches
+    .filter((m) => m.status === 'active')
+    .sort((a, b) => {
+      const aMyTurn =
+        myProfilePlayer && getChessActiveTurnPlayerId(a) === myProfilePlayer.id
+          ? 1
+          : 0;
+      const bMyTurn =
+        myProfilePlayer && getChessActiveTurnPlayerId(b) === myProfilePlayer.id
+          ? 1
+          : 0;
+      if (aMyTurn !== bMyTurn) return bMyTurn - aMyTurn;
+      return b.updatedAt - a.updatedAt;
+    });
   const isCozy = isIllustratedDesignStyle(designStyle);
   const playerById = new Map(players.map((p) => [p.id, p]));
 
@@ -143,6 +159,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
               const actTag = actState ? `Zug ${actState.turnNumber ?? 1}` : null;
               const swTag =
                 m.gameId === 'seven-wonders' ? 'Wertungsblock' : null;
+              const chessState =
+                m.gameId === 'chess'
+                  ? (
+                      m.config as {
+                        liveState?: {
+                          turn?: 'w' | 'b';
+                          whitePlayerId?: string;
+                          blackPlayerId?: string;
+                          moves?: { san: string }[];
+                        };
+                      }
+                    )?.liveState
+                  : undefined;
+              const chessTurnPid = getChessActiveTurnPlayerId(m);
+              const isMyChessTurn = Boolean(
+                myProfilePlayer && chessTurnPid === myProfilePlayer.id
+              );
+              const chessTag = chessState
+                ? isMyChessTurn
+                  ? 'Du bist dran!'
+                  : `Zug ${Math.floor((chessState.moves?.length ?? 0) / 2) + 1}`
+                : null;
               const actStatusText = (() => {
                 if (!actState) return null;
                 const goal = actState.targetScore ?? 40;
@@ -185,8 +223,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             <Lock size={10} />
                           </span>
                         )}
-                        <span className="tag tag-live">
-                          {wwTag ?? cnTag ?? actTag ?? swTag ?? `Runde ${m.rounds.length}`}
+                        <span
+                          className={`tag ${
+                            isMyChessTurn ? 'tag-gold' : 'tag-live'
+                          }`}
+                        >
+                          {chessTag ??
+                            wwTag ??
+                            cnTag ??
+                            actTag ??
+                            swTag ??
+                            `Runde ${m.rounds.length}`}
                         </span>
                       </span>
                     </div>
@@ -244,6 +291,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         <>
                           <strong>{actStatusText}</strong> ·{' '}
                           {formatDateShort(m.updatedAt)}
+                        </>
+                      ) : chessState ? (
+                        <>
+                          <strong>
+                            {isMyChessTurn
+                              ? 'Du bist am Zug!'
+                              : `Am Zug: ${getPlayerName(
+                                  chessTurnPid ?? m.playerIds[0],
+                                  players,
+                                  m
+                                )}`}
+                          </strong>
+                          {chessState.moves && chessState.moves.length > 0 && (
+                            <>
+                              {' '}· Letzter Zug:{' '}
+                              <span className="mono">
+                                {chessState.moves[chessState.moves.length - 1].san}
+                              </span>
+                            </>
+                          )}{' '}
+                          · {formatDateShort(m.updatedAt)}
                         </>
                       ) : swTag ? (
                         <>

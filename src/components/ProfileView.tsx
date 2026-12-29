@@ -6,7 +6,9 @@ import {
   KeyRound,
   Lock,
   Monitor,
+  Palette,
   ShieldCheck,
+  Shuffle,
   Sparkles,
   Unlock,
   UserCheck,
@@ -18,7 +20,16 @@ import {
   isIllustratedDesignStyle,
   type DesignStyle,
 } from '../core/cozyTheme';
-import { getPlayerCozyAvatarId } from '../core/cozyAvatars';
+import {
+  COZY_AVATARS,
+  COZY_AVATAR_CATEGORIES,
+  getPlayerCozyAvatarId,
+  isAvatarUnlockedForPlayer,
+  pickRandomCozyAvatarId,
+  withPlayerCozyAvatar,
+  type CozyAvatarCategory,
+  type CozyAvatarId,
+} from '../core/cozyAvatars';
 import { formatCooldownMmSs } from '../core/designPreview';
 import {
   clearProfilePinUnlockOnDevice,
@@ -26,14 +37,23 @@ import {
   markProfilePinUnlockedOnDevice,
 } from '../core/profile';
 import {
+  AVATAR_FRAMES,
+  NAME_COLORS,
   TOFU_DESIGNS,
   clearPlayerProfilePin,
+  equipPlayerFrame,
+  equipPlayerNameColor,
   getPlayerActiveFrame,
+  getPlayerActiveNameColor,
   getPlayerTofuBalance,
   hasPlayerProfilePin,
+  isFrameUnlockedForPlayer,
+  isNameColorUnlockedForPlayer,
   isValidProfilePin,
   setPlayerProfilePin,
   verifyPlayerProfilePin,
+  type AvatarFrameId,
+  type NameColorId,
   type TofuDesignId,
 } from '../core/tofuShop';
 import type { Player, ThemePreference } from '../core/types';
@@ -156,6 +176,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [shopJumpTab, setShopJumpTab] = useState<
     'avatars' | 'frames' | 'colors' | 'designs' | undefined
   >(undefined);
+  const [lookOpen, setLookOpen] = useState(false);
+  const [lookTab, setLookTab] = useState<'avatar' | 'frame' | 'color'>('avatar');
+  const [avatarCategory, setAvatarCategory] = useState<CozyAvatarCategory>('all');
+  const [savingLook, setSavingLook] = useState(false);
 
   void pinUnlockTick;
   const profileHasPin = hasPlayerProfilePin(myProfilePlayer);
@@ -178,14 +202,56 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
-  const handleJumpToShopDesigns = () => {
-    setShopJumpTab('designs');
+  const jumpToShopTab = (
+    targetTab: 'avatars' | 'frames' | 'colors' | 'designs'
+  ) => {
+    setShopJumpTab(targetTab);
     if (onClearShopHighlight) onClearShopHighlight();
     window.setTimeout(() => {
       document
         .getElementById('spieleblock-tofu-shop')
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 40);
+  };
+
+  const handleJumpToShopDesigns = () => jumpToShopTab('designs');
+
+  const handleEquipMyAvatar = async (avId: CozyAvatarId | undefined) => {
+    if (!myProfilePlayer || savingLook || isProfilePinLocked) return;
+    setSavingLook(true);
+    try {
+      await onSavePlayer(withPlayerCozyAvatar(myProfilePlayer, avId));
+    } finally {
+      setSavingLook(false);
+    }
+  };
+
+  const handleEquipMyFrame = async (frameId: AvatarFrameId | undefined) => {
+    if (!myProfilePlayer || savingLook || isProfilePinLocked) return;
+    if (frameId && !isFrameUnlockedForPlayer(myProfilePlayer, frameId)) {
+      jumpToShopTab('frames');
+      return;
+    }
+    setSavingLook(true);
+    try {
+      await onSavePlayer(equipPlayerFrame(myProfilePlayer, frameId));
+    } finally {
+      setSavingLook(false);
+    }
+  };
+
+  const handleEquipMyNameColor = async (colorId: NameColorId | undefined) => {
+    if (!myProfilePlayer || savingLook || isProfilePinLocked) return;
+    if (colorId && !isNameColorUnlockedForPlayer(myProfilePlayer, colorId)) {
+      jumpToShopTab('colors');
+      return;
+    }
+    setSavingLook(true);
+    try {
+      await onSavePlayer(equipPlayerNameColor(myProfilePlayer, colorId));
+    } finally {
+      setSavingLook(false);
+    }
   };
 
   const handlePickCandidateProfile = (candidate: Player) => {
@@ -613,6 +679,299 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* 1b. MEIN LOOK: ALL 24 FREE PROFILE PICTURES + UNLOCKED FRAMES & COLORS */}
+      {myProfilePlayer && !pickingProfile && !isProfilePinLocked && (() => {
+        const myAvatarId = getPlayerCozyAvatarId(myProfilePlayer);
+        const myFrameId = getPlayerActiveFrame(myProfilePlayer);
+        const myNameColorId = getPlayerActiveNameColor(myProfilePlayer);
+        const visibleAvatars =
+          avatarCategory === 'all'
+            ? COZY_AVATARS
+            : COZY_AVATARS.filter((a) => a.category === avatarCategory);
+
+        return (
+          <div className="surface-card stack-sm">
+            <div className="section-row-head">
+              <div className="player-ident" style={{ gap: 8 }}>
+                <Palette size={17} className="accent-icon" />
+                <div>
+                  <h3 className="card-title" style={{ margin: 0 }}>
+                    Profilbild, Rahmen &amp; Farbe
+                  </h3>
+                  <span className="muted-xs block">
+                    24 kostenlose Profilbilder + deine freigeschalteten Extras
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`btn btn-sm ${lookOpen ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setLookOpen((v) => !v)}
+              >
+                <span>{lookOpen ? 'Fertig' : 'Ändern'}</span>
+              </button>
+            </div>
+
+            {lookOpen && (
+              <div className="stack-sm">
+                <div className="segmented-control">
+                  <button
+                    type="button"
+                    className={lookTab === 'avatar' ? 'active' : ''}
+                    onClick={() => setLookTab('avatar')}
+                  >
+                    Bild ({COZY_AVATARS.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={lookTab === 'frame' ? 'active' : ''}
+                    onClick={() => setLookTab('frame')}
+                  >
+                    Rahmen
+                  </button>
+                  <button
+                    type="button"
+                    className={lookTab === 'color' ? 'active' : ''}
+                    onClick={() => setLookTab('color')}
+                  >
+                    Namenfarbe
+                  </button>
+                </div>
+
+                {lookTab === 'avatar' && (
+                  <div className="stack-sm">
+                    <div className="cozy-avatar-cat-row">
+                      {COZY_AVATAR_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          className={`cozy-avatar-cat-pill ${
+                            avatarCategory === cat.id ? 'active' : ''
+                          }`}
+                          onClick={() => setAvatarCategory(cat.id)}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="inline-form">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ flex: 1 }}
+                        disabled={savingLook}
+                        onClick={() =>
+                          void handleEquipMyAvatar(
+                            pickRandomCozyAvatarId(myAvatarId, myProfilePlayer)
+                          )
+                        }
+                      >
+                        <Shuffle size={15} />
+                        <span>Zufälliges Bild</span>
+                      </button>
+
+                      {myAvatarId && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={savingLook}
+                          onClick={() => void handleEquipMyAvatar(undefined)}
+                        >
+                          <span>Initialen</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="cozy-avatar-grid">
+                      {visibleAvatars.map((av) => {
+                        const unlocked = isAvatarUnlockedForPlayer(
+                          myProfilePlayer,
+                          av.id
+                        );
+                        const isSelected = myAvatarId === av.id;
+                        return (
+                          <button
+                            key={av.id}
+                            type="button"
+                            disabled={savingLook}
+                            className={`cozy-avatar-tile ${
+                              isSelected ? 'active' : ''
+                            } ${!unlocked ? 'locked' : ''}`}
+                            onClick={() => {
+                              if (!unlocked) {
+                                jumpToShopTab('avatars');
+                                return;
+                              }
+                              void handleEquipMyAvatar(av.id);
+                            }}
+                            title={
+                              unlocked
+                                ? av.label
+                                : `${av.label} – im Tofu-Shop für ${av.tofuCost} Tofu`
+                            }
+                          >
+                            <span className="cozy-avatar-tile-pic">
+                              <CozyAvatar
+                                avatarId={av.id}
+                                frameId={isSelected ? myFrameId : undefined}
+                                resolvedTheme={resolvedTheme}
+                                size={44}
+                              />
+                              {!unlocked && (
+                                <span className="tofu-lock-dot" aria-hidden="true">
+                                  <Lock size={10} />
+                                </span>
+                              )}
+                              {isSelected && (
+                                <span className="cozy-avatar-check" aria-hidden="true">
+                                  <Check size={11} />
+                                </span>
+                              )}
+                            </span>
+                            <span className="cozy-avatar-tile-label">
+                              {unlocked ? av.label : `${av.tofuCost} Tofu`}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {lookTab === 'frame' && (
+                  <div className="cozy-avatar-grid">
+                    <button
+                      type="button"
+                      disabled={savingLook}
+                      className={`cozy-avatar-tile ${!myFrameId ? 'active' : ''}`}
+                      onClick={() => void handleEquipMyFrame(undefined)}
+                    >
+                      <CozyAvatar
+                        avatarId={myAvatarId}
+                        fallbackName={myProfilePlayer.name}
+                        fallbackColor={myProfilePlayer.color}
+                        resolvedTheme={resolvedTheme}
+                        size={44}
+                      />
+                      <span className="cozy-avatar-tile-label">Kein Rahmen</span>
+                    </button>
+                    {AVATAR_FRAMES.map((frame) => {
+                      const unlocked = isFrameUnlockedForPlayer(
+                        myProfilePlayer,
+                        frame.id
+                      );
+                      const isSelected = myFrameId === frame.id;
+                      return (
+                        <button
+                          key={frame.id}
+                          type="button"
+                          disabled={savingLook}
+                          className={`cozy-avatar-tile ${
+                            isSelected ? 'active' : ''
+                          } ${!unlocked ? 'locked' : ''}`}
+                          onClick={() => void handleEquipMyFrame(frame.id)}
+                        >
+                          <span className="cozy-avatar-tile-pic">
+                            <CozyAvatar
+                              avatarId={myAvatarId ?? 'frosch'}
+                              frameId={frame.id}
+                              fallbackName={myProfilePlayer.name}
+                              fallbackColor={myProfilePlayer.color}
+                              resolvedTheme={resolvedTheme}
+                              size={44}
+                            />
+                            {!unlocked && (
+                              <span className="tofu-lock-dot" aria-hidden="true">
+                                <Lock size={10} />
+                              </span>
+                            )}
+                            {isSelected && (
+                              <span className="cozy-avatar-check" aria-hidden="true">
+                                <Check size={11} />
+                              </span>
+                            )}
+                          </span>
+                          <span className="cozy-avatar-tile-label">
+                            {unlocked ? frame.label : `${frame.cost} Tofu`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {lookTab === 'color' && (
+                  <div className="tofu-color-list">
+                    <button
+                      type="button"
+                      disabled={savingLook}
+                      className={`tofu-color-row owned ${
+                        !myNameColorId ? 'equipped' : ''
+                      }`}
+                      onClick={() => void handleEquipMyNameColor(undefined)}
+                    >
+                      <div className="tofu-color-left">
+                        <span
+                          className="tofu-color-swatch"
+                          style={{ background: myProfilePlayer.color }}
+                        />
+                        <strong style={{ color: myProfilePlayer.color }}>
+                          {myProfilePlayer.name} (Basis-Farbe)
+                        </strong>
+                      </div>
+                      {!myNameColorId && <Check size={15} />}
+                    </button>
+
+                    {NAME_COLORS.map((cDef) => {
+                      const unlocked = isNameColorUnlockedForPlayer(
+                        myProfilePlayer,
+                        cDef.id
+                      );
+                      const isSelected = myNameColorId === cDef.id;
+                      return (
+                        <button
+                          key={cDef.id}
+                          type="button"
+                          disabled={savingLook}
+                          className={`tofu-color-row ${
+                            unlocked ? 'owned' : 'locked'
+                          } ${isSelected ? 'equipped' : ''}`}
+                          onClick={() => void handleEquipMyNameColor(cDef.id)}
+                        >
+                          <div className="tofu-color-left">
+                            <span
+                              className="tofu-color-swatch"
+                              style={{ background: cDef.swatch }}
+                            />
+                            <StyledPlayerName
+                              name={myProfilePlayer.name}
+                              overrideColorId={cDef.id}
+                              as="strong"
+                            />
+                          </div>
+                          <span className="tofu-price-pill">
+                            {isSelected ? (
+                              <Check size={12} />
+                            ) : unlocked ? (
+                              'Wählen'
+                            ) : (
+                              <>
+                                <Lock size={10} /> {cDef.cost} Tofu
+                              </>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* 2. APP-DESIGN & ERSCHEINUNGSBILD */}
       <div className="surface-card stack-md">

@@ -12,6 +12,7 @@ export type KnownGameIconKey =
   | 'activity'
   | 'wizard'
   | 'seven-wonders'
+  | 'chess'
   | 'generic';
 
 interface GameIconProps {
@@ -55,6 +56,9 @@ export function resolveGameIconKey(gameId: string, gameName?: string): KnownGame
   if (norm.includes('wonder') || norm.includes('7w')) {
     return 'seven-wonders';
   }
+  if (norm.includes('chess') || norm.includes('schach')) {
+    return 'chess';
+  }
   return 'generic';
 }
 
@@ -72,6 +76,7 @@ export const GAME_ICON_SHOWCASE: readonly {
   { id: 'activity', label: 'Activity' },
   { id: 'wizard', label: 'Wizard' },
   { id: 'seven-wonders', label: '7 Wonders' },
+  { id: 'chess', label: 'Schach' },
 ];
 
 export const GameIcon: React.FC<GameIconProps> = ({
@@ -1204,6 +1209,98 @@ export const GameIcon: React.FC<GameIconProps> = ({
             opacity="0.7"
           />
         )}
+      </svg>
+    );
+  }
+
+  if (key === 'chess') {
+    const bgFill = isCyberpunk
+      ? isDark
+        ? '#0f172a'
+        : '#eef6fa'
+      : isSteampunk
+      ? isDark
+        ? '#2a1b11'
+        : '#f8f2e4'
+      : isCozy
+      ? isDark
+        ? '#3f2e25'
+        : '#f8edd8'
+      : isDark
+      ? '#1e293b'
+      : '#f1f5f9';
+    const sqDark = isCyberpunk
+      ? '#22d3ee'
+      : isSteampunk
+      ? isDark
+        ? '#7c4d27'
+        : '#3f6a96'
+      : isCozy
+      ? '#88a472'
+      : '#769656';
+    const knightFill = isCyberpunk
+      ? isDark
+        ? '#f8fafc'
+        : '#0f172a'
+      : isSteampunk
+      ? isDark
+        ? '#f5c667'
+        : '#1e3a5f'
+      : isCozy
+      ? '#fff9eb'
+      : isDark
+      ? '#f8fafc'
+      : '#1e293b';
+    const knightStroke = isCyberpunk
+      ? '#ec4899'
+      : isSteampunk
+      ? isDark
+        ? '#3a2010'
+        : '#d9b157'
+      : isCozy
+      ? outlineStroke
+      : '#0f172a';
+
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 48 48"
+        fill="none"
+        className={`game-icon-svg ${className}`.trim()}
+        aria-hidden="true"
+      >
+        {isIllustrated && (
+          <rect
+            x="9"
+            y="10"
+            width="32"
+            height="32"
+            rx="8"
+            fill={shadowFill}
+            opacity={isCyberpunk ? 0.3 : isDark ? 0.55 : 0.7}
+          />
+        )}
+        <rect
+          x="7"
+          y="7"
+          width="34"
+          height="34"
+          rx="8"
+          fill={bgFill}
+          stroke={isIllustrated ? outlineStroke : ink}
+          strokeWidth={strokeW}
+        />
+        <rect x="9" y="9" width="15" height="15" rx="4" fill={sqDark} opacity="0.28" />
+        <rect x="24" y="24" width="15" height="15" rx="4" fill={sqDark} opacity="0.28" />
+        <path
+          d="M15.5 36.5 H33.5 V33.2 C33.5 23.5 29.8 16.2 23.2 14.2 L22.2 11.6 C20.3 12.2 19.2 13.7 19.2 13.7 L17.3 13.7 C16.3 14.8 15.6 16.5 15.6 16.5 L12.5 22.8 C12.2 24.4 13.8 25.4 15.2 24.8 L19.4 23.2 C19.4 23.2 21.8 24.5 20.4 27.6 C18.8 30.8 15.5 31.8 15.5 36.5 Z"
+          fill={knightFill}
+          stroke={knightStroke}
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+        <circle cx="19.6" cy="18.2" r="1.25" fill={knightStroke} />
       </svg>
     );
   }
