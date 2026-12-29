@@ -619,7 +619,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="section-row-head">
           <h3 className="card-title">Erscheinungsbild &amp; Design</h3>
           <span className="tag">
-            {getDesignStyleLabel(designStyle, resolvedTheme)}
+            {getDesignStyleLabel(designStyle)} · {resolvedTheme === 'dark' ? 'Dunkel' : 'Hell'}
           </span>
         </div>
 

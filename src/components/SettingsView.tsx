@@ -134,30 +134,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setStatusMessage(null);
     try {
       const text = await file.text();
-      const parsed: unknown = JSON.parse(text);
-      if (!validateBackupPayload(parsed)) {
-        setStatusMessage({
-          type: 'err',
-          text: 'Ungültige Backup-Datei. Bitte wähle eine Spieleblock-JSON-Datei.',
-        });
-        return;
-      }
+      const raw: unknown = JSON.parse(text);
+      const payload = validateBackupPayload(raw);
 
       const mode = window.confirm(
-        `Backup enthält ${parsed.players.length} Spieler:innen und ${parsed.matches.length} Partien.\n\nOK = Zusammenführen (Merge)\nAbbrechen = Nur lokal abbrechen (nichts verändern)`
+        `Backup enthält ${payload.players.length} Spieler:innen und ${payload.matches.length} Partien.\n\nOK = Zusammenführen (Merge)\nAbbrechen = Abbrechen (nichts verändern)`
       );
       if (!mode) return;
 
-      const result = await importBackup(parsed, 'merge', activeWorkspaceId);
+      const result = await importBackup(payload, 'merge', activeWorkspaceId);
       await onDataImported();
       setStatusMessage({
         type: 'ok',
-        text: `Import erfolgreich: ${result.players} Spieler:innen & ${result.matches} Partien zusammengeführt.`,
+        text: `Import erfolgreich: ${result.playersCount} Spieler:innen & ${result.matchesCount} Partien zusammengeführt.`,
       });
-    } catch {
+    } catch (err) {
       setStatusMessage({
         type: 'err',
-        text: 'Backup konnte nicht gelesen oder importiert werden.',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Backup konnte nicht gelesen oder importiert werden.',
       });
     } finally {
       setBusy(false);
