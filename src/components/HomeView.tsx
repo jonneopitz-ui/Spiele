@@ -159,28 +159,42 @@ export const HomeView: React.FC<HomeViewProps> = ({
               const actTag = actState ? `Zug ${actState.turnNumber ?? 1}` : null;
               const swTag =
                 m.gameId === 'seven-wonders' ? 'Wertungsblock' : null;
-              const chessState =
+              const chessCfg =
                 m.gameId === 'chess'
-                  ? (
-                      m.config as {
-                        liveState?: {
-                          turn?: 'w' | 'b';
-                          whitePlayerId?: string;
-                          blackPlayerId?: string;
-                          moves?: { san: string }[];
-                        };
-                      }
-                    )?.liveState
+                  ? (m.config as {
+                      liveState?: {
+                        moves?: { san: string }[];
+                      };
+                      multiState?: {
+                        colorOrder?: string[];
+                        moves?: { notation: string }[];
+                      };
+                    })
                   : undefined;
+              const chessState = chessCfg?.liveState;
+              const chessMulti = chessCfg?.multiState;
               const chessTurnPid = getChessActiveTurnPlayerId(m);
               const isMyChessTurn = Boolean(
                 myProfilePlayer && chessTurnPid === myProfilePlayer.id
               );
-              const chessTag = chessState
-                ? isMyChessTurn
-                  ? 'Du bist dran!'
-                  : `Zug ${Math.floor((chessState.moves?.length ?? 0) / 2) + 1}`
+              const chessLastNotation = chessMulti?.moves?.length
+                ? chessMulti.moves[chessMulti.moves.length - 1].notation
+                : chessState?.moves?.length
+                ? chessState.moves[chessState.moves.length - 1].san
                 : null;
+              const chessTag =
+                chessState || chessMulti
+                  ? isMyChessTurn
+                    ? 'Du bist dran!'
+                    : chessMulti
+                    ? `Rd. ${
+                        Math.floor(
+                          (chessMulti.moves?.length ?? 0) /
+                            Math.max(1, chessMulti.colorOrder?.length ?? 4)
+                        ) + 1
+                      }`
+                    : `Zug ${Math.floor((chessState?.moves?.length ?? 0) / 2) + 1}`
+                  : null;
               const actStatusText = (() => {
                 if (!actState) return null;
                 const goal = actState.targetScore ?? 40;
@@ -292,7 +306,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <strong>{actStatusText}</strong> ·{' '}
                           {formatDateShort(m.updatedAt)}
                         </>
-                      ) : chessState ? (
+                      ) : chessState || chessMulti ? (
                         <>
                           <strong>
                             {isMyChessTurn
@@ -303,12 +317,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   m
                                 )}`}
                           </strong>
-                          {chessState.moves && chessState.moves.length > 0 && (
+                          {chessLastNotation && (
                             <>
                               {' '}· Letzter Zug:{' '}
-                              <span className="mono">
-                                {chessState.moves[chessState.moves.length - 1].san}
-                              </span>
+                              <span className="mono">{chessLastNotation}</span>
                             </>
                           )}{' '}
                           · {formatDateShort(m.updatedAt)}

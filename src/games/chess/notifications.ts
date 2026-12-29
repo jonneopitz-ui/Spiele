@@ -140,3 +140,42 @@ export async function shareChessMove(params: {
 
   return 'failed';
 }
+
+export async function shareMultiChessMove(params: {
+  matchId: string;
+  actorName: string;
+  actorColorLabel: string;
+  nextName: string;
+  notation: string;
+  boardKind: '3p_hex' | '4p_cross';
+}): Promise<'shared' | 'copied' | 'failed'> {
+  const url = buildChessMatchShareUrl(params.matchId);
+  const modeLbl = params.boardKind === '3p_hex' ? '3P-Schach' : '4P-Schach';
+  const text = `♟️ ${modeLbl}: ${params.actorName} (${params.actorColorLabel}) hat ${params.notation} gezogen – ${params.nextName}, du bist dran!`;
+
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({
+        title: `Spieleblock · ${modeLbl}`,
+        text,
+        url,
+      });
+      return 'shared';
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return 'failed';
+    }
+  }
+
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      return 'copied';
+    }
+  } catch {
+    // Fallback below
+  }
+
+  return 'failed';
+}

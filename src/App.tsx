@@ -1026,8 +1026,10 @@ export const App: React.FC = () => {
 
     for (const m of matches) {
       if (m.gameId !== 'chess' || m.status !== 'active') continue;
-      const live = (m.config as ChessConfig | undefined)?.liveState;
-      const ply = live?.moves.length ?? 0;
+      const cfg = m.config as ChessConfig | undefined;
+      const live = cfg?.liveState;
+      const multi = cfg?.multiState;
+      const ply = multi ? multi.moves.length : live?.moves.length ?? 0;
       nextMap[m.id] = ply;
 
       const prevPly = prevMap[m.id];
@@ -1035,12 +1037,20 @@ export const App: React.FC = () => {
         chessNotifPrimedRef.current &&
         prevPly !== undefined &&
         ply > prevPly &&
-        live &&
         myProfilePlayer &&
         getChessActiveTurnPlayerId(m) === myProfilePlayer.id
       ) {
-        const lastMove = live.moves[live.moves.length - 1];
-        if (lastMove) {
+        if (multi && multi.moves.length > 0) {
+          const lastM = multi.moves[multi.moves.length - 1];
+          const oppId = multi.playerByColor[lastM.color] ?? '';
+          showChessTurnBrowserNotification({
+            matchId: m.id,
+            opponentName: getPlayerName(oppId, players, m),
+            moveSan: lastM.notation,
+            onOpenMatch: (mid) => navigateTo({ type: 'match', matchId: mid }),
+          });
+        } else if (live && live.moves.length > 0) {
+          const lastMove = live.moves[live.moves.length - 1];
           const oppId =
             lastMove.color === 'w' ? live.whitePlayerId : live.blackPlayerId;
           showChessTurnBrowserNotification({

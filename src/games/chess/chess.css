@@ -515,3 +515,189 @@
   display: flex;
   gap: 7px;
 }
+
+/* ==========================================================================
+   3-PLAYER (96-SQ HEXAGON) & 4-PLAYER (14x14 CHESS.COM CROSS) STYLES (v2.8.0)
+   ========================================================================== */
+
+.chess-piece-svg.is-dead {
+  opacity: 0.72;
+  filter: grayscale(0.55);
+}
+
+.mchess-board-col {
+  width: 100%;
+  max-width: min(530px, calc(100dvh - 205px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mchess-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+
+.mchess-player-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: var(--ch-panel-bg);
+  border: 1.5px solid var(--ch-panel-border);
+  font-size: 0.72rem;
+  min-width: 0;
+  transition: box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.mchess-player-pill.is-turn {
+  box-shadow: 0 0 11px rgba(250, 204, 21, 0.42);
+}
+
+.mchess-player-pill.is-dead {
+  opacity: 0.54;
+}
+
+.mchess-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.mchess-pill-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+  min-width: 0;
+  flex: 1;
+}
+
+.mchess-pill-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mchess-pill-sub {
+  font-size: 0.62rem;
+  opacity: 0.8;
+}
+
+.mchess-board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 4-Player 14x14 Cross Grid */
+.mchess-4p-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(14, 1fr);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.48));
+}
+
+.mchess-4p-corner {
+  pointer-events: none;
+  background: transparent;
+}
+
+.mchess-4p-sq {
+  border: 0.5px solid rgba(15, 23, 42, 0.14);
+}
+
+.mchess-4p-sq.is-promo-rank {
+  box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.52);
+}
+
+.mchess-piece-wrap {
+  width: 92% !important;
+  height: 92% !important;
+}
+
+/* 3-Player 96-Square Regular Hexagon SVG Board */
+.mchess-3p-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.48));
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mchess-hex-outer-frame {
+  fill: var(--ch-frame);
+  stroke: var(--ch-frame);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.mchess-hex-cell {
+  cursor: pointer;
+}
+
+.mchess-hex-poly {
+  stroke: rgba(15, 23, 42, 0.28);
+  stroke-width: 0.45;
+  transition: opacity 0.12s ease;
+}
+
+.mchess-hex-poly.is-light {
+  fill: var(--ch-sq-light);
+}
+
+.mchess-hex-poly.is-dark {
+  fill: var(--ch-sq-dark);
+}
+
+.mchess-move-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.74rem;
+}
+
+.sb-drawer-modal .mchess-move-row {
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.14));
+  color: var(--text);
+}
+
+.mchess-move-actor {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (orientation: landscape) and (min-width: 640px) {
+  .mchess-board-col {
+    width: auto;
+    max-width: none;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .mchess-board-wrap {
+    width: min(calc(100dvh - 114px), 58vw);
+  }
+
+  .mchess-roster-grid {
+    width: min(calc(100dvh - 114px), 58vw);
+  }
+}

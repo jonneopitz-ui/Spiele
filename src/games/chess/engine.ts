@@ -822,6 +822,10 @@ export function formatChessEndReason(reason: ChessEndReason | null): string {
       return 'Remis (Dreifache Stellungswiederholung)';
     case 'insufficient_material':
       return 'Remis (Ungenügendes Material)';
+    case 'points_victory':
+      return 'Punktesieg (FFA)';
+    case 'last_king_standing':
+      return 'Letzter König';
     default:
       return 'Beendet';
   }
@@ -874,6 +878,9 @@ export function buildChessFinalRound(
 export function getChessActiveTurnPlayerId(match: Match): string | null {
   if (match.gameId !== 'chess' || match.status !== 'active') return null;
   const cfg = match.config as ChessConfig | undefined;
+  if (cfg?.multiState && cfg.multiState.status === 'playing') {
+    return cfg.multiState.playerByColor[cfg.multiState.turn] ?? null;
+  }
   const live = cfg?.liveState;
   if (!live || live.status !== 'playing') return null;
   return live.turn === 'w' ? live.whitePlayerId : live.blackPlayerId;

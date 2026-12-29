@@ -168,17 +168,22 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                   )?.liveState
                 : undefined;
 
-            const chessLive =
+            const chessCfg =
               m.gameId === 'chess'
-                ? (
-                    m.config as {
-                      liveState?: {
-                        moves?: { san: string }[];
-                        winnerColor?: 'w' | 'b' | 'draw' | null;
-                      };
-                    }
-                  )?.liveState
+                ? (m.config as {
+                    liveState?: {
+                      moves?: { san: string }[];
+                      winnerColor?: 'w' | 'b' | 'draw' | null;
+                    };
+                    multiState?: {
+                      moves?: { notation: string }[];
+                      colorOrder?: string[];
+                      isDraw?: boolean;
+                    };
+                  })
                 : undefined;
+            const chessLive = chessCfg?.liveState;
+            const chessMulti = chessCfg?.multiState;
             const isMyChessTurn = Boolean(
               myProfilePlayer &&
                 getChessActiveTurnPlayerId(m) === myProfilePlayer.id
@@ -221,6 +226,8 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           ? `${actState.turnNumber ?? 1} ${
                               (actState.turnNumber ?? 1) === 1 ? 'Zug' : 'Züge'
                             }`
+                          : chessMulti
+                          ? `${chessMulti.moves?.length ?? 0} Züge`
                           : chessLive
                           ? `${Math.ceil((chessLive.moves?.length ?? 0) / 2)} Züge`
                           : `${m.rounds.length} Rd.`}
@@ -258,7 +265,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                         {wwState?.winner?.title ??
                           cnState?.winner?.title ??
                           actState?.winner?.title ??
-                          (chessLive?.winnerColor === 'draw'
+                          (chessLive?.winnerColor === 'draw' || chessMulti?.isDraw
                             ? 'Remis'
                             : winnerNames.join(' & '))}
                       </span>

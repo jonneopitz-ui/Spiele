@@ -32,11 +32,18 @@ export function computeChessPlayerStats(
   for (const m of finished) {
     const rd = m.rounds[0]?.data;
     const live = m.config.liveState;
-    const winnerColor = rd?.winnerColor ?? live?.winnerColor ?? null;
-    const endReason = rd?.endReason ?? live?.endReason ?? null;
-    const whiteId = rd?.whitePlayerId ?? live?.whitePlayerId ?? m.playerIds[0];
-    const blackId = rd?.blackPlayerId ?? live?.blackPlayerId ?? m.playerIds[1];
-    const moveCount = rd?.totalMoves ?? Math.ceil((live?.moves.length ?? 0) / 2);
+    const multi = m.config.multiState;
+
+    const isMulti = Boolean(multi || m.playerIds.length >= 3);
+    const isDraw = isMulti
+      ? Boolean(multi?.isDraw)
+      : (rd?.winnerColor ?? live?.winnerColor) === 'draw';
+    const endReason = rd?.endReason ?? multi?.endReason ?? live?.endReason ?? null;
+    const moveCount =
+      rd?.totalMoves ??
+      (multi
+        ? Math.ceil(multi.moves.length / multi.colorOrder.length)
+        : Math.ceil((live?.moves.length ?? 0) / 2));
 
     for (const pid of m.playerIds) {
       const rec = map.get(pid) ?? {
@@ -52,15 +59,12 @@ export function computeChessPlayerStats(
       rec.totalMoves += moveCount;
       rec.sampleMatch = m;
 
-      if (winnerColor === 'draw') {
+      if (isDraw) {
         rec.draws += 1;
-      } else if (
-        (winnerColor === 'w' && pid === whiteId) ||
-        (winnerColor === 'b' && pid === blackId)
-      ) {
+      } else if (m.winnerIds.includes(pid)) {
         rec.wins += 1;
         if (endReason === 'checkmate') rec.mates += 1;
-      } else if (winnerColor === 'w' || winnerColor === 'b') {
+      } else if (m.winnerIds.length > 0) {
         rec.losses += 1;
       }
 

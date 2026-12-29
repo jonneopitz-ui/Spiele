@@ -26,6 +26,7 @@ import { loadMyProfileRef, resolveMyProfilePlayer } from '../../core/profile';
 import { getPlayerColor, getPlayerName } from '../../core/stats';
 import type { MatchViewProps, RoundRecord } from '../../core/types';
 import { ChessPieceSvg } from './ChessPieces';
+import { MultiChessMatchView } from './MultiChessMatchView';
 import {
   applyChessDrawOffer,
   applyChessDrawResponse,
@@ -100,6 +101,22 @@ function formatRelativeTime(ts: number): string {
 }
 
 export const ChessMatchView: React.FC<
+  MatchViewProps<ChessConfig, ChessRoundData>
+> = (props) => {
+  const isMulti =
+    props.match.playerIds.length >= 3 ||
+    props.match.config.variant === 'ffa3p' ||
+    props.match.config.variant === 'ffa4p' ||
+    props.match.config.variant === 'teams4p' ||
+    Boolean(props.match.config.multiState);
+
+  if (isMulti) {
+    return <MultiChessMatchView {...props} />;
+  }
+  return <Chess2PMatchView {...props} />;
+};
+
+const Chess2PMatchView: React.FC<
   MatchViewProps<ChessConfig, ChessRoundData>
 > = ({ match, players, onSaveMatch, onBack, onRematch }) => {
   const { designStyle, resolvedTheme } = useDesign();
